@@ -124,7 +124,7 @@ void SCR_DrawMemory( void )
 	int			offset;
 	MEMORYSTATUS stat;
 	
-	if( cls.state != ca_active || cl.background )
+	if( cls.state != ca_active || cl.background || !cl_showfps->value )
 		return; 
 
 	switch( cls.scrshot_action )

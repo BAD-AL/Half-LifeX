@@ -422,8 +422,15 @@ SV_QuickSave_f
 
 ==============
 */
+#ifdef _XBOX
+void CL_CenterPrint( const char *text, float y );
+#endif
+
 void SV_QuickSave_f( void )
 {
+#ifdef _XBOX
+	CL_CenterPrint( "Quick saving...", 0.25f );	// the console can't be opened on Xbox
+#endif
 	Cbuf_AddText( "echo Quick Saving...; wait; save quick" );
 }
 

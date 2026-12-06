@@ -651,6 +651,12 @@ free physical memory in KB, and forces every write to disk so the log survives a
 static HANDLE	s_hLogFile = INVALID_HANDLE_VALUE;
 static qboolean	s_logAtLineStart = true;
 
+// D:\enable_cheats.txt: switches the cheats menu on (and sv_cheats, so give / impulse 101 work on every level)
+qboolean Sys_CheatsFileExists( void )
+{
+	return GetFileAttributes( "D:\\enable_cheats.txt" ) != (DWORD)-1;
+}
+
 qboolean Sys_LogEnabled( void )
 {
 	return ( s_hLogFile != INVALID_HANDLE_VALUE );

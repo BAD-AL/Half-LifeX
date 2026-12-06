@@ -876,6 +876,16 @@ void SV_Init( void )
 	// when we in developer-mode automatically turn cheats on
 	if( host_developer.value ) Cvar_SetValue( "sv_cheats", 1.0f );
 
+#ifdef _XBOX
+	// D:\enable_cheats.txt: the cheats menu, and cheats on before the first level loads
+	if( Sys_CheatsFileExists( ))
+	{
+		Cvar_Get( "xbox_cheats", "1", FCVAR_READ_ONLY, "the cheats menu is enabled (D:\\enable_cheats.txt)" );
+		Cvar_SetValue( "sv_cheats", 1.0f );
+	}
+	else Cvar_Get( "xbox_cheats", "0", FCVAR_READ_ONLY, "the cheats menu is enabled (D:\\enable_cheats.txt)" );
+#endif
+
 	MSG_Init( &net_message, "NetMessage", net_message_buffer, sizeof( net_message_buffer ));
 
 	Q_snprintf( versionString, sizeof( versionString ), "%s: %s,%i,%i", "Xash3D", XASH_VERSION, PROTOCOL_VERSION, Q_buildnum() );

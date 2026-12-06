@@ -493,12 +493,57 @@ void VID_WriteOverviewScript( void )
 	FS_Close( f );
 }
 
+#ifdef _XBOX
+extern int glReadPixelsScaled( int dstWidth, int dstHeight, unsigned char *pixels );
+#endif
+
 qboolean VID_ScreenShot( const char *filename, int shot_type )
 {
 	rgbdata_t *r_shot;
 	uint	flags = IMAGE_FLIP_Y;
 	int	width = 0, height = 0;
 	qboolean	result;
+
+#ifdef _XBOX
+	if( shot_type == VID_MINISHOT )
+	{
+		MEMORYSTATUS	mem;
+
+		// the picture of a save: a full 640x480 capture needs ~2 MB at once (a Direct3D surface plus the
+		// buffer), more than the game can spare, so read the back buffer already scaled to the final size.
+		// If even that doesn't fit, skip the picture: the save itself is more important.
+		mem.dwLength = sizeof( mem );
+		GlobalMemoryStatus( &mem );
+
+		if( mem.dwAvailPhys < 1024 * 1024 )
+		{
+			Con_Printf( S_ERROR "VID_ScreenShot: not enough memory for the save picture\n" );
+			return false;
+		}
+
+		r_shot = Mem_Calloc( r_temppool, sizeof( rgbdata_t ));
+		r_shot->width = 320;
+		r_shot->height = 200;
+		r_shot->flags = IMAGE_HAS_COLOR;
+		r_shot->type = PF_RGB_24;
+		r_shot->size = r_shot->width * r_shot->height * PFDesc[r_shot->type].bpp;
+		r_shot->palette = NULL;
+		r_shot->buffer = Mem_Malloc( r_temppool, r_shot->size );
+
+		if( !glReadPixelsScaled( r_shot->width, r_shot->height, r_shot->buffer ))
+		{
+			Con_Printf( S_ERROR "VID_ScreenShot: couldn't read the back buffer for the save picture\n" );
+			FS_FreeImage( r_shot );
+			return false;
+		}
+
+		Image_Process( &r_shot, 0, 0, IMAGE_FLIP_Y, 0.0f );
+		result = FS_SaveImage( filename, r_shot );
+		FS_AllowDirectPaths( false );
+		FS_FreeImage( r_shot );
+		return result;
+	}
+#endif
 
 	r_shot = Mem_Calloc( r_temppool, sizeof( rgbdata_t ));
 	r_shot->width = (glState.width + 3) & ~3;

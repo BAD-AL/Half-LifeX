@@ -2133,7 +2133,14 @@ public:
 		// because we don't have a lockable backbuffer we instead copy it off to an image surface
 		// this will also handle translation between different backbuffer formats
 		bbsurf->GetDesc(&desc);
-		m_pD3DDev->CreateImageSurface(desc.Width, desc.Height, /*D3DFMT_R8G8B8*/D3DFMT_LIN_X8R8G8B8, &locksurf); //CHECKME: Linear/Compressed format ?
+		locksurf = NULL;
+		if (FAILED (m_pD3DDev->CreateImageSurface(desc.Width, desc.Height, /*D3DFMT_R8G8B8*/D3DFMT_LIN_X8R8G8B8, &locksurf)) || !locksurf) //CHECKME: Linear/Compressed format ?
+		{
+			// no memory for the 1.2 MB surface: don't crash, give back a black picture
+			memset (pixels, 0, width * height * 3);
+			RELEASENULL(bbsurf);
+			return;
+		}
 		D3DXLoadSurfaceFromSurface (locksurf, NULL, NULL, bbsurf, NULL, NULL, D3DX_FILTER_NONE, 0);
 
 		// now we have a surface we can lock
@@ -2158,6 +2165,50 @@ public:
 
 		RELEASENULL(locksurf);
 		RELEASENULL(bbsurf);
+	}
+
+	// Reads the back buffer scaled down to dstWidth x dstHeight, in the byte layout glReadPixels gives
+	// (3 bytes per pixel, top row first). glReadPixels needs a 1.2 MB surface at 640x480, this a few
+	// hundred KB. Returns 0 if there isn't memory for it.
+	int glReadPixelsScaled (int dstWidth, int dstHeight, unsigned char *pixels)
+	{
+		LPDIRECT3DSURFACE8 bbsurf = NULL;
+		LPDIRECT3DSURFACE8 locksurf = NULL;
+		D3DLOCKED_RECT lockrect;
+		int result = 0;
+
+		internalEnd();
+
+		m_pD3DDev->GetBackBuffer ( -1, D3DBACKBUFFER_TYPE_MONO, &bbsurf);
+		if (!bbsurf)
+			return 0;
+
+		if (SUCCEEDED (m_pD3DDev->CreateImageSurface(dstWidth, dstHeight, D3DFMT_LIN_X8R8G8B8, &locksurf)) && locksurf)
+		{
+			if (SUCCEEDED (D3DXLoadSurfaceFromSurface (locksurf, NULL, NULL, bbsurf, NULL, NULL, D3DX_FILTER_LINEAR, 0))
+				&& SUCCEEDED (locksurf->LockRect(&lockrect, NULL, D3DLOCK_READONLY)))
+			{
+				for (int row = 0; row < dstHeight; row++)
+				{
+					unsigned char *src = (unsigned char *) lockrect.pBits + row * lockrect.Pitch;
+
+					for (int col = 0; col < dstWidth; col++)
+					{
+						pixels[0] = src[col * 4 + 0];
+						pixels[1] = src[col * 4 + 1];
+						pixels[2] = src[col * 4 + 2];
+						pixels += 3;
+					}
+				}
+
+				locksurf->UnlockRect();
+				result = 1;
+			}
+		}
+
+		RELEASENULL(locksurf);
+		RELEASENULL(bbsurf);
+		return result;
 	}
 
 	inline void glRotatef (GLfloat angle, GLfloat x, GLfloat y, GLfloat z)
@@ -3567,6 +3618,11 @@ void /*APIENTRY*/ glReadBuffer (GLenum mode)
 void /*APIENTRY*/glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLvoid *pixels)
 {
 	gFakeGL->glReadPixels(x, y, width, height, format, type, pixels);
+}
+
+int /*APIENTRY*/ glReadPixelsScaled (int dstWidth, int dstHeight, unsigned char *pixels)
+{
+	return gFakeGL->glReadPixelsScaled(dstWidth, dstHeight, pixels);
 }
 
 void /*APIENTRY*/ glRotatef (GLfloat angle, GLfloat x, GLfloat y, GLfloat z)

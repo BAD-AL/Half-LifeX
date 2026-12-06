@@ -393,7 +393,10 @@ qboolean Image_SaveBMP( const char *name, rgbdata_t *pix )
 		return false;
 	}
 
+	locksurf = NULL;
 	hr = IDirect3DDevice8_CreateImageSurface(pD3dDevice, pix->width, pix->height, D3DFMT_LIN_X8R8G8B8, &locksurf);
+	if( FAILED( hr ) || !locksurf )
+		return FALSE; // no memory for the surface
 	hr = IDirect3DSurface8_LockRect(locksurf, &lockrect, NULL, 0);
 
 	if(FAILED(hr))

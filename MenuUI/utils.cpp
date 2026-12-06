@@ -460,22 +460,36 @@ const char *UI_ScrollList_Key( menuScrollList_s *sl, int key, int down )
 		}
 		else sound = uiSoundBuzz;
 		break;
+#ifdef _XBOX
+	case K_XBOX_LTRIG:
+#endif
 	case K_PGUP:
 	case K_KP_PGUP:
 		if( sl->curItem != 0 )
 		{
+#ifdef _XBOX
+			sl->curItem -= ( sl->numRows > 2 ) ? sl->numRows - 1 : 2;
+#else
 			sl->curItem -= 2;
+#endif
 			if( sl->curItem < 0 )
 				sl->curItem = 0;
 			sound = uiSoundMove;
 		}
 		else sound = uiSoundBuzz;
 		break;
+#ifdef _XBOX
+	case K_XBOX_RTRIG:
+#endif
 	case K_PGDN:
 	case K_KP_PGDN:
 		if( sl->curItem != sl->numItems - 1 )
 		{
+#ifdef _XBOX
+			sl->curItem += ( sl->numRows > 2 ) ? sl->numRows - 1 : 2;
+#else
 			sl->curItem += 2;
+#endif
 			if( sl->curItem > sl->numItems - 1 )
 				sl->curItem = sl->numItems - 1;
 			sound = uiSoundMove;
@@ -900,6 +914,9 @@ const char *UI_SpinControl_Key( menuSpinControl_s *sc, int key, int down )
 			else sound = uiSoundBuzz;
 		}
 		break;
+#ifdef _XBOX
+	case K_DPAD_LEFT:
+#endif
 	case K_LEFTARROW:
 	case K_KP_LEFTARROW:
 		if( sc->generic.flags & QMF_MOUSEONLY )
@@ -913,6 +930,9 @@ const char *UI_SpinControl_Key( menuSpinControl_s *sc, int key, int down )
 		}
 		else sound = uiSoundBuzz;
 		break;
+#ifdef _XBOX
+	case K_DPAD_RIGHT:
+#endif
 	case K_RIGHTARROW:
 	case K_KP_RIGHTARROW:
 		if( sc->generic.flags & QMF_MOUSEONLY )
@@ -1143,9 +1163,49 @@ const char *UI_Slider_Key( menuSlider_s *sl, int key, int down )
 				sl->generic.callback( sl, QM_CHANGED );
 		}
 		break;
+#ifdef _XBOX
+	case K_DPAD_LEFT:
+	case K_LEFTARROW:
+	case K_KP_LEFTARROW:
+	case K_DPAD_RIGHT:
+	case K_RIGHTARROW:
+	case K_KP_RIGHTARROW:
+		{
+			// left / right move the slider one step: a pad or keyboard has no mouse to drag it with.
+			// Up / down still move the focus off the slider.
+			float	newValue;
+			int	right = ( key == K_DPAD_RIGHT || key == K_RIGHTARROW || key == K_KP_RIGHTARROW );
+
+			if( sl->generic.flags & QMF_MOUSEONLY )
+				break;
+
+			newValue = bound( sl->minValue, sl->curValue + ( right ? sl->range : -sl->range ), sl->maxValue );
+
+			if( newValue == sl->curValue )
+				return uiSoundBuzz; // already at that end
+
+			sl->curValue = newValue;
+
+			if( sl->generic.callback )
+				sl->generic.callback( sl, QM_CHANGED );
+			return uiSoundMove;
+		}
+#endif
 	}
+#ifdef _XBOX
+	return NULL; // not ours (up / down, A, ...): let the menu handle it, a slider must not eat the keys that move focus
+#else
 	return uiSoundNull;
+#endif
 }
+
+#ifdef _XBOX
+// keyboard / pad focus: the menu has no focus flag, the cursor index says which item is selected
+static int UI_XboxHasFocus( void *item )
+{
+	return uiStatic.menuActive && UI_ItemAtCursor( uiStatic.menuActive ) == item;
+}
+#endif
 
 /*
 =================
@@ -1190,7 +1250,32 @@ void UI_Slider_Draw( menuSlider_s *sl )
 	UI_DrawPic( sliderX, sl->generic.y2, sl->generic.width2, sl->generic.height, uiColorWhite, UI_SLIDER_MAIN );
 
 	textHeight = sl->generic.y - (sl->generic.charHeight * 1.5f);
+#ifdef _XBOX
+	{
+		int	focus = UI_XboxHasFocus( sl );
+		int	cw = sl->generic.charWidth, ch = sl->generic.charHeight;
+		int	bottom = sl->generic.y2 + sl->generic.height + 6;
+		char	value[16];
+
+		UI_DrawString( sl->generic.x, textHeight, sl->generic.width, ch, sl->generic.name, focus ? uiPromptFocusColor : uiColorHelp, true, cw, ch, justify, shadow );
+
+		// the value, as a percentage of the slider's range
+		if( sl->maxValue > sl->minValue )
+			sprintf( value, "%d%%", (int)( 100.0f * ( sl->curValue - sl->minValue ) / ( sl->maxValue - sl->minValue ) + 0.5f ));
+		else value[0] = 0;
+		UI_DrawString( sl->generic.x + sl->generic.width + cw * 3, sl->generic.y2 - ch / 2, cw * 5, ch, value, focus ? uiPromptFocusColor : uiColorHelp, true, cw, ch, 0, shadow );
+
+		if( focus )
+		{
+			// outline around label and bar, with arrows showing that left / right change the value
+			UI_DrawRectangle( sl->generic.x - cw * 2, textHeight - 6, sl->generic.width + cw * 10, bottom - textHeight + 6, uiPromptFocusColor );
+			UI_DrawString( sl->generic.x - cw * 1.5f, sl->generic.y2 - ch / 2, cw, ch, "<", uiPromptFocusColor, true, cw, ch, 0, shadow );
+			UI_DrawString( sl->generic.x + sl->generic.width + cw * 0.5f, sl->generic.y2 - ch / 2, cw, ch, ">", uiPromptFocusColor, true, cw, ch, 0, shadow );
+		}
+	}
+#else
 	UI_DrawString( sl->generic.x, textHeight, sl->generic.width, sl->generic.charHeight, sl->generic.name, uiColorHelp, true, sl->generic.charWidth, sl->generic.charHeight, justify, shadow );
+#endif
 }
 
 /*
@@ -1200,6 +1285,10 @@ UI_CheckBox_Init
 */
 void UI_CheckBox_Init( menuCheckBox_s *cb )
 {
+#ifdef _XBOX
+	// no mouse: the cursor must be able to land on a checkbox, and A toggles it when pressed
+	cb->generic.flags &= ~( QMF_MOUSEONLY | QMF_ACT_ONRELEASE );
+#endif
 	if( !cb->generic.name ) cb->generic.name = "";
 
 	if( cb->generic.flags & QMF_BIGFONT )
@@ -1315,7 +1404,17 @@ void UI_CheckBox_Draw( menuCheckBox_s *cb )
 
 	y = cb->generic.y + (cb->generic.height>>2);
 	textOffset = cb->generic.x + (cb->generic.width * 1.7f);
+#ifdef _XBOX
+	{
+		int	focus = UI_XboxHasFocus( cb );
+
+		UI_DrawString( textOffset, y, strlen( cb->generic.name ) * cb->generic.charWidth, cb->generic.charHeight, cb->generic.name, focus ? uiPromptFocusColor : uiColorHelp, true, cb->generic.charWidth, cb->generic.charHeight, justify, shadow );
+		if( focus )
+			UI_DrawRectangle( cb->generic.x - 6, cb->generic.y - 6, ( textOffset - cb->generic.x ) + strlen( cb->generic.name ) * cb->generic.charWidth + 12, cb->generic.height + 12, uiPromptFocusColor );
+	}
+#else
 	UI_DrawString( textOffset, y, strlen( cb->generic.name ) * cb->generic.charWidth, cb->generic.charHeight, cb->generic.name, uiColorHelp, true, cb->generic.charWidth, cb->generic.charHeight, justify, shadow );
+#endif
 
 	if( cb->generic.statusText && cb->generic.flags & QMF_NOTIFY )
 	{
@@ -2134,6 +2233,14 @@ static void UI_XboxPicButtonText( menuPicButton_s *item, int state )
 
 	y = item->generic.y + ( item->generic.height - UI_XboxTextHeight( UI_XTEXT_BUTTON )) / 2;
 	UI_XboxDrawText( item->generic.x, y, label, PackRGB( r, g, b ), UI_XTEXT_BUTTON );
+
+	// border around the button that has the focus
+	if( !( item->generic.flags & QMF_GRAYED ) && (menuCommon_s *)item == UI_ItemAtCursor( item->generic.parent ))
+	{
+		int	pad = 8;
+
+		UI_DrawRectangle( item->generic.x - pad, item->generic.y - pad / 2, UI_XboxTextWidth( label, UI_XTEXT_BUTTON ) + pad * 2, item->generic.height + pad, uiPromptFocusColor );
+	}
 }
 
 static const char *s_xboxBannerTitles[][2] =

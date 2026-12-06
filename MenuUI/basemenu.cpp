@@ -718,6 +718,10 @@ void UI_DrawMenu( menuFramework_s *menu )
 UI_DefaultKey
 =================
 */
+#ifdef _XBOX
+static int UI_XboxMoveFocus( menuFramework_s *menu, int key );
+#endif
+
 const char *UI_DefaultKey( menuFramework_s *menu, int key, int down )
 {
 	const char	*sound = NULL;
@@ -769,6 +773,20 @@ const char *UI_DefaultKey( menuFramework_s *menu, int key, int down )
 
 	// system keys are always wait for keys down and never keys up
 	if( !down ) return 0;
+
+#ifdef _XBOX
+	// pad / arrow keys: the focus follows the screen layout
+	if( key == K_DPAD_UP || key == K_DPAD_DOWN || key == K_DPAD_LEFT || key == K_DPAD_RIGHT
+		|| key == K_UPARROW || key == K_DOWNARROW || key == K_LEFTARROW || key == K_RIGHTARROW )
+	{
+		if( UI_XboxMoveFocus( menu, key ))
+		{
+			if( !( ((menuCommon_s *)menu->items[menu->cursor])->flags & QMF_SILENT ))
+				return uiSoundMove;
+		}
+		return NULL;
+	}
+#endif
 
 	// default handling
 	switch( key )
@@ -935,6 +953,231 @@ void UI_CloseMenu( void )
 	KEY_SetDest ( KEY_GAME );
 }
 
+#ifdef _XBOX
+/*
+=================
+Xbox focus handling
+
+The menus were laid out for a mouse, so the order the items were added in has nothing to do with where they are
+on the screen. With a pad the focus follows the screen: up / down move through the items of a column by position,
+left / right jump to the nearest item on that side (button column <-> list, Cancel <-> Ok in a prompt).
+=================
+*/
+static int UI_XboxUsable( menuCommon_s *item )
+{
+	return !( item->flags & ( QMF_GRAYED|QMF_INACTIVE|QMF_HIDDEN|QMF_MOUSEONLY ));
+}
+
+static void UI_XboxItemRect( menuCommon_s *item, int *x, int *y, int *w, int *h )
+{
+	*x = item->x;
+	*y = item->y;
+	*w = item->width;
+	*h = item->height;
+
+	if( item->type == QMTYPE_SLIDER )
+	{
+		// the label is drawn above the bar
+		*y = item->y - (int)( item->charHeight * 1.5f );
+		*h = ( item->y2 + item->height ) - *y;
+	}
+}
+
+// a button that goes back / closes: never the first thing to focus on a screen
+static int UI_XboxIsBackButton( menuCommon_s *item )
+{
+	const char *name = item->name;
+
+	if( item->type != QMTYPE_BM_BUTTON || !name )
+		return false;
+
+	return strstr( name, "Done" ) || strstr( name, "Cancel" ) || strstr( name, "Back" ) || strstr( name, "Ok" );
+}
+
+static int UI_XboxMoveFocus( menuFramework_s *menu, int key )
+{
+	menuCommon_s	*cur;
+	int		cx, cy, cw, ch, thr, best = -1, bestScore = 0x7FFFFFFF;
+	int		vertical = ( key == K_DPAD_UP || key == K_DPAD_DOWN || key == K_UPARROW || key == K_DOWNARROW );
+	int		forward = ( key == K_DPAD_DOWN || key == K_DOWNARROW || key == K_DPAD_RIGHT || key == K_RIGHTARROW );
+	int		i;
+
+	if( menu->cursor < 0 || menu->cursor >= menu->numItems )
+		return false;
+
+	cur = (menuCommon_s *)menu->items[menu->cursor];
+	UI_XboxItemRect( cur, &cx, &cy, &cw, &ch );
+	thr = (int)( uiStatic.scaleX * 100 );
+	cy += ch / 2;
+
+	for( i = 0; i < menu->numItems; i++ )
+	{
+		menuCommon_s	*item = (menuCommon_s *)menu->items[i];
+		int		x, y, w, h, dx, score;
+
+		if( i == menu->cursor || !UI_XboxUsable( item ))
+			continue;
+
+		UI_XboxItemRect( item, &x, &y, &w, &h );
+		dx = x - cx;
+
+		if( vertical )
+		{
+			int dy = ( y + h / 2 ) - cy;
+
+			if( dx > thr || dx < -thr )
+				continue;	// another column
+			if( forward ? ( dy <= 0 ) : ( dy >= 0 ))
+				continue;
+			score = dy < 0 ? -dy : dy;
+		}
+		else
+		{
+			int dist = 0;
+
+			if( forward ? ( dx <= thr ) : ( dx >= -thr ))
+				continue;	// not on that side
+
+			if( cy < y ) dist = y - cy;
+			else if( cy > y + h ) dist = cy - ( y + h );
+			score = dist * 4 + ( dx < 0 ? -dx : dx );
+		}
+
+		if( score < bestScore )
+		{
+			bestScore = score;
+			best = i;
+		}
+	}
+
+	if( best < 0 && vertical )
+	{
+		// wrap around: the far end of the column
+		int farScore = -1;
+
+		for( i = 0; i < menu->numItems; i++ )
+		{
+			menuCommon_s	*item = (menuCommon_s *)menu->items[i];
+			int		x, y, w, h, dx;
+
+			if( i == menu->cursor || !UI_XboxUsable( item ))
+				continue;
+
+			UI_XboxItemRect( item, &x, &y, &w, &h );
+			dx = x - cx;
+			if( dx > thr || dx < -thr )
+				continue;
+
+			y += h / 2;
+			if( farScore < 0 || ( forward ? ( y < farScore ) : ( y > farScore )))
+			{
+				farScore = y;
+				best = i;
+			}
+		}
+	}
+
+	if( best < 0 )
+		return false;
+
+	menu->cursorPrev = menu->cursor;
+	menu->cursor = best;
+	UI_CursorMoved( menu );
+	return true;
+}
+
+// where the focus goes when a screen opens
+static void UI_XboxInitialFocus( menuFramework_s *menu )
+{
+	int	i, usable = 0, pick = -1;
+
+	for( i = 0; i < menu->numItems; i++ )
+		if( UI_XboxUsable((menuCommon_s *)menu->items[i] ))
+			usable++;
+
+	// 1. the thing the screen is for: a list, slider, spin control or checkbox
+	for( i = 0; i < menu->numItems && pick < 0; i++ )
+	{
+		menuCommon_s *item = (menuCommon_s *)menu->items[i];
+
+		if( !UI_XboxUsable( item )) continue;
+		if( item->type == QMTYPE_SCROLLLIST || item->type == QMTYPE_SLIDER || item->type == QMTYPE_SPINCONTROL || item->type == QMTYPE_CHECKBOX )
+			pick = i;
+	}
+
+	// 2. the first button that doesn't just leave the screen (a prompt, with only its two buttons, starts on Cancel)
+	for( i = 0; i < menu->numItems && pick < 0; i++ )
+	{
+		menuCommon_s *item = (menuCommon_s *)menu->items[i];
+
+		if( !UI_XboxUsable( item )) continue;
+		if( usable >= 3 && UI_XboxIsBackButton( item )) continue;
+		pick = i;
+	}
+
+	// 3. anything usable
+	for( i = 0; i < menu->numItems && pick < 0; i++ )
+		if( UI_XboxUsable((menuCommon_s *)menu->items[i] ))
+			pick = i;
+
+	if( pick >= 0 )
+	{
+		menu->cursorPrev = -1;
+		UI_SetCursor( menu, pick );
+	}
+}
+
+// a prompt opened (or closed) by flipping flags leaves the cursor on an item that is no longer usable
+static menuFramework_s	*s_promptMenu;
+static int		s_promptSavedCursor;
+
+static void UI_XboxCheckFocus( menuFramework_s *menu )
+{
+	int	i, usable = 0, buttons = 0, curUsable;
+
+	if( menu->cursor < 0 || menu->cursor >= menu->numItems )
+		return;
+
+	for( i = 0; i < menu->numItems; i++ )
+	{
+		menuCommon_s *item = (menuCommon_s *)menu->items[i];
+
+		if( !UI_XboxUsable( item )) continue;
+		usable++;
+		if( item->type == QMTYPE_BM_BUTTON ) buttons++;
+	}
+
+	curUsable = UI_XboxUsable((menuCommon_s *)menu->items[menu->cursor] );
+	if( curUsable )
+	{
+		if( usable != 2 || buttons != 2 ) s_promptMenu = NULL;
+		return;
+	}
+
+	if( usable == 2 && buttons == 2 )
+	{
+		// prompt: remember where we were, start on its first button (Cancel)
+		if( s_promptMenu != menu )
+		{
+			s_promptMenu = menu;
+			s_promptSavedCursor = menu->cursor;
+		}
+		UI_XboxInitialFocus( menu );
+	}
+	else if( s_promptMenu == menu )
+	{
+		// prompt closed: back to the item that was focused
+		s_promptMenu = NULL;
+		if( s_promptSavedCursor >= 0 && s_promptSavedCursor < menu->numItems && UI_XboxUsable((menuCommon_s *)menu->items[s_promptSavedCursor] ))
+		{
+			menu->cursorPrev = -1;
+			UI_SetCursor( menu, s_promptSavedCursor );
+		}
+		else UI_XboxInitialFocus( menu );
+	}
+}
+#endif
+
 /*
 =================
 UI_PushMenu
@@ -971,6 +1214,12 @@ void UI_PushMenu( menuFramework_s *menu )
 
 	menu->cursor = 0;
 	menu->cursorPrev = 0;
+
+#ifdef _XBOX
+	s_promptMenu = NULL;
+	UI_XboxInitialFocus( menu );
+	return;
+#endif
 
 	// force first available item to have focus
 	for( i = 0; i < menu->numItems; i++ )
@@ -1056,6 +1305,10 @@ void UI_UpdateMenu( float flTime )
 		if( uiStatic.menuActive->activateFunc )
 			uiStatic.menuActive->activateFunc();
 	}
+
+#ifdef _XBOX
+	UI_XboxCheckFocus( uiStatic.menuActive );
+#endif
 
 	// draw menu
 	if( uiStatic.menuActive->drawFunc )

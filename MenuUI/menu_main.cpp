@@ -47,6 +47,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_MINIMIZE		12
 #define ID_MSGBOX	 	13
 #define ID_MSGTEXT	 	14
+#define ID_CHEATS	 	15
 #define ID_YES	 	130
 #define ID_NO	 	131
 
@@ -61,6 +62,7 @@ typedef struct
 	menuPicButton_s	hazardCourse;
 	menuPicButton_s	configuration;
 	menuPicButton_s	saveRestore;
+	menuPicButton_s	cheats;
 	menuPicButton_s	multiPlayer;
 	menuPicButton_s	customGame;
 	menuPicButton_s	credits;
@@ -300,6 +302,9 @@ static void UI_Main_Callback( void *self, int event )
 	case ID_CREDITS:
 		UI_Credits_Menu();
 		break;
+	case ID_CHEATS:
+		UI_Cheats_Menu();
+		break;
 	case ID_QUIT:
 	case ID_QUIT_BUTTON:
 		UI_QuitDialog();
@@ -449,6 +454,22 @@ static void UI_Main_Init( void )
 
 	UI_UtilSetupPicButton( &uiMain.configuration, PC_CONFIG );
 
+#ifdef _XBOX
+	// only with D:\enable_cheats.txt (the engine sets xbox_cheats) and while a game is running
+	uiMain.cheats.generic.id = ID_CHEATS;
+	uiMain.cheats.generic.type = QMTYPE_BM_BUTTON;
+	uiMain.cheats.generic.name = "Cheats";
+	uiMain.cheats.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
+	uiMain.cheats.generic.statusText = "God mode, weapons, jump to a map";
+	uiMain.cheats.generic.x = 72;
+	uiMain.cheats.generic.y = 330;
+	uiMain.cheats.generic.callback = UI_Main_Callback;
+	UI_UtilSetupPicButton( &uiMain.cheats, PC_CONFIG );
+
+	if( !CL_IsActive() || CVAR_GET_FLOAT( "xbox_cheats" ) <= 0.0f )
+		uiMain.cheats.generic.flags |= QMF_HIDDEN;
+#endif
+
 	uiMain.multiPlayer.generic.id = ID_MULTIPLAYER;
 	uiMain.multiPlayer.generic.type = QMTYPE_BM_BUTTON;
 	uiMain.multiPlayer.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
@@ -578,7 +599,7 @@ static void UI_Main_Init( void )
 	{
 		// Xbox: no network or mod support, and no new game over a running one. The rest is stacked with no gaps.
 		menuPicButton_s	*order[] = { &uiMain.resumeGame, &uiMain.newGame, &uiMain.hazardCourse, &uiMain.saveRestore,
-				&uiMain.configuration, &uiMain.credits, &uiMain.quit };
+				&uiMain.cheats, &uiMain.configuration, &uiMain.credits, &uiMain.quit };
 		int		n, y = 230;
 
 		uiMain.console.generic.flags |= QMF_HIDDEN;
@@ -614,6 +635,9 @@ static void UI_Main_Init( void )
 		UI_AddItem( &uiMain.menu, (void *)&uiMain.hazardCourse );
 
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.saveRestore );
+#ifdef _XBOX
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.cheats );
+#endif
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.configuration );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.multiPlayer );
 

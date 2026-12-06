@@ -494,6 +494,7 @@ void UI_VidOptions_Menu( void );
 void UI_VidModes_Menu( void );
 void UI_CustomGame_Menu( void );
 void UI_Credits_Menu( void );
+void UI_Cheats_Menu( void );
 
 //
 //-----------------------------------------------------

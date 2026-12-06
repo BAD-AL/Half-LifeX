@@ -1640,9 +1640,13 @@ void SV_UserinfoChanged( sv_client_t *cl )
 	else ClearBits( cl->flags, FCL_LAG_COMPENSATION );
 
 	// weapon perdiction
+#ifdef _XBOX
+	ClearBits( cl->flags, FCL_LOCAL_WEAPONS ); // the Xbox client can't predict weapons, see cl_lw in cl_main.c
+#else
 	if( Q_atoi( Info_ValueForKey( cl->userinfo, "cl_lw" )))
 		SetBits( cl->flags, FCL_LOCAL_WEAPONS );
 	else ClearBits( cl->flags, FCL_LOCAL_WEAPONS );
+#endif
 
 	val = Info_ValueForKey( cl->userinfo, "cl_updaterate" );
 

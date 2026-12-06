@@ -2616,7 +2616,13 @@ void CL_InitLocal( void )
 	rate = Cvar_Get( "rate", "3500", FCVAR_USERINFO|FCVAR_ARCHIVE, "player network rate" );
 	topcolor = Cvar_Get( "topcolor", "0", FCVAR_USERINFO|FCVAR_ARCHIVE, "player top color" );
 	bottomcolor = Cvar_Get( "bottomcolor", "0", FCVAR_USERINFO|FCVAR_ARCHIVE, "player bottom color" );
+#ifdef _XBOX
+	// this client has no working weapon prediction: with cl_lw 1 the server doesn't send the shooter
+	// the fire event and nothing plays it (no gun sound, no muzzle flash). Always off, config can't change it.
+	cl_lw = Cvar_Get( "cl_lw", "0", FCVAR_USERINFO|FCVAR_READ_ONLY, "client weapon predicting (not supported)" );
+#else
 	cl_lw = Cvar_Get( "cl_lw", "1", FCVAR_ARCHIVE|FCVAR_USERINFO, "enable client weapon predicting" );
+#endif
 	Cvar_Get( "cl_lc", "1", FCVAR_ARCHIVE|FCVAR_USERINFO, "enable lag compensation" );
 	Cvar_Get( "password", "", FCVAR_USERINFO, "server password" );
 	Cvar_Get( "team", "", FCVAR_USERINFO, "player team" );

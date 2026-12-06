@@ -493,6 +493,9 @@ const char *UI_ScrollList_Key( menuScrollList_s *sl, int key, int down )
 			sl->curItem--;
 			sound = uiSoundMove;
 		}
+#ifdef _XBOX
+		else if( key == K_DPAD_UP ) sound = NULL; // top of the list: the menu moves focus to the item above
+#endif
 		else sound = uiSoundBuzz;
 		break;
 	case K_DOWNARROW:
@@ -505,6 +508,9 @@ const char *UI_ScrollList_Key( menuScrollList_s *sl, int key, int down )
 			sl->curItem++;
 			sound = uiSoundMove;
 		}
+#ifdef _XBOX
+		else if( key == K_DPAD_DOWN ) sound = NULL; // end of the list: the menu moves focus on
+#endif
 		else sound = uiSoundBuzz;
 		break;
 	}
@@ -536,6 +542,7 @@ void UI_ScrollList_Draw( menuScrollList_s *sl )
 	int	shadow;
 	int	i, x, y, w, h;
 	int	selColor = 0xFF503818; // Red 80, Green 56, Blue 24, Alpha 255
+	int	borderColor = uiInputFgColor;
 	int	arrowWidth, arrowHeight, upX, upY, downX, downY;
 	int	upFocus, downFocus, scrollbarFocus;
 
@@ -558,6 +565,10 @@ void UI_ScrollList_Draw( menuScrollList_s *sl )
 	y = sl->generic.y2;
 	w = sl->generic.width2;
 	h = sl->generic.height2;
+
+	// the list has the focus (D-pad moves inside it, A activates): draw its border in another color
+	if( !( sl->generic.flags & QMF_GRAYED ) && (menuCommon_s *)sl == (menuCommon_s *)UI_ItemAtCursor( sl->generic.parent ))
+		borderColor = PackRGB( 255, 200, 90 );
 
 	if( !sl->background )
 	{
@@ -595,7 +606,7 @@ void UI_ScrollList_Draw( menuScrollList_s *sl )
 		h = sl->generic.height2;
 
 		// draw left
-		UI_FillRect( x, y, w, h, uiInputFgColor );
+		UI_FillRect( x, y, w, h, borderColor );
 
 		x = sl->generic.x2 + sl->generic.width2;
 		y = sl->generic.y2;
@@ -603,7 +614,7 @@ void UI_ScrollList_Draw( menuScrollList_s *sl )
 		h = sl->generic.height2;
 
 		// draw right
-		UI_FillRect( x, y, w, h, uiInputFgColor );
+		UI_FillRect( x, y, w, h, borderColor );
 
 		x = sl->generic.x2;
 		y = sl->generic.y2;
@@ -611,7 +622,7 @@ void UI_ScrollList_Draw( menuScrollList_s *sl )
 		h = UI_OUTLINE_WIDTH;
 
 		// draw top
-		UI_FillRect( x, y, w, h, uiInputFgColor );
+		UI_FillRect( x, y, w, h, borderColor );
 
 		// draw bottom
 		x = sl->generic.x2;
@@ -619,7 +630,7 @@ void UI_ScrollList_Draw( menuScrollList_s *sl )
 		w = sl->generic.width2 + UI_OUTLINE_WIDTH;
 		h = UI_OUTLINE_WIDTH;
 
-		UI_FillRect( x, y, w, h, uiInputFgColor );
+		UI_FillRect( x, y, w, h, borderColor );
 	}
 
 	// glue with right top and right bottom corners

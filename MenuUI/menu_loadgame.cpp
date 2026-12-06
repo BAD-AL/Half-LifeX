@@ -215,6 +215,9 @@ static void UI_LoadGame_Callback( void *self, int event )
 	case ID_CANCEL:
 		UI_PopMenu();
 		break;
+#ifdef _XBOX
+	case ID_SAVELIST: // A on the list loads the highlighted save (no mouse: no separate click to select)
+#endif
 	case ID_LOAD:
 		if( strlen( uiLoadGame.saveName[uiLoadGame.savesList.curItem] ))
 		{
@@ -489,4 +492,9 @@ void UI_LoadGame_Menu( void )
 	uiLoadGame.menu.closeFunc = UI_LoadGame_Close;
 
 	UI_PushMenu( &uiLoadGame.menu );
+
+#ifdef _XBOX
+	// start on the saves list: that's the thing to pick from, and A then loads the highlighted save
+	UI_SetCursorToItem( &uiLoadGame.menu, &uiLoadGame.savesList );
+#endif
 }

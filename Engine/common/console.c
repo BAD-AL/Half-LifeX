@@ -39,8 +39,15 @@ convar_t	*con_fontsize;
 #define CON_LINES_COUNT	con.lines_count
 #define CON_LINES_LAST()	CON_LINES( CON_LINES_COUNT - 1 )
 
+#ifdef _XBOX
+// the console can't be opened on Xbox (the log file gets everything), so a small scrollback
+// is enough: the defaults cost 1.25 MB
+#define CON_TEXTSIZE	65536	// max scrollback buffer characters in console (64 Kb)
+#define CON_MAXLINES	1024	// max scrollback buffer lines in console
+#else
 #define CON_TEXTSIZE	1048576	// max scrollback buffer characters in console (1 Mb)
 #define CON_MAXLINES	16384	// max scrollback buffer lines in console
+#endif
 
 // console color typeing
 rgba_t g_color_table[8] =

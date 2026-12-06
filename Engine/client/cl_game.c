@@ -1161,7 +1161,14 @@ void CL_InitEdicts( void )
 
 	if( !clgame.mempool ) return; // Host_Error without client
 
+#ifdef _XBOX
+	// at startup (client not connected yet) maxclients is still 0: size for single player, not the
+	// 64-update multiplayer backup (5.3 MB vs 1.3 MB). Connecting to a server calls this again with
+	// the real maxclients, so multiplayer still gets its full backup.
+	CL_UPDATE_BACKUP = ( cl.maxclients <= 1 ) ? SINGLEPLAYER_BACKUP : MULTIPLAYER_BACKUP;
+#else
 	CL_UPDATE_BACKUP = ( cl.maxclients == 1 ) ? SINGLEPLAYER_BACKUP : MULTIPLAYER_BACKUP;
+#endif
 	cls.num_client_entities = CL_UPDATE_BACKUP * NUM_PACKET_ENTITIES;
 	cls.packet_entities = Mem_Realloc( clgame.mempool, cls.packet_entities, sizeof( entity_state_t ) * cls.num_client_entities );
 	clgame.entities = Mem_Calloc( clgame.mempool, sizeof( cl_entity_t ) * clgame.maxEntities );

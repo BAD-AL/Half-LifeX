@@ -47,12 +47,24 @@ inline int UI_XboxIsBannerPic( const char *name )
 {
 	return name && ( !_strnicmp( name, "gfx/shell/head_", 15 ) || !_strnicmp( name, "gfx\\shell\\head_", 15 ));
 }
+
+// The full screen splash images (gfx/shell/splash, splashlogo: 512 KB each) aren't drawn over a running
+// game, the view is darkened instead. Opening the menu in-game used to load both and free them again on
+// the first draw: a 1 MB allocation spike that can fail late in a level when free memory is fragmented.
+inline int UI_XboxIsSplashPic( const char *name )
+{
+	return name && ( !_strnicmp( name, "gfx/shell/splash", 16 ) || !_strnicmp( name, "gfx\\shell\\splash", 16 ));
+}
 #endif
 
 inline HIMAGE PIC_Load( const char *szPicName, long flags = 0 )
 {
 #ifdef _XBOX
 	if( UI_XboxIsBannerPic( szPicName ))
+		return 0;
+
+	// same condition as CL_IsActive(), which is defined further down
+	if( UI_XboxIsSplashPic( szPicName ) && g_engfuncs.pfnClientInGame() && !g_engfuncs.pfnGetCvarFloat( "sv_background" ))
 		return 0;
 #endif
 	return g_engfuncs.pfnPIC_Load( szPicName, NULL, 0, flags );

@@ -586,6 +586,11 @@ void Sys_Error( const char *error, ... )
 
 #ifdef _XBOX
 	OutputDebugString( text );
+	Sys_PrintLog( "\nFATAL ERROR: " );
+	Sys_PrintLog( text );
+	Sys_PrintLog( "\n" );
+	if( Sys_LogEnabled( ))
+		Sys_MemReport( "fatal error" ); // what was using the memory when we ran out
 #else
 	SV_SysError( text );
 
@@ -622,12 +627,163 @@ void Sys_Quit( void )
 	LD_LAUNCH_DASHBOARD LaunchData = { XLD_LAUNCH_DASHBOARD_MAIN_MENU };
 
 	Host_Shutdown();	
+	Sys_CloseLog();
 	XLaunchNewImage( NULL, (LAUNCH_DATA*)&LaunchData );
 #else
 	Host_Shutdown();
 	exit( error_on_exit );
 #endif
 }
+
+#ifdef _XBOX
+/*
+================
+Xbox log file
+
+Enabled only when D:\enable_log.txt exists (D: = the folder the .xbe was started from;
+writable when run from the hard drive). Writes D:\halflifex.log, each line prefixed with
+free physical memory in KB, and forces every write to disk so the log survives a freeze.
+================
+*/
+#define XBOX_LOG_TRIGGER	"D:\\enable_log.txt"
+#define XBOX_LOG_FILE	"D:\\halflifex.log"
+
+static HANDLE	s_hLogFile = INVALID_HANDLE_VALUE;
+static qboolean	s_logAtLineStart = true;
+
+qboolean Sys_LogEnabled( void )
+{
+	return ( s_hLogFile != INVALID_HANDLE_VALUE );
+}
+
+void Sys_InitLog( void )
+{
+	MEMORYSTATUS	stat;
+	char		header[256];
+
+	if( s_hLogFile != INVALID_HANDLE_VALUE )
+		return;
+
+	if( GetFileAttributes( XBOX_LOG_TRIGGER ) == (DWORD)-1 )
+		return; // logging not requested
+
+	s_hLogFile = CreateFile( XBOX_LOG_FILE, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+		FILE_ATTRIBUTE_NORMAL|FILE_FLAG_WRITE_THROUGH, NULL );
+
+	if( s_hLogFile == INVALID_HANDLE_VALUE )
+		return;
+
+	stat.dwLength = sizeof( stat );
+	GlobalMemoryStatus( &stat );
+	Q_snprintf( header, sizeof( header ), "==== Half-LifeX log: %u KB physical memory total, %u KB free ====\n"
+		"(build " __DATE__ " " __TIME__ "; each line starts with free physical memory in KB)\n",
+		stat.dwTotalPhys / 1024, stat.dwAvailPhys / 1024 );
+	Sys_PrintLog( header );
+}
+
+void Sys_CloseLog( void )
+{
+	if( s_hLogFile == INVALID_HANDLE_VALUE )
+		return;
+
+	Sys_PrintLog( "==== log closed ====\n" );
+	CloseHandle( s_hLogFile );
+	s_hLogFile = INVALID_HANDLE_VALUE;
+}
+
+void Sys_PrintLog( const char *pMsg )
+{
+	static char	out[MAX_PRINT_MSG];
+	MEMORYSTATUS	stat;
+	DWORD		written;
+	int		len = 0;
+
+	if( s_hLogFile == INVALID_HANDLE_VALUE || !pMsg )
+		return;
+
+	stat.dwLength = sizeof( stat );
+	GlobalMemoryStatus( &stat );
+
+	while( *pMsg && len < (int)sizeof( out ) - 32 )
+	{
+		if( s_logAtLineStart )
+		{
+			len += Q_snprintf( out + len, sizeof( out ) - len, "[%6u] ", stat.dwAvailPhys / 1024 );
+			s_logAtLineStart = false;
+		}
+
+		if( IsColorString( pMsg ))
+		{
+			pMsg += 2; // skip color prefix
+			continue;
+		}
+
+		if( *pMsg == '\n' )
+		{
+			out[len++] = '\r';
+			s_logAtLineStart = true;
+		}
+
+		if( *pMsg != '\r' )
+			out[len++] = *pMsg;
+		pMsg++;
+	}
+
+	if( len > 0 )
+	{
+		WriteFile( s_hLogFile, out, len, &written, NULL );
+		FlushFileBuffers( s_hLogFile );
+	}
+}
+
+void Sys_LogCheckpoint( const char *name )
+{
+	char	line[256];
+
+	if( s_hLogFile == INVALID_HANDLE_VALUE )
+		return;
+
+	Q_snprintf( line, sizeof( line ), "---- %s\n", name );
+	Sys_PrintLog( line );
+}
+
+/*
+================
+Sys_MemReport
+
+Engine memory pools (with every allocation >= 256 KB and where it was made) and
+texture totals. Prints through the console, so it also lands in the log file.
+Memory used by D3D, the client/server game code (new/malloc) and the kernel isn't
+in the pools: compare with the free-memory prefix on each log line.
+================
+*/
+void Sys_MemReport( const char *reason )
+{
+	MEMORYSTATUS	stat;
+	static qboolean	inReport = false;
+
+	if( inReport )
+		return; // e.g. a fatal error while reporting
+	inReport = true;
+
+	stat.dwLength = sizeof( stat );
+	GlobalMemoryStatus( &stat );
+
+	Con_Printf( "==== memory report (%s): %u KB free of %u KB ====\n", reason,
+		stat.dwAvailPhys / 1024, stat.dwTotalPhys / 1024 );
+	Mem_PrintList( 256 * 1024 );
+	Mem_PrintStats();
+	R_TextureMemReport();
+	Con_Printf( "==== end of memory report ====\n" );
+
+	inReport = false;
+}
+
+void Sys_MemReport_f( void )
+{
+	Sys_MemReport( "memreport command" );
+}
+#endif // _XBOX
 
 /*
 ================
@@ -654,7 +810,9 @@ void Sys_Print( const char *pMsg )
 	if( host.type == HOST_NORMAL )
 		Con_Print( pMsg );
 
-#ifndef _XBOX
+#ifdef _XBOX
+	Sys_PrintLog( pMsg );
+#else
 	// if the message is REALLY long, use just the last portion of it
 	if( Q_strlen( pMsg ) > sizeof( buffer ) - 1 )
 		msg = pMsg + Q_strlen( pMsg ) - sizeof( buffer ) + 1;

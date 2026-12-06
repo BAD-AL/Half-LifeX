@@ -1495,6 +1495,7 @@ void CL_RegisterResources( sizebuf_t *msg )
 		if( !cl.video_prepped && !cl.audio_prepped )
 		{
 			Con_Printf( "Setting up renderer...\n" );
+			XBOX_MEMCHECK( "CL: all resources precached, setting up renderer" );
 
 			// load tempent sprites (glowshell, muzzleflashes etc)
 			CL_LoadClientSprites ();

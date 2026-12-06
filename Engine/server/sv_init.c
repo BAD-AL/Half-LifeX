@@ -587,6 +587,11 @@ void SV_ActivateServer( int runPhysics )
 	Host_SetServerState( ss_active );
 
 	Con_DPrintf( "level loaded at %.2f sec\n", Sys_DoubleTime() - svs.timestart );
+	XBOX_MEMCHECK( "SV: level loaded (server side: map, models, sounds precached)" );
+#ifdef _XBOX
+	if( Sys_LogEnabled( ))
+		Sys_MemReport( "server finished loading the level" );
+#endif
 
 	if( sv.ignored_static_ents )
 		Con_Printf( S_WARN "%i static entities was rejected due buffer overflow\n", sv.ignored_static_ents );

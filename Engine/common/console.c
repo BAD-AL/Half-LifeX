@@ -1134,13 +1134,26 @@ void Con_Printf( char *szFmt, ... )
 	static char	buffer[MAX_PRINT_MSG];
 	va_list		args;
 
+#ifdef _XBOX
+	// the console is disabled on Xbox, but messages still go to the log file (if enabled)
+	if( !host.allow_console && !Sys_LogEnabled( ))
+		return;
+#else
 	if( !host.allow_console )
 		return;
+#endif
 
 	va_start( args, szFmt );
 	Q_vsnprintf( buffer, sizeof( buffer ), szFmt, args );
 	va_end( args );
 
+#ifdef _XBOX
+	if( !host.allow_console )
+	{
+		Sys_PrintLog( buffer ); // log file only
+		return;
+	}
+#endif
 	Sys_Print( buffer );
 }
 
@@ -1155,8 +1168,14 @@ void Con_DPrintf( char *szFmt, ... )
 	static char	buffer[MAX_PRINT_MSG];
 	va_list		args;
 
+#ifdef _XBOX
+	// developer messages still go to the log file (if enabled) without raising the developer level
+	if( host_developer.value < DEV_NORMAL && !Sys_LogEnabled( ))
+		return;
+#else
 	if( host_developer.value < DEV_NORMAL )
 		return;
+#endif
 
 	va_start( args, szFmt );
 	Q_vsnprintf( buffer, sizeof( buffer ), szFmt, args );
@@ -1165,6 +1184,13 @@ void Con_DPrintf( char *szFmt, ... )
 	if( buffer[0] == '0' && buffer[1] == '\n' && buffer[2] == '\0' )
 		return; // hlrally spam
 
+#ifdef _XBOX
+	if( host_developer.value < DEV_NORMAL )
+	{
+		Sys_PrintLog( buffer ); // log file only
+		return;
+	}
+#endif
 	Sys_Print( buffer );
 }
 
@@ -1180,14 +1206,26 @@ void Con_Reportf( char *szFmt, ... )
 	va_list		args;
 
 #ifndef _DEBUG
+#ifdef _XBOX
+	if( host_developer.value < DEV_EXTENDED && !Sys_LogEnabled( ))
+		return;
+#else
 	if( host_developer.value < DEV_EXTENDED )
 		return;
+#endif
 #endif
 
 	va_start( args, szFmt );
 	Q_vsnprintf( buffer, sizeof( buffer ), szFmt, args );
 	va_end( args );
 
+#if defined( _XBOX ) && !defined( _DEBUG )
+	if( host_developer.value < DEV_EXTENDED )
+	{
+		Sys_PrintLog( buffer ); // log file only
+		return;
+	}
+#endif
 	Sys_Print( buffer );
 }
 

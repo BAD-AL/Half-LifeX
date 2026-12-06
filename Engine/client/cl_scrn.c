@@ -786,18 +786,23 @@ void SCR_Init( void )
 	Cmd_AddCommand( "sizeup", SCR_SizeUp_f, "screen size up to 10 points" );
 	Cmd_AddCommand( "sizedown", SCR_SizeDown_f, "screen size down to 10 points" );
 
+	XBOX_MEMCHECK( "SCR_Init: before UI_LoadProgs" );
 	if( !UI_LoadProgs( ))
 	{
 		Con_Printf( S_ERROR "can't initialize gameui.dll\n" ); // there is non fatal for us
 		host.allow_console = true; // we need console, because menu is missing
 	}
+	XBOX_MEMCHECK( "SCR_Init: UI_LoadProgs (menu code)" );
 
 	SCR_VidInit();
+	XBOX_MEMCHECK( "SCR_Init: SCR_VidInit" );
 	SCR_LoadCreditsFont ();
 	SCR_RegisterTextures ();
+	XBOX_MEMCHECK( "SCR_Init: credits font + screen textures" );
 	SCR_InstallParticlePalette ();
 	SCR_InitCinematic();
 	CL_InitNetgraph();
+	XBOX_MEMCHECK( "SCR_Init: particle palette, cinematic, netgraph" );
 
 	if( host.allow_console && Sys_CheckParm( "-toconsole" ))
 		Cbuf_AddText( "toggleconsole\n" );

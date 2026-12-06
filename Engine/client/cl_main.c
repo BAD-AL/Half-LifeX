@@ -197,7 +197,11 @@ void CL_CheckClientState( void )
 		Cvar_SetValue( "scr_loading", 0.0f );	// reset progress bar	
 		Netchan_ReportFlow( &cls.netchan );
 
-		Con_DPrintf( "client connected at %.2f sec\n", Sys_DoubleTime() - cls.timestart ); 
+		Con_DPrintf( "client connected at %.2f sec\n", Sys_DoubleTime() - cls.timestart );
+#ifdef _XBOX
+		if( Sys_LogEnabled( ))
+			Sys_MemReport( "level loaded, client active" );
+#endif
 		if(( cls.demoplayback || cls.disable_servercount != cl.servercount ) && cl.video_prepped )
 			SCR_EndLoadingPlaque(); // get rid of loading plaque
 	}
@@ -2835,15 +2839,19 @@ void CL_Init( void )
 		return; // nothing running on the client
 
 	CL_InitLocal();
+	XBOX_MEMCHECK( "CL_Init: CL_InitLocal" );
 
 	R_Init();	// init renderer
+	XBOX_MEMCHECK( "CL_Init: R_Init (renderer, menu, fonts)" );
 	S_Init();	// init sound
+	XBOX_MEMCHECK( "CL_Init: S_Init (sound)" );
 
 	// unreliable buffer. unsed for unreliable commands and voice stream
 	MSG_Init( &cls.datagram, "cls.datagram", cls.datagram_buf, sizeof( cls.datagram_buf ));
 
 	if( !CL_LoadProgs( va( "%s\\client.dll", GI->dll_path ))) // MARTY
 		Host_Error( "can't initialize client.dll\n" );
+	XBOX_MEMCHECK( "CL_Init: CL_LoadProgs (client game code)" );
 
 	cls.initialized = true;
 	cl.maxclients = 1; // allow to drawing player in menu

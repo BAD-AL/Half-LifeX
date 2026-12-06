@@ -197,7 +197,10 @@ void R_NewMap( void )
  		tx->texturechain = NULL;
 	}
 
+	XBOX_MEMCHECK( "R_NewMap: before sky" );
 	R_SetupSky( clgame.movevars.skyName );
+	XBOX_MEMCHECK( "R_NewMap: sky loaded" );
 
 	GL_BuildLightmaps ();
+	XBOX_MEMCHECK( "R_NewMap: lightmaps built" );
 }

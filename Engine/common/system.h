@@ -106,6 +106,16 @@ void Sys_Print( const char *pMsg );
 void Sys_PrintLog( const char *pMsg );
 void Sys_InitLog( void );
 void Sys_CloseLog( void );
+#ifdef _XBOX
+qboolean Sys_LogEnabled( void );
+void Sys_LogCheckpoint( const char *name );	// "---- name" line in the log (free memory is in the prefix)
+void Sys_MemReport( const char *reason );		// memory pools + texture totals, to console and log
+void Sys_MemReport_f( void );			// "memreport" console command
+void R_TextureMemReport( void );		// gl_image.c
+#define XBOX_MEMCHECK( name )	Sys_LogCheckpoint( name )
+#else
+#define XBOX_MEMCHECK( name )
+#endif
 void Sys_Quit( void );
 
 //

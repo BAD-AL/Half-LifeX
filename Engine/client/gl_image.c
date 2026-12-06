@@ -2310,6 +2310,96 @@ void R_InitImages( void )
 	Cmd_AddCommand( "texturelist", R_TextureList_f, "display loaded textures list" );
 }
 
+#ifdef _XBOX
+/*
+===============
+R_TextureMemReport
+
+Texture memory by kind, as FakeGLx stores it: mip level 0 only (FakeGLx drops the
+other levels), 2 bytes per pixel for the 16-bit formats, 1 for luminance/alpha, else 4.
+Also counts source images kept in system memory (TF_KEEP_SOURCE).
+===============
+*/
+void R_TextureMemReport( void )
+{
+	enum { TK_LIGHTMAP, TK_MODEL, TK_SPRITE, TK_SKY, TK_GFX, TK_OTHER, TK_COUNT };
+	static const char	*kindNames[TK_COUNT] = { "lightmaps", "models", "sprites", "sky", "gfx/menu/fonts", "world & other" };
+	size_t		bytes[TK_COUNT], total = 0, keptBytes = 0;
+	int		count[TK_COUNT], numKept = 0;
+	gl_texture_t	*biggest[8];
+	size_t		biggestSize[8];
+	gl_texture_t	*tex;
+	uint		i;
+	int		j, k;
+
+	memset( bytes, 0, sizeof( bytes ));
+	memset( count, 0, sizeof( count ));
+	memset( biggest, 0, sizeof( biggest ));
+	memset( biggestSize, 0, sizeof( biggestSize ));
+
+	for( i = 1, tex = gl_textures + 1; i < gl_numTextures; i++, tex++ )
+	{
+		size_t	size;
+		int	bpp, kind;
+
+		if( !tex->texnum ) continue;
+
+		switch( tex->format )
+		{
+		case GL_RGB5:
+		case GL_RGBA4: bpp = 2; break;
+		case GL_LUMINANCE:
+		case GL_LUMINANCE8:
+		case GL_ALPHA: bpp = 1; break;
+		default: bpp = 4; break;
+		}
+		size = (size_t)tex->width * tex->height * Q_max( 1, tex->depth ) * bpp;
+
+		if( IsLightMap( tex )) kind = TK_LIGHTMAP;
+		else if( FBitSet( tex->flags, TF_SKYSIDE )) kind = TK_SKY;
+		else if( Q_stristr( tex->name, ".mdl" )) kind = TK_MODEL;
+		else if( Q_stristr( tex->name, ".spr" )) kind = TK_SPRITE;
+		else if( !Q_strnicmp( tex->name, "gfx", 3 ) || !Q_strnicmp( tex->name, "#gfx", 4 ) || Q_stristr( tex->name, "fonts.wad" )) kind = TK_GFX;
+		else kind = TK_OTHER;
+
+		bytes[kind] += size;
+		count[kind]++;
+		total += size;
+
+		if( tex->original )
+		{
+			numKept++;
+			keptBytes += tex->original->size;
+		}
+
+		// keep the 8 biggest, largest first
+		for( j = 0; j < 8; j++ )
+		{
+			if( size > biggestSize[j] )
+			{
+				for( k = 7; k > j; k-- )
+				{
+					biggest[k] = biggest[k-1];
+					biggestSize[k] = biggestSize[k-1];
+				}
+				biggest[j] = tex;
+				biggestSize[j] = size;
+				break;
+			}
+		}
+	}
+
+	Con_Printf( "texture memory (estimated, as stored by FakeGLx):\n" );
+	for( j = 0; j < TK_COUNT; j++ )
+		Con_Printf( "  %-16s %4i textures %8u KB\n", kindNames[j], count[j], (uint)( bytes[j] / 1024 ));
+	Con_Printf( "  %-16s %4u textures %8u KB\n", "total", gl_numTextures - 1, (uint)( total / 1024 ));
+	Con_Printf( "  source images kept in RAM: %i, %u KB\n", numKept, (uint)( keptBytes / 1024 ));
+	Con_Printf( "  largest:\n" );
+	for( j = 0; j < 8 && biggest[j]; j++ )
+		Con_Printf( "    %6u KB  %ix%i  %s\n", (uint)( biggestSize[j] / 1024 ), biggest[j]->width, biggest[j]->height, biggest[j]->name );
+}
+#endif
+
 /*
 ===============
 R_ShutdownImages

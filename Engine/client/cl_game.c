@@ -4138,18 +4138,24 @@ qboolean CL_LoadProgs( const char *name )
 
 	CL_InitCDAudio( "media\\cdaudio.txt" ); // MARTY - Fixed slashes
 	CL_InitTitles( "titles.txt" );
+	XBOX_MEMCHECK( "CL_LoadProgs: CD audio + titles" );
 	CL_InitParticles ();
+	XBOX_MEMCHECK( "CL_LoadProgs: particles" );
 	CL_InitViewBeams ();
+	XBOX_MEMCHECK( "CL_LoadProgs: beams" );
 	CL_InitTempEnts ();
+	XBOX_MEMCHECK( "CL_LoadProgs: temp entities + client sprites" );
 
 	if( !R_InitRenderAPI())	// Xash3D extension
 		Con_Reportf( S_WARN "CL_LoadProgs: couldn't get render API\n" );
 
 	CL_InitEdicts ();		// initailize local player and world
+	XBOX_MEMCHECK( "CL_LoadProgs: edicts (incl. static entities)" );
 	CL_InitClientMove();	// initialize pm_shared
 
 	// initialize game
 	clgame.dllFuncs.pfnInit();
+	XBOX_MEMCHECK( "CL_LoadProgs: client game code pfnInit" );
 
 	CL_InitStudioAPI( );
 

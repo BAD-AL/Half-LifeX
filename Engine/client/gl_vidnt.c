@@ -2038,18 +2038,23 @@ qboolean R_Init( void )
 
 	host.renderinfo_changed = false;
 	r_temppool = Mem_AllocPool( "Render Zone" );
+	XBOX_MEMCHECK( "R_Init: video mode set (D3D device created)" );
 
 	GL_InitExtensions();
 	GL_SetDefaults();
+	XBOX_MEMCHECK( "R_Init: GL extensions + defaults" );
 	R_InitImages();
+	XBOX_MEMCHECK( "R_Init: R_InitImages (internal textures)" );
 	R_SpriteInit();
 	R_StudioInit();
 	R_AliasInit();
 	R_ClearDecals();
 	R_ClearScene();
+	XBOX_MEMCHECK( "R_Init: sprite/studio/alias init" );
 
 	// initialize screen
 	SCR_Init();
+	XBOX_MEMCHECK( "R_Init: SCR_Init (menu, fonts, cinematic)" );
 
 	return true;
 }

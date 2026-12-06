@@ -2778,6 +2778,7 @@ qboolean Mod_LoadBmodelLumps( const byte *mod_base, qboolean isworld )
 		Con_DPrintf( "Mod_Load%s: %i warning(s)\n", isworld ? "World" : "Brush", loadstat.numwarnings );
 
 	// load into heap
+	if( isworld ) XBOX_MEMCHECK( "BSP: lumps read" );
 	Mod_LoadEntities( bmod );
 	Mod_LoadPlanes( bmod );
 	Mod_LoadSubmodels( bmod );
@@ -2785,14 +2786,18 @@ qboolean Mod_LoadBmodelLumps( const byte *mod_base, qboolean isworld )
 	Mod_LoadEdges( bmod );
 	Mod_LoadSurfEdges( bmod );
 	Mod_LoadTextures( bmod );
+	if( isworld ) XBOX_MEMCHECK( "BSP: textures" );
 	Mod_LoadVisibility( bmod );
 	Mod_LoadTexInfo( bmod );
 	Mod_LoadSurfaces( bmod );
+	if( isworld ) XBOX_MEMCHECK( "BSP: surfaces" );
 	Mod_LoadLighting( bmod );
+	if( isworld ) XBOX_MEMCHECK( "BSP: lighting" );
 	Mod_LoadMarkSurfaces( bmod );
 	Mod_LoadLeafs( bmod );
 	Mod_LoadNodes( bmod );
 	Mod_LoadClipnodes( bmod );
+	if( isworld ) XBOX_MEMCHECK( "BSP: leafs, nodes, clipnodes" );
 
 	// preform some post-initalization
 	Mod_MakeHull0 ();

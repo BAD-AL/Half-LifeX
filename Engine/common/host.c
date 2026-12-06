@@ -645,6 +645,10 @@ void Host_InitCommon( const char *hostname, qboolean bChangeGame )
 	lpBuffer.dwLength = sizeof( MEMORYSTATUS );
 	GlobalMemoryStatus( &lpBuffer );
 
+#ifdef _XBOX
+	Sys_InitLog(); // only if D:\enable_log.txt exists
+#endif
+
 #ifdef _XBOX // 128MB Xboxes needs this to fucntion correctly, taken from XBMC
 	// set MTRRDefType memory type to write-back as done in other XBox apps - seems a bit of a hack as really the def type
 	// should be uncachable and the mtrr/mask for ram instead set up for 128MB with writeback as is done in cromwell.
@@ -828,10 +832,15 @@ void Host_InitCommon( const char *hostname, qboolean bChangeGame )
 	Con_Init(); // early console running to catch all the messages
 	Cmd_AddCommand( "exec", Host_Exec_f, "execute a script file" );
 	Cmd_AddCommand( "memlist", Host_MemStats_f, "prints memory pool information" );
+#ifdef _XBOX
+	Cmd_AddCommand( "memreport", Sys_MemReport_f, "prints memory pools, big allocations and texture memory (also to the log file)" );
+#endif
+	XBOX_MEMCHECK( "Host: console ready" );
 
 	FS_Init();
 	Image_Init();
 	Sound_Init();
+	XBOX_MEMCHECK( "Host: filesystem, image and sound libraries" );
 
 	FS_LoadGameInfo( NULL );
 	Q_strncpy( host.gamefolder, GI->gamefolder, sizeof( host.gamefolder ));
@@ -906,8 +915,15 @@ int EXPORT Host_Main( const char *progname, int bChangeGame, pfnChangeGame func 
 		Cvar_Get( "host_allow_changegame", "0", FCVAR_READ_ONLY, "allows to change games" );
 	}
 
+	XBOX_MEMCHECK( "Host: before SV_Init" );
 	SV_Init();
+	XBOX_MEMCHECK( "Host: after SV_Init" );
 	CL_Init();
+	XBOX_MEMCHECK( "Host: after CL_Init" );
+#ifdef _XBOX
+	if( Sys_LogEnabled( ))
+		Sys_MemReport( "startup complete (menu loaded)" );
+#endif
 
 	if( host.type == HOST_DEDICATED )
 	{

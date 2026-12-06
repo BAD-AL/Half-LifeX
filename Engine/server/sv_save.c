@@ -32,7 +32,13 @@ half-life implementation of saverestore system
 #define SAVEGAME_VERSION		0x0071				// Version 0.71 GoldSrc compatible
 #define CLIENT_SAVEGAME_VERSION	0x0067				// Version 0.67
 
+#ifdef _XBOX
+// the largest level state in the whole campaign (measured from PC and Xbox saves) is ~160 KB,
+// and every save needs this whole buffer at once: 4 MB doesn't fit while a level is running
+#define SAVE_HEAPSIZE		0x80000				// 512 KB
+#else
 #define SAVE_HEAPSIZE		0x400000				// reserve 4Mb for now
+#endif
 #define SAVE_HASHSTRINGS		0xFFF				// 4095 unique strings
 #define SAVE_AGED_COUNT		2
 
@@ -746,6 +752,52 @@ static char *StoreHashTable( SAVERESTOREDATA *pSaveData )
 	return pTokenData;
 }
 
+#ifdef _XBOX
+/*
+=============
+Xbox save safety
+
+A save needs the save buffer and, for the client state, a ~1 MB decal list. Mem_Alloc stops
+the game when memory runs out, so check with a plain malloc first and refuse the save instead.
+The game DLL stops writing when the buffer is full and StoreHashTable doesn't check at all,
+so a save that doesn't fit is refused too rather than written broken.
+=============
+*/
+void CL_CenterPrint( const char *text, float y );
+
+static qboolean SaveCanAllocate( size_t size )
+{
+	void	*test = malloc( size + 4096 ); // + Mem_Alloc's header and some slack
+
+	if( !test ) return false;
+	free( test );
+	return true;
+}
+
+static void SaveFailed( const char *reason )
+{
+	Con_Printf( S_ERROR "game not saved: %s\n", reason );
+	CL_CenterPrint( va( "Game not saved: %s", reason ), 0.25f );
+}
+
+// true (and logged) if the data written so far plus the string table don't fit in the buffer
+static qboolean SaveOverflowed( SAVERESTOREDATA *pSaveData, const char *what )
+{
+	int	i, used = pSaveData->size;
+
+	for( i = 0; pSaveData->pTokens && i < pSaveData->tokenCount; i++ )
+		used += ( pSaveData->pTokens[i] ? Q_strlen( pSaveData->pTokens[i] ) : 0 ) + 1;
+
+	Con_Printf( "save %s: %i KB of the %i KB save buffer\n", what, ( used + 1023 ) / 1024, pSaveData->bufferSize / 1024 );
+
+	if( used < pSaveData->bufferSize )
+		return false;
+
+	Con_Printf( S_ERROR "save %s: the save buffer is full\n", what );
+	return true;
+}
+#endif
+
 /*
 =============
 BuildHashTable
@@ -1120,6 +1172,13 @@ static void SaveClientState( SAVERESTOREDATA *pSaveData, const char *level, int 
 	SAVE_CLIENT	header;
 	file_t		*pFile;
 
+#ifdef _XBOX
+	if( !SaveCanAllocate( sizeof( decallist_t ) * MAX_RENDER_DECALS * 2 ))
+	{
+		Con_Printf( S_ERROR "save %s: not enough memory for the decal list, decals not saved\n", level );
+		return;
+	}
+#endif
 	// clearing the saving buffer to reuse
 	SaveClear( pSaveData );
 
@@ -1168,6 +1227,10 @@ static void SaveClientState( SAVERESTOREDATA *pSaveData, const char *level, int 
 	// write sounds
 	for( i = 0; i < header.soundCount; i++ )
 		svgame.dllFuncs.pfnSaveWriteFields( pSaveData, "SOUNDLIST", &soundInfo[i], gSoundEntry, ARRAYSIZE( gSoundEntry ));
+#ifdef _XBOX
+	if( SaveOverflowed( pSaveData, va( "%s decals and sounds", level )))
+		return; // decals not saved, the level itself is
+#endif
 
 	// Write entity string token table
 	pTokenData = StoreHashTable( pSaveData );
@@ -1393,6 +1456,13 @@ static SAVERESTOREDATA *SaveGameState( int changelevel )
 
 	if( !svgame.dllFuncs.pfnParmsChangeLevel )
 		return NULL;
+#ifdef _XBOX
+	if( !SaveCanAllocate( SAVE_HEAPSIZE ))
+	{
+		SaveFailed( "not enough memory" );
+		return NULL;
+	}
+#endif
 
 	pSaveData = SaveInit( SAVE_HEAPSIZE, SAVE_HASHSTRINGS );
 
@@ -1483,6 +1553,14 @@ static SAVERESTOREDATA *SaveGameState( int changelevel )
 		svgame.dllFuncs.pfnSaveWriteFields( pSaveData, "ETABLE", &pSaveData->pTable[i], gEntityTable, ARRAYSIZE( gEntityTable ));
 
 	tableSize = pSaveData->size - dataSize;
+#ifdef _XBOX
+	if( SaveOverflowed( pSaveData, sv.name ))
+	{
+		SaveFailed( "too much in this level to save" );
+		SaveFinish( pSaveData );
+		return NULL;
+	}
+#endif
 	
 	// Write entity string token table
 	pTokenData = StoreHashTable( pSaveData );
@@ -1616,6 +1694,13 @@ static int SaveGameSlot( const char *pSaveName, const char *pSaveComment )
 	if( !pSaveData ) return 0;
 
 	SaveFinish( pSaveData );
+#ifdef _XBOX
+	if( !SaveCanAllocate( SAVE_HEAPSIZE ))
+	{
+		SaveFailed( "not enough memory" );
+		return 0;
+	}
+#endif
 	pSaveData = SaveInit( SAVE_HEAPSIZE, SAVE_HASHSTRINGS ); // re-init the buffer
 
 	Q_snprintf( hlPath, sizeof( hlPath ), "%s*.HL?", DEFAULT_SAVE_DIRECTORY );
@@ -1628,6 +1713,14 @@ static int SaveGameSlot( const char *pSaveName, const char *pSaveComment )
 
 	// Write the game globals
 	svgame.dllFuncs.pfnSaveGlobalState( pSaveData );
+#ifdef _XBOX
+	if( SaveOverflowed( pSaveData, "game globals" ))
+	{
+		SaveFailed( "too much to save" );
+		SaveFinish( pSaveData );
+		return 0;
+	}
+#endif
 
 	// Write entity string token table
 	pTokenData = StoreHashTable( pSaveData );

@@ -368,17 +368,20 @@ static void Key_XboxControllerDefaults( void )
 	{
 		{ K_XBOX_START,	"escape" },
 		{ K_XBOX_A,	"+use" },
-		{ K_XBOX_B,	"impulse 100" },
-		{ K_XBOX_X,	"+duck" },
-		{ K_XBOX_Y,	"+reload" },
-		{ K_XBOX_BLACK,	"slot5" },
+		{ K_XBOX_B,	"slot5" },
+		{ K_XBOX_X,	"+reload" },
+		{ K_XBOX_Y,	"impulse 100" },	// flashlight
+		{ K_XBOX_BLACK,	"+speed" },	// walk
+		{ K_XBOX_LSTICK,	"force_centerview" },
+		{ K_XBOX_RSTICK,	"+duck" },
+		{ K_XBOX_BACK,	"savequick" },
 		{ K_XBOX_WHITE,	"+attack2" },
 		{ K_XBOX_LTRIG,	"+jump" },
 		{ K_XBOX_RTRIG,	"+attack" },
-		{ K_DPAD_LEFT,	"slot1" },
-		{ K_DPAD_RIGHT,	"slot2" },
-		{ K_DPAD_DOWN,	"slot3" },
-		{ K_DPAD_UP,	"slot4" },
+		{ K_DPAD_LEFT,	"slotprev" },	// same as the PS2 version: left / right change slot,
+		{ K_DPAD_RIGHT,	"slotnext" },	// up / down go through the weapons
+		{ K_DPAD_DOWN,	"invnext" },
+		{ K_DPAD_UP,	"invprev" },
 	};
 	int	i;
 

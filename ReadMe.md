@@ -58,20 +58,66 @@ Saves that can't be allocated are now refused with a message instead of stopping
 - **Weapon prediction is off** (`cl_lw` is read-only and 0). This client can't play predicted weapon events, so with the
   engine default there was no gun sound or muzzle flash.
 - **Controller defaults:** any controller button without a binding gets the standard action, so a PC `config.cfg` can't
-  leave the controller dead.
-- **Load menu:** A loads the highlighted save, the list shows when it has focus.
-- **FPS counter** (`cl_showfps`) also shows the render resolution.
+  leave the controller dead. See "Controller and menus" below for the layout.
+- **Debug readouts:** the frame rate (with the render resolution) and the free memory are shown at the top right of the
+  screen. They can be turned off with "Show debug info" in Configuration / Video / Video options (`cl_showfps`).
+
+### Controller and menus
+
+The PC menus were made for a mouse. They have been reworked so everything can be done with the pad.
+
+**Default buttons** (Configuration / Controls / "Use defaults" restores them; an existing `config.cfg` keeps its own
+bindings until then):
+
+| Button | Action |
+|---|---|
+| Start | Pause menu (always; it can't be rebound) |
+| A | Use |
+| B | Weapon slot 5 (hand grenade, satchel, tripmine, snark) |
+| X | Reload |
+| Y | Flashlight |
+| Left trigger | Jump |
+| Right trigger | Fire |
+| White | Alternate fire |
+| Black | Walk (hold: the left stick is scaled to 30%) |
+| D-pad left / right | Previous / next weapon slot |
+| D-pad up / down | Previous / next weapon |
+| Left stick click | Centre the view |
+| Right stick click | Duck (hold) |
+| Back | Quick save ("Quick saving..." is shown) |
+
+A weapon chosen with the D-pad is selected by firing, as with the number keys on the PC. Quick load has no button.
+
+**Menus:**
+- The focus follows what is on the screen: up / down move through a column by position, left / right jump between the
+  button column and the list on the right (or between Cancel and Ok in a prompt). A screen opens on its list or first
+  control, never on Done / Cancel; a prompt opens on Cancel.
+- A activates, B goes back. In a prompt A is Ok and B is Cancel and B never leaves the screen behind it.
+- Sliders change with left / right and show their value, the focused control and button has a yellow outline.
+  The left / right trigger page through lists.
+- Buttons marked (A), (B) or (Y) are drawn as the pad button: a green, red or yellow ring around the letter.
+- Controls: A on an action waits for the next button; Start cancels. The buttons above 255 (stick clicks, Back) are shown
+  in the list. "Use defaults" restores the pad layout above as well as the keyboard keys.
+- Save: A on "New Saved Game" saves, A on an existing save asks before overwriting it, Y deletes. Load: A loads, Y deletes.
+- Hidden because they make no sense on a console: Console, Multiplayer, Custom Game, Update, Video modes, the sound
+  interpolation / DSP options, "simple sky" and "allow materials". New game and Hazard Course are not offered over a
+  running game. The Controls / Advanced screens still show the mouse and keyboard options.
+
+**Cheats menu:** create an empty file `enable_cheats.txt` next to the XBE (`D:\`) and restart. A "Cheats" button then
+appears on the in-game main menu, and `sv_cheats` is on from the start. It has God mode, No clip, No target, Low gravity,
+All weapons, Health + armor, and a list of all the maps (campaign maps with their chapter names) that changes level and
+keeps your inventory. Jumping into a map skips what the game normally does on arrival, so some start positions need
+No clip. Without the file nothing of this is visible. The on / off labels are the menu's own count, the game does not
+report the state of God mode, No clip and No target.
 
 ### Known Issues:
-- Only the Hazard Course and the early campaign levels have been tested on 64 MB. Free memory is about 1-3 MB there, so
-  larger levels may still run out.
 - Saves from the older Xbox builds (save format 0.65) can't be loaded by this engine (0.71, the same as PC Steam
   saves), so they are ignored and left alone in the game folder. Loading PC saves has not been tested.
 - A save made with under 1 MB free has no thumbnail.
 - The 128 MB builds are unaffected, but only the 64 MB settings have been tuned.
 - There is an older 64MB build out there that runs on stock Xboxes with model textures disabled to allow it to fit into memory.
 
-### Ideas not done yet
+### Memory Ideas not done yet
 - Shorter entity history (`HISTORY_MAX` 64 to 16): about 2 MB.
 - Smaller temporary entity array (~1.5 MB) and texture table (4096 slots with 256 character names, ~0.6-1 MB).
 - Palettized (8-bit) textures.

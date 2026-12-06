@@ -299,6 +299,12 @@ static void UI_VidOptions_Init( void )
 
 	UI_VidOptions_GetConfig();
 
+#ifdef _XBOX
+	// "Allow materials" would load bigger textures, and the simple sky only looks worse: not for a 64 MB console
+	uiVidOptions.fastSky.generic.flags |= QMF_HIDDEN;
+	uiVidOptions.hiTextures.generic.flags |= QMF_HIDDEN;
+#endif
+
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.background );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.banner );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.done );

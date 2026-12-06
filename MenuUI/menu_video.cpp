@@ -134,6 +134,12 @@ static void UI_Video_Init( void )
 
 	UI_UtilSetupPicButton( &uiVideo.done, PC_DONE );
 
+#ifdef _XBOX
+	// the mode list is the PC one: the console picks its mode from the dashboard video settings
+	uiVideo.vidModes.generic.flags |= QMF_HIDDEN;
+	uiVideo.done.generic.y = 280;
+#endif
+
 	UI_AddItem( &uiVideo.menu, (void *)&uiVideo.background );
 	UI_AddItem( &uiVideo.menu, (void *)&uiVideo.banner );
 	UI_AddItem( &uiVideo.menu, (void *)&uiVideo.vidOptions );

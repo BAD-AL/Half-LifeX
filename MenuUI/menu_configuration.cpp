@@ -266,6 +266,12 @@ static void UI_Options_Init( void )
 
 	UI_UtilSetupPicButton( &uiOptions.no, PC_CANCEL );
 
+#ifdef _XBOX
+	// no internet update on a console
+	uiOptions.update.generic.flags |= QMF_HIDDEN;
+	uiOptions.done.generic.y = 380;
+#endif
+
 	UI_AddItem( &uiOptions.menu, (void *)&uiOptions.background );
 	UI_AddItem( &uiOptions.menu, (void *)&uiOptions.banner );
 	UI_AddItem( &uiOptions.menu, (void *)&uiOptions.done );

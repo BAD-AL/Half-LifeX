@@ -574,6 +574,34 @@ static void UI_Main_Init( void )
 	
 	UI_UtilSetupPicButton( &uiMain.no, PC_CANCEL );
 
+#ifdef _XBOX
+	{
+		// Xbox: no network or mod support, and no new game over a running one. The rest is stacked with no gaps.
+		menuPicButton_s	*order[] = { &uiMain.resumeGame, &uiMain.newGame, &uiMain.hazardCourse, &uiMain.saveRestore,
+				&uiMain.configuration, &uiMain.credits, &uiMain.quit };
+		int		n, y = 230;
+
+		uiMain.console.generic.flags |= QMF_HIDDEN;
+		uiMain.multiPlayer.generic.flags |= QMF_HIDDEN;
+		uiMain.customGame.generic.flags |= QMF_HIDDEN;
+
+		if( CL_IsActive( ))
+		{
+			uiMain.newGame.generic.flags |= QMF_HIDDEN;
+			uiMain.hazardCourse.generic.flags |= QMF_HIDDEN;
+		}
+
+		for( n = 0; n < (int)( sizeof( order ) / sizeof( order[0] )); n++ )
+		{
+			if( order[n]->generic.flags & QMF_HIDDEN )
+				continue;
+
+			order[n]->generic.y = y;
+			y += 50;
+		}
+	}
+#endif
+
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.background );
 
 	if ( gpGlobals->developer )

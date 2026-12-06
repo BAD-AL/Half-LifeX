@@ -245,6 +245,12 @@ static void UI_Audio_Init( void )
 
 	UI_Audio_GetConfig();
 
+#ifdef _XBOX
+	// PC sound tuning, not offered on the console (the settings keep their values)
+	uiAudio.lerping.generic.flags |= QMF_HIDDEN;
+	uiAudio.noDSP.generic.flags |= QMF_HIDDEN;
+#endif
+
 	UI_AddItem( &uiAudio.menu, (void *)&uiAudio.background );
 	UI_AddItem( &uiAudio.menu, (void *)&uiAudio.banner );
 	UI_AddItem( &uiAudio.menu, (void *)&uiAudio.done );

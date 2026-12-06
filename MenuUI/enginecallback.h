@@ -40,8 +40,21 @@ GNU General Public License for more details.
 #define GetLogoHeight	(*g_engfuncs.pfnGetLogoHeight)
 #define GetLogoLength	(*g_engfuncs.pfnGetLogoLength)
 
+#ifdef _XBOX
+// Low-memory Xbox menu: the screen title banners (gfx/shell/head_*.bmp, ~256 KB each, never freed
+// once loaded) are drawn as text instead, so they are never loaded.
+inline int UI_XboxIsBannerPic( const char *name )
+{
+	return name && ( !_strnicmp( name, "gfx/shell/head_", 15 ) || !_strnicmp( name, "gfx\\shell\\head_", 15 ));
+}
+#endif
+
 inline HIMAGE PIC_Load( const char *szPicName, long flags = 0 )
 {
+#ifdef _XBOX
+	if( UI_XboxIsBannerPic( szPicName ))
+		return 0;
+#endif
 	return g_engfuncs.pfnPIC_Load( szPicName, NULL, 0, flags );
 }
 

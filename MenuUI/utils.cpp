@@ -1988,6 +1988,204 @@ const char *UI_Bitmap_Key( menuBitmap_s *b, int key, int down )
 	return sound;
 }
 
+#ifdef _XBOX
+/*
+=================
+Low-memory Xbox menu text
+
+Buttons and screen titles are drawn with a fonts.wad font (already in memory for the console) by
+the engine's Con_DrawScaledString, instead of the 69 button bitmaps and the title banners: those
+cost ~4.4 MB, plus ~256 KB for each title banner opened (never freed).
+=================
+*/
+extern "C"
+{
+void Con_ScaledStringSize( const char *string, int fontNum, float scale, int *width, int *height );
+int Con_DrawScaledString( int x, int y, const char *string, int fontNum, float scale, int r, int g, int b, int a, int smooth );
+}
+
+static cvar_t	*ui_xfont;		// fonts.wad font: 0, 1 or 2
+static cvar_t	*ui_xfont_scale;	// size at 640x480 (scaled with the screen height)
+static cvar_t	*ui_xfont_bold;	// draw twice, 1 pixel apart
+static cvar_t	*ui_xfont_smooth;	// linear filtering while scaled
+
+static int	s_xfontSplashLoaded = TRUE;
+
+// the colors of the original button art
+#define XCOLOR_NORMAL	PackRGB( 236, 177, 62 )
+#define XCOLOR_FOCUS	PackRGB( 255, 232, 160 )
+#define XCOLOR_PRESSED	PackRGB( 255, 255, 255 )
+#define XCOLOR_TITLE	PackRGB( 255, 200, 90 )
+
+void UI_XboxFont_Init( void )
+{
+	ui_xfont = CVAR_REGISTER( "ui_xfont", "2", FCVAR_ARCHIVE );
+	ui_xfont_scale = CVAR_REGISTER( "ui_xfont_scale", "1.5", FCVAR_ARCHIVE );
+	ui_xfont_bold = CVAR_REGISTER( "ui_xfont_bold", "1", FCVAR_ARCHIVE );
+	ui_xfont_smooth = CVAR_REGISTER( "ui_xfont_smooth", "1", FCVAR_ARCHIVE );
+}
+
+static int UI_XboxFontNum( void )
+{
+	return ui_xfont ? (int)ui_xfont->value : 2;
+}
+
+static float UI_XboxScale( float size )
+{
+	float	scale = ui_xfont_scale ? ui_xfont_scale->value : 1.5f;
+
+	if( scale <= 0.0f ) scale = 1.5f;
+	return scale * size * ScreenHeight / 480.0f;
+}
+
+int UI_XboxTextHeight( float size )
+{
+	int	h;
+
+	Con_ScaledStringSize( "A", UI_XboxFontNum(), UI_XboxScale( size ), NULL, &h );
+	return h;
+}
+
+int UI_XboxTextWidth( const char *text, float size )
+{
+	int	w;
+
+	Con_ScaledStringSize( text, UI_XboxFontNum(), UI_XboxScale( size ), &w, NULL );
+	return w;
+}
+
+int UI_XboxDrawText( int x, int y, const char *text, unsigned int color, float size )
+{
+	float	scale = UI_XboxScale( size );
+	int	font = UI_XboxFontNum();
+	int	smooth = ( ui_xfont_smooth && ui_xfont_smooth->value ) ? 1 : 0;
+	int	r, g, b, a, w;
+
+	if( !text || !*text )
+		return 0;
+
+	UnpackRGBA( r, g, b, a, color );
+	if( !a ) a = 255; // PackRGB colors
+
+	w = Con_DrawScaledString( x, y, text, font, scale, r, g, b, a, smooth );
+
+	if( ui_xfont_bold && ui_xfont_bold->value )
+	{
+		// faux bold: the same text again, one screen pixel (at 640x480) to the right
+		int	offset = ScreenHeight / 480;
+
+		if( offset < 1 ) offset = 1;
+		Con_DrawScaledString( x + offset, y, text, font, scale, r, g, b, a, smooth );
+		w += offset;
+	}
+	return w;
+}
+
+static void UI_XboxLerpColor( unsigned int from, unsigned int to, int frac255, int &r, int &g, int &b )
+{
+	int	r1, g1, b1, r2, g2, b2;
+
+	UnpackRGB( r1, g1, b1, from );
+	UnpackRGB( r2, g2, b2, to );
+	r = r1 + ( r2 - r1 ) * frac255 / 255;
+	g = g1 + ( g2 - g1 ) * frac255 / 255;
+	b = b1 + ( b2 - b1 ) * frac255 / 255;
+}
+
+// label of a picture button, in place of its bitmap
+static void UI_XboxPicButtonText( menuPicButton_s *item, int state )
+{
+	const char	*label = item->generic.name;
+	int		r, g, b, y;
+
+	if( !label || !*label )
+	{
+		if( item->button_id >= 0 && item->button_id < PC_BUTTONCOUNT )
+			label = MenuButtons[item->button_id];
+		if( !label ) return;
+	}
+
+	if( item->generic.flags & QMF_GRAYED )
+		UnpackRGB( r, g, b, uiColorDkGrey );
+	else if( state == BUTTON_PRESSED )
+		UnpackRGB( r, g, b, XCOLOR_PRESSED );
+	else if( state == BUTTON_FOCUS || (menuCommon_s *)item == UI_ItemAtCursor( item->generic.parent ))
+		UnpackRGB( r, g, b, XCOLOR_FOCUS );
+	else
+	{
+		// fade the highlight out after the focus moves on, like the button art did
+		int	a = ( 512 - ( uiStatic.realTime - item->generic.lastFocusTime )) >> 1;
+
+		if( a < 0 ) a = 0;
+		if( a > 255 ) a = 255;
+		UI_XboxLerpColor( XCOLOR_NORMAL, XCOLOR_FOCUS, a, r, g, b );
+	}
+
+	y = item->generic.y + ( item->generic.height - UI_XboxTextHeight( UI_XTEXT_BUTTON )) / 2;
+	UI_XboxDrawText( item->generic.x, y, label, PackRGB( r, g, b ), UI_XTEXT_BUTTON );
+}
+
+static const char *s_xboxBannerTitles[][2] =
+{
+	{ "head_advanced",		"Advanced" },
+	{ "head_advoptions",	"Advanced options" },
+	{ "head_audio",		"Audio" },
+	{ "head_config",		"Configuration" },
+	{ "head_controls",		"Controls" },
+	{ "head_creategame",	"Create game" },
+	{ "head_custom",		"Custom game" },
+	{ "head_customize",		"Customize" },
+	{ "head_lan",		"LAN game" },
+	{ "head_load",		"Load game" },
+	{ "head_multi",		"Multiplayer" },
+	{ "head_newgame",		"New game" },
+	{ "head_save",		"Save game" },
+	{ "head_saveload",		"Save/load game" },
+	{ "head_video",		"Video" },
+	{ "head_vidmodes",		"Video modes" },
+	{ "head_vidoptions",	"Video options" },
+};
+
+const char *UI_XboxBannerTitle( const char *bannerPic )
+{
+	static char	base[64];
+	int		i;
+
+	COM_FileBase( bannerPic, base );
+
+	for( i = 0; i < (int)( sizeof( s_xboxBannerTitles ) / sizeof( s_xboxBannerTitles[0] )); i++ )
+	{
+		if( !stricmp( base, s_xboxBannerTitles[i][0] ))
+			return s_xboxBannerTitles[i][1];
+	}
+
+	return ( !strnicmp( base, "head_", 5 )) ? base + 5 : base;
+}
+
+// title banner, in place of its bitmap
+static void UI_XboxBannerText( menuBitmap_s *b )
+{
+	UI_XboxDrawText( b->generic.x, b->generic.y, UI_XboxBannerTitle( b->pic ), XCOLOR_TITLE, UI_XTEXT_TITLE );
+}
+
+// the splash screens are only drawn outside a game: free them while one is running (2 MB),
+// they are loaded again on first use after leaving the game
+void UI_XboxFreeSplash( void )
+{
+	if( !s_xfontSplashLoaded )
+		return;
+
+	PIC_Free( ART_BACKGROUND );
+	PIC_Free( ART_BACKGROUNDLOGO );
+	s_xfontSplashLoaded = FALSE;
+}
+
+void UI_XboxSplashInUse( void )
+{
+	s_xfontSplashLoaded = TRUE;
+}
+#endif // _XBOX
+
 /*
 =================
 UI_Bitmap_Draw
@@ -2015,6 +2213,15 @@ void UI_Bitmap_Draw( menuBitmap_s *b )
 		if( UI_GetTitleTransFraction() < 1.0f ) return;
 #endif
 	}
+
+#ifdef _XBOX
+	// low-memory Xbox menu: title banners are drawn as text (their bitmaps are never loaded)
+	if( UI_XboxIsBannerPic( b->pic ))
+	{
+		UI_XboxBannerText( b );
+		return;
+	}
+#endif
 
 	if( b->generic.flags & QMF_GRAYED )
 	{
@@ -2190,6 +2397,15 @@ void UI_PicButton_Draw( menuPicButton_s *item )
 		TextMessageSetColor( r, g, b );
 		DrawConsoleString( x, item->generic.y, item->generic.statusText );
 	}
+
+#ifdef _XBOX
+	// low-memory Xbox menu: button labels are drawn as text (the button bitmaps are never loaded)
+	if( !item->pic )
+	{
+		UI_XboxPicButtonText( item, state );
+		return;
+	}
+#endif
 
 	if( item->pic )
 	{

@@ -120,4 +120,19 @@ extern char *Info_ValueForKey( const char *s, const char *key );
 extern int KEY_GetKey( const char *binding );			// ripped out from engine
 extern int COM_CompareSaves( const void **a, const void **b );
 
+#ifdef _XBOX
+// Low-memory Xbox menu: buttons and titles are drawn as text with a fonts.wad font (already in
+// memory for the console) instead of bitmaps, and the splash isn't kept while a game is running.
+// The look is set by the ui_xfont* cvars (default: font 2, 1.5x, bold, smoothed).
+#define UI_XTEXT_BUTTON		1.0f	// size of button labels (times ui_xfont_scale)
+#define UI_XTEXT_TITLE		1.8f	// size of screen titles
+void UI_XboxFont_Init( void );
+int UI_XboxTextHeight( float size );
+int UI_XboxTextWidth( const char *text, float size );
+int UI_XboxDrawText( int x, int y, const char *text, unsigned int color, float size );
+const char *UI_XboxBannerTitle( const char *bannerPic );
+void UI_XboxFreeSplash( void );
+void UI_XboxSplashInUse( void );
+#endif
+
 #endif//UTILS_H

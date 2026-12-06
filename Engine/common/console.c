@@ -834,6 +834,90 @@ int Con_DrawCharacter( int x, int y, int number, rgba_t color )
 	return Con_DrawGenericChar( x, y, number, color );
 }
 
+#ifdef _XBOX
+/*
+====================
+Con_ScaledStringSize / Con_DrawScaledString
+
+Text in one of the fonts.wad fonts (0-2) at any scale. The Xbox menu uses these instead of its
+button and title bitmaps (several MB of texture memory): the fonts are already loaded for the
+console, so menu text costs no extra memory. Color codes are not interpreted.
+====================
+*/
+static cl_font_t *Con_ScaledFont( int fontNum )
+{
+	cl_font_t	*font = &con.chars[bound( 0, fontNum, CON_NUMFONTS - 1 )];
+
+	return font->valid ? font : NULL;
+}
+
+void Con_ScaledStringSize( const char *string, int fontNum, float scale, int *width, int *height )
+{
+	cl_font_t	*font = Con_ScaledFont( fontNum );
+	int	w = 0;
+
+	if( width ) *width = 0;
+	if( height ) *height = 0;
+	if( !font || !string ) return;
+
+	for( ; *string; string++ )
+		w += font->charWidths[(byte)*string];
+
+	if( width ) *width = (int)( w * scale + 0.5f );
+	if( height ) *height = (int)( font->charHeight * scale + 0.5f );
+}
+
+int Con_DrawScaledString( int x, int y, const char *string, int fontNum, float scale, int r, int g, int b, int a, int smooth )
+{
+	cl_font_t	*font = Con_ScaledFont( fontNum );
+	float	fx = (float)x;
+	int	texWidth, texHeight;
+
+	if( !font || !string || !*string )
+		return 0;
+
+	R_GetTextureParms( &texWidth, &texHeight, font->hFontTexture );
+	if( !texWidth || !texHeight )
+		return 0;
+
+	GL_SetRenderMode( kRenderTransTexture );
+	/*p*/glColor4ub( (byte)r, (byte)g, (byte)b, (byte)a );
+
+	if( smooth )
+	{
+		// the console fonts are loaded with nearest filtering: smooth them while scaled
+		GL_Bind( GL_TEXTURE0, font->hFontTexture );
+		/*p*/glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+		/*p*/glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+	}
+
+	for( ; *string; string++ )
+	{
+		wrect_t	*rc = &font->fontRc[(byte)*string];
+		int	w = rc->right - rc->left;
+		int	h = rc->bottom - rc->top;
+
+		if( w > 0 && h > 0 )
+		{
+			R_DrawStretchPic( fx, (float)y, w * scale, h * scale,
+				(float)rc->left / texWidth, (float)rc->top / texHeight,
+				(float)rc->right / texWidth, (float)rc->bottom / texHeight, font->hFontTexture );
+		}
+		fx += font->charWidths[(byte)*string] * scale;
+	}
+
+	if( smooth )
+	{
+		GL_Bind( GL_TEXTURE0, font->hFontTexture );
+		/*p*/glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+		/*p*/glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+	}
+
+	/*p*/glColor4ub( 255, 255, 255, 255 );
+	return (int)( fx - x + 0.5f );
+}
+#endif
+
 /*
 ====================
 Con_DrawCharacterLen

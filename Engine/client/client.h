@@ -1084,6 +1084,10 @@ void Con_DrawConsole( void );
 void Con_DrawVersion( void );
 void Con_DrawStringLen( const char *pText, int *length, int *height );
 int Con_DrawString( int x, int y, const char *string, rgba_t setColor );
+#ifdef _XBOX
+void Con_ScaledStringSize( const char *string, int fontNum, float scale, int *width, int *height );
+int Con_DrawScaledString( int x, int y, const char *string, int fontNum, float scale, int r, int g, int b, int a, int smooth );
+#endif
 int Con_DrawCharacter( int x, int y, int number, rgba_t color );
 void Con_DrawCharacterLen( int number, int *width, int *height );
 void Con_DefaultColor( int r, int g, int b );

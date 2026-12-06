@@ -336,6 +336,17 @@ UI_DrawBackground_Callback
 */
 void UI_DrawBackground_Callback( void *self )
 {
+#ifdef _XBOX
+	// low-memory Xbox menu: over a running game, darken the game view instead of drawing the
+	// splash, so the splash images (2 MB) don't have to stay loaded during play
+	if( CL_IsActive( ))
+	{
+		UI_XboxFreeSplash();
+		FillRGBA( 0, 0, ScreenWidth, ScreenHeight, 0, 0, 0, 160 );
+		return;
+	}
+	UI_XboxSplashInUse();
+#endif
 	if (!uiStatic.m_fHaveSteamBackground)
 	{
 		menuCommon_s *item = (menuCommon_s *)self;
@@ -1260,6 +1271,9 @@ void UI_SetActiveMenu( int fActive )
 	else
 	{
 		UI_CloseMenu();
+#ifdef _XBOX
+		UI_XboxFreeSplash(); // a game is starting or resuming: free the splash before the level loads
+#endif
 	}
 }
 
@@ -1554,6 +1568,9 @@ void UI_Init( void )
 	// register our cvars and commands
 	ui_precache = CVAR_REGISTER( "ui_precache", "0", FCVAR_ARCHIVE );
 	ui_showmodels = CVAR_REGISTER( "ui_showmodels", "0", FCVAR_ARCHIVE );
+#ifdef _XBOX
+	UI_XboxFont_Init();
+#endif
 
 	Cmd_AddCommand( "menu_main", UI_Main_Menu );
 	Cmd_AddCommand( "menu_newgame", UI_NewGame_Menu );

@@ -121,6 +121,13 @@ UI_LoadBmpButtons
 void UI_LoadBmpButtons( void )
 {
 	memset( uiStatic.buttonsPics, 0, sizeof( uiStatic.buttonsPics ));
+#ifdef _XBOX
+	// low-memory Xbox menu: the 69 button bitmaps (~4.4 MB as textures) are not loaded,
+	// UI_PicButton_Draw draws the labels as text instead
+	uiStatic.buttons_width = 156 - 3;
+	uiStatic.buttons_height = 78;
+	return;
+#endif
 
 	int bmp_len_holder;
 	byte *bmp_buffer = LOAD_FILE( ART_BUTTONS_MAIN, &bmp_len_holder );

@@ -493,6 +493,10 @@ void CWorld :: Spawn( void )
 void CWorld :: Precache( void )
 {
 	g_pLastSpawn = NULL;
+
+	// Spawn() isn't called when a saved game is loaded, only Precache(): without this the cheats stay off
+	// on a loaded game even with sv_cheats on
+	g_flWeaponCheat = CVAR_GET_FLOAT( "sv_cheats" );
 	
 #if 1
 	CVAR_SET_STRING("sv_gravity", "800"); // 67ft/sec

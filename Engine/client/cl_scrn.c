@@ -98,6 +98,15 @@ void SCR_DrawFPS( int height )
 		MakeRGBA( color, 255, 255, 255, 255 );
           }
 
+#ifdef _XBOX
+	{
+		// the resolution the game renders at, next to the fps ("640x480   61 fps")
+		char	line[96];
+
+		Q_snprintf( line, sizeof( line ), "%ix%i  %s", glState.width, glState.height, fpsstring );
+		Q_strncpy( fpsstring, line, sizeof( fpsstring ));
+	}
+#endif
 	Con_DrawStringLen( fpsstring, &offset, NULL );
 	Con_DrawString( glState.width - offset - 4, height, fpsstring, color );
 }

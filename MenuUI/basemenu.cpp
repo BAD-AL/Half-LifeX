@@ -720,6 +720,7 @@ UI_DefaultKey
 */
 #ifdef _XBOX
 static int UI_XboxMoveFocus( menuFramework_s *menu, int key );
+static int UI_XboxPromptKey( menuFramework_s *menu, int key );
 #endif
 
 const char *UI_DefaultKey( menuFramework_s *menu, int key, int down )
@@ -727,6 +728,12 @@ const char *UI_DefaultKey( menuFramework_s *menu, int key, int down )
 	const char	*sound = NULL;
 	menuCommon_s	*item;
 	int		cursorPrev;
+
+#ifdef _XBOX
+	// an Ok / Cancel prompt is open: A is Ok and B is Cancel, B must not leave the screen behind it
+	if( down && ( key == K_XBOX_A || key == K_XBOX_B ) && menu && UI_XboxPromptKey( menu, key ))
+		return uiSoundNull;
+#endif
 
 	// menu system key
 	if( down && (key == K_ESCAPE || key == K_XBOX_B )) // MARTY, GBrownie - fixed parenthesis
@@ -1083,6 +1090,31 @@ static int UI_XboxMoveFocus( menuFramework_s *menu, int key )
 	menu->cursorPrev = menu->cursor;
 	menu->cursor = best;
 	UI_CursorMoved( menu );
+	return true;
+}
+
+// A / B in a prompt (the screen has only its Ok and Cancel buttons usable): press the matching one
+static int UI_XboxPromptKey( menuFramework_s *menu, int key )
+{
+	menuCommon_s	*ok = NULL, *cancel = NULL;
+	int		i, usable = 0;
+
+	for( i = 0; i < menu->numItems; i++ )
+	{
+		menuCommon_s *item = (menuCommon_s *)menu->items[i];
+
+		if( !UI_XboxUsable( item )) continue;
+		usable++;
+
+		if( item->type != QMTYPE_BM_BUTTON || !item->name ) continue;
+		if( strstr( item->name, "Cancel" )) cancel = item;
+		else if( strstr( item->name, "Ok" )) ok = item;
+	}
+
+	if( usable != 2 || !ok || !cancel )
+		return false;
+
+	UI_ActivateItem( menu, key == K_XBOX_A ? ok : cancel );
 	return true;
 }
 

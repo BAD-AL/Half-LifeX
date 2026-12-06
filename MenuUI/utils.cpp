@@ -2202,6 +2202,44 @@ static void UI_XboxLerpColor( unsigned int from, unsigned int to, int frac255, i
 	b = b1 + ( b2 - b1 ) * frac255 / 255;
 }
 
+static void UI_XboxFillDisc( int cx, int cy, int radius, int color )
+{
+	for( int dy = -radius; dy <= radius; dy++ )
+	{
+		int hw = (int)sqrt( (double)( radius * radius - dy * dy ) + 0.5 );
+
+		UI_FillRect( cx - hw, cy + dy, hw * 2 + 1, 1, color );
+	}
+}
+
+// The pad button as it is on the controller: a coloured ring (A green, B red, X blue, Y yellow) around its letter.
+// Drawn with filled rectangles, so it needs no texture.
+static void UI_XboxDrawPadGlyph( int x, int y, int d, char letter, int grayed )
+{
+	int	color, r = d / 2, ring = d / 9 + 1;
+	int	cx = x + r, cy = y + r, lw, lh;
+	char	str[2] = { letter, 0 };
+	float	size = UI_XTEXT_BUTTON * 0.7f;
+
+	switch( letter )
+	{
+	case 'A': color = PackRGBA( 60, 200, 60, 255 ); break;
+	case 'B': color = PackRGBA( 220, 50, 50, 255 ); break;
+	case 'X': color = PackRGBA( 60, 120, 230, 255 ); break;
+	default:  color = PackRGBA( 235, 200, 40, 255 ); break;
+	}
+
+	if( grayed )
+		color = PackRGBA( 110, 110, 110, 255 );
+
+	UI_XboxFillDisc( cx, cy, r, color );
+	UI_XboxFillDisc( cx, cy, r - ring, PackRGBA( 16, 16, 16, 255 ));
+
+	lw = UI_XboxTextWidth( str, size );
+	lh = UI_XboxTextHeight( size );
+	UI_XboxDrawText( cx - lw / 2, cy - lh / 2, str, color, size );
+}
+
 // label of a picture button, in place of its bitmap
 static void UI_XboxPicButtonText( menuPicButton_s *item, int state )
 {
@@ -2232,14 +2270,32 @@ static void UI_XboxPicButtonText( menuPicButton_s *item, int state )
 	}
 
 	y = item->generic.y + ( item->generic.height - UI_XboxTextHeight( UI_XTEXT_BUTTON )) / 2;
-	UI_XboxDrawText( item->generic.x, y, label, PackRGB( r, g, b ), UI_XTEXT_BUTTON );
 
-	// border around the button that has the focus
-	if( !( item->generic.flags & QMF_GRAYED ) && (menuCommon_s *)item == UI_ItemAtCursor( item->generic.parent ))
 	{
-		int	pad = 8;
+		int		x = item->generic.x;
+		int		width;
+		const char	*text = label;
 
-		UI_DrawRectangle( item->generic.x - pad, item->generic.y - pad / 2, UI_XboxTextWidth( label, UI_XTEXT_BUTTON ) + pad * 2, item->generic.height + pad, uiPromptFocusColor );
+		// "(A) Save": a button shown as the pad button's coloured circle, then the text
+		if( label[0] == '(' && label[2] == ')' && label[3] == ' ' && ( label[1] == 'A' || label[1] == 'B' || label[1] == 'X' || label[1] == 'Y' ))
+		{
+			int	d = UI_XboxTextHeight( UI_XTEXT_BUTTON );
+
+			UI_XboxDrawPadGlyph( x, y, d, label[1], item->generic.flags & QMF_GRAYED );
+			x += d + d / 3;
+			text = label + 4;
+		}
+
+		UI_XboxDrawText( x, y, text, PackRGB( r, g, b ), UI_XTEXT_BUTTON );
+		width = ( x - item->generic.x ) + UI_XboxTextWidth( text, UI_XTEXT_BUTTON );
+
+		// border around the button that has the focus
+		if( !( item->generic.flags & QMF_GRAYED ) && (menuCommon_s *)item == UI_ItemAtCursor( item->generic.parent ))
+		{
+			int	pad = 8;
+
+			UI_DrawRectangle( item->generic.x - pad, item->generic.y - pad / 2, width + pad * 2, item->generic.height + pad, uiPromptFocusColor );
+		}
 	}
 }
 

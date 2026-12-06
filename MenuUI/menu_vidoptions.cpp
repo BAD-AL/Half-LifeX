@@ -34,6 +34,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_GLARE_REDUCTION	5 
 #define ID_SIMPLE_SKY	6
 #define ID_ALLOW_MATERIALS	7
+#define ID_SHOW_INFO	8
 
 typedef struct
 {
@@ -51,6 +52,7 @@ typedef struct
 	menuSlider_s	glareReduction;
 	menuCheckBox_s	fastSky;
 	menuCheckBox_s	hiTextures;
+	menuCheckBox_s	showInfo;
 
 	HIMAGE		hTestImage;
 } uiVidOptions_t;
@@ -81,6 +83,9 @@ static void UI_VidOptions_GetConfig( void )
 	if( CVAR_GET_FLOAT( "host_allow_materials" ))
 		uiVidOptions.hiTextures.enabled = 1;
 
+	if( CVAR_GET_FLOAT( "cl_showfps" ))
+		uiVidOptions.showInfo.enabled = 1;
+
 	uiVidOptions.outlineWidth = 2;
 	UI_ScaleCoords( NULL, NULL, &uiVidOptions.outlineWidth, NULL );
 }
@@ -92,6 +97,7 @@ UI_VidOptions_UpdateConfig
 */
 static void UI_VidOptions_UpdateConfig( void )
 {
+	CVAR_SET_FLOAT( "cl_showfps", uiVidOptions.showInfo.enabled );
 	CVAR_SET_FLOAT( "viewsize", RemapVal( uiVidOptions.screenSize.curValue, 0.0f, 1.0f, 30.0f, 120.0f ));
 	CVAR_SET_FLOAT( "r_flaresize", (uiVidOptions.glareReduction.curValue * 200.0f ) + 100.0f );
 	CVAR_SET_FLOAT( "r_fastsky", uiVidOptions.fastSky.enabled );
@@ -104,6 +110,7 @@ static void UI_VidOptions_UpdateConfig( void )
 
 static void UI_VidOptions_SetConfig( void )
 {
+	CVAR_SET_FLOAT( "cl_showfps", uiVidOptions.showInfo.enabled );
 	CVAR_SET_FLOAT( "viewsize", RemapVal( uiVidOptions.screenSize.curValue, 0.0f, 1.0f, 30.0f, 120.0f ));
 	CVAR_SET_FLOAT( "r_flaresize", (uiVidOptions.glareReduction.curValue * 200.0f ) + 100.0f );
 	CVAR_SET_FLOAT( "r_fastsky", uiVidOptions.fastSky.enabled );
@@ -167,6 +174,7 @@ static void UI_VidOptions_Callback( void *self, int event )
 	{
 	case ID_SIMPLE_SKY:
 	case ID_ALLOW_MATERIALS:
+	case ID_SHOW_INFO:
 		if( event == QM_PRESSED )
 			((menuCheckBox_s *)self)->focusPic = UI_CHECKBOX_PRESSED;
 		else ((menuCheckBox_s *)self)->focusPic = UI_CHECKBOX_FOCUS;
@@ -297,6 +305,15 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.hiTextures.generic.callback = UI_VidOptions_Callback;
 	uiVidOptions.hiTextures.generic.statusText = "let engine replace 8-bit textures with full color hi-res prototypes (if present)";
 
+	uiVidOptions.showInfo.generic.id = ID_SHOW_INFO;
+	uiVidOptions.showInfo.generic.type = QMTYPE_CHECKBOX;
+	uiVidOptions.showInfo.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
+	uiVidOptions.showInfo.generic.name = "Show debug info";
+	uiVidOptions.showInfo.generic.x = 72;
+	uiVidOptions.showInfo.generic.y = 615;
+	uiVidOptions.showInfo.generic.callback = UI_VidOptions_Callback;
+	uiVidOptions.showInfo.generic.statusText = "show the frame rate, resolution and free memory at the top of the screen";
+
 	UI_VidOptions_GetConfig();
 
 #ifdef _XBOX
@@ -314,6 +331,9 @@ static void UI_VidOptions_Init( void )
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.fastSky );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.hiTextures );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.testImage );
+#ifdef _XBOX
+	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.showInfo );
+#endif
 }
 
 /*

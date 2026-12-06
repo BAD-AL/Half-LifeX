@@ -235,7 +235,7 @@ static void UI_NewGame_Init( void )
 	uiNewGame.cancel.generic.id = ID_CANCEL;
 	uiNewGame.cancel.generic.type = QMTYPE_BM_BUTTON;
 	uiNewGame.cancel.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
-	uiNewGame.cancel.generic.name = "Cancel";
+	uiNewGame.cancel.generic.name = UI_LABEL_CANCEL;
 	uiNewGame.cancel.generic.statusText = "Go back to the main Menu";
 	uiNewGame.cancel.generic.x = 72;
 	uiNewGame.cancel.generic.y = 380;
@@ -264,7 +264,7 @@ static void UI_NewGame_Init( void )
 	uiNewGame.yes.generic.id = ID_YES;
 	uiNewGame.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiNewGame.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_HIDDEN|QMF_DROPSHADOW;
-	uiNewGame.yes.generic.name = "Ok";
+	uiNewGame.yes.generic.name = UI_LABEL_OK;
 	uiNewGame.yes.generic.x = 380;
 	uiNewGame.yes.generic.y = 460;
 	uiNewGame.yes.generic.callback = UI_NewGame_Callback;
@@ -274,7 +274,7 @@ static void UI_NewGame_Init( void )
 	uiNewGame.no.generic.id = ID_NO;
 	uiNewGame.no.generic.type = QMTYPE_BM_BUTTON;
 	uiNewGame.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_HIDDEN|QMF_DROPSHADOW;
-	uiNewGame.no.generic.name = "Cancel";
+	uiNewGame.no.generic.name = UI_LABEL_CANCEL;
 	uiNewGame.no.generic.x = 530;
 	uiNewGame.no.generic.y = 460;
 	uiNewGame.no.generic.callback = UI_NewGame_Callback;

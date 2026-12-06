@@ -534,7 +534,7 @@ static void UI_Controls_Init( void )
 	uiControls.done.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiControls.done.generic.x = 72;
 	uiControls.done.generic.y = 330;
-	uiControls.done.generic.name = "Ok";
+	uiControls.done.generic.name = UI_LABEL_OK;
 	uiControls.done.generic.statusText = "Save changes and return to configuration menu";
 	uiControls.done.generic.callback = UI_Controls_Callback;
 
@@ -545,7 +545,7 @@ static void UI_Controls_Init( void )
 	uiControls.cancel.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiControls.cancel.generic.x = 72;
 	uiControls.cancel.generic.y = 380;
-	uiControls.cancel.generic.name = "Cancel";
+	uiControls.cancel.generic.name = UI_LABEL_CANCEL;
 	uiControls.cancel.generic.statusText = "Discard changes and return to configuration menu";
 	uiControls.cancel.generic.callback = UI_Controls_Callback;
 
@@ -608,7 +608,7 @@ static void UI_Controls_Init( void )
 #ifdef _XBOX
 	uiControls.yes.generic.name = "(A) Ok";
 #else
-	uiControls.yes.generic.name = "Ok";
+	uiControls.yes.generic.name = UI_LABEL_OK;
 #endif
 	uiControls.yes.generic.x = 380;
 	uiControls.yes.generic.y = 460;
@@ -622,7 +622,7 @@ static void UI_Controls_Init( void )
 #ifdef _XBOX
 	uiControls.no.generic.name = "(B) Cancel";
 #else
-	uiControls.no.generic.name = "Cancel";
+	uiControls.no.generic.name = UI_LABEL_CANCEL;
 #endif
 	uiControls.no.generic.x = 530;
 	uiControls.no.generic.y = 460;

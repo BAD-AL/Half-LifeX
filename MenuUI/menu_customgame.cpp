@@ -329,7 +329,7 @@ static void UI_CustomGame_Init( void )
 	uiCustomGame.yes.generic.id = ID_YES;
 	uiCustomGame.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiCustomGame.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
-	uiCustomGame.yes.generic.name = "Ok";
+	uiCustomGame.yes.generic.name = UI_LABEL_OK;
 	uiCustomGame.yes.generic.x = 380;
 	uiCustomGame.yes.generic.y = 460;
 	uiCustomGame.yes.generic.callback = UI_CustomGame_Callback;
@@ -339,7 +339,7 @@ static void UI_CustomGame_Init( void )
 	uiCustomGame.no.generic.id = ID_NO;
 	uiCustomGame.no.generic.type = QMTYPE_BM_BUTTON;
 	uiCustomGame.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
-	uiCustomGame.no.generic.name = "Cancel";
+	uiCustomGame.no.generic.name = UI_LABEL_CANCEL;
 	uiCustomGame.no.generic.x = 530;
 	uiCustomGame.no.generic.y = 460;
 	uiCustomGame.no.generic.callback = UI_CustomGame_Callback;

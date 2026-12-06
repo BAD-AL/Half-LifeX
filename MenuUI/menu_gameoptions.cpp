@@ -217,7 +217,7 @@ static void UI_GameOptions_Init( void )
 	uiGameOptions.cancel.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiGameOptions.cancel.generic.x = 72;
 	uiGameOptions.cancel.generic.y = 280;
-	uiGameOptions.cancel.generic.name = "Cancel";
+	uiGameOptions.cancel.generic.name = UI_LABEL_CANCEL;
 	uiGameOptions.cancel.generic.statusText = "Go back to the Customize Menu";
 	uiGameOptions.cancel.generic.callback = UI_GameOptions_Callback;
 

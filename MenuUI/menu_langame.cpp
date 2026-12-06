@@ -382,7 +382,7 @@ static void UI_LanGame_Init( void )
 	uiLanGame.yes.generic.id = ID_YES;
 	uiLanGame.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiLanGame.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_HIDDEN|QMF_DROPSHADOW;
-	uiLanGame.yes.generic.name = "Ok";
+	uiLanGame.yes.generic.name = UI_LABEL_OK;
 	uiLanGame.yes.generic.x = 380;
 	uiLanGame.yes.generic.y = 460;
 	uiLanGame.yes.generic.callback = UI_LanGame_Callback;
@@ -392,7 +392,7 @@ static void UI_LanGame_Init( void )
 	uiLanGame.no.generic.id = ID_NO;
 	uiLanGame.no.generic.type = QMTYPE_BM_BUTTON;
 	uiLanGame.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_HIDDEN|QMF_DROPSHADOW;
-	uiLanGame.no.generic.name = "Cancel";
+	uiLanGame.no.generic.name = UI_LABEL_CANCEL;
 	uiLanGame.no.generic.x = 530;
 	uiLanGame.no.generic.y = 460;
 	uiLanGame.no.generic.callback = UI_LanGame_Callback;

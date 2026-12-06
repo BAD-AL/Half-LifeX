@@ -135,6 +135,15 @@ typedef enum
 #define QMF_SILENT			(1<<15)	// Don't play sounds
 #define QMF_HASMOUSEFOCUS		(1<<16)
 #define QMF_MOUSEONLY		(1<<17)	// Only mouse input allowed
+
+// prompt buttons: on the Xbox they show the pad button (see UI_XboxDrawPadGlyph)
+#ifdef _XBOX
+#define UI_LABEL_OK		"(A) Ok"
+#define UI_LABEL_CANCEL	"(B) Cancel"
+#else
+#define UI_LABEL_OK		"Ok"
+#define UI_LABEL_CANCEL	"Cancel"
+#endif
 #define QMF_FOCUSBEHIND		(1<<18)	// Focus draws behind normal item
 #define QMF_NOTIFY			(1<<19)	// draw notify at right screen side
 #define QMF_ACT_ONRELEASE		(1<<20)	// call Key_Event when button is released

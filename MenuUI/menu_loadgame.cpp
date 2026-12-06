@@ -388,7 +388,7 @@ static void UI_LoadGame_Init( void )
 #ifdef _XBOX
 	uiLoadGame.cancel.generic.name = "(B) Cancel";
 #else
-	uiLoadGame.cancel.generic.name = "Cancel";
+	uiLoadGame.cancel.generic.name = UI_LABEL_CANCEL;
 #endif
 	uiLoadGame.cancel.generic.statusText = "Return back to main menu";
 	uiLoadGame.cancel.generic.callback = UI_LoadGame_Callback;
@@ -453,7 +453,7 @@ static void UI_LoadGame_Init( void )
 #ifdef _XBOX
 	uiLoadGame.no.generic.name = "(B) Cancel";
 #else
-	uiLoadGame.no.generic.name = "Cancel";
+	uiLoadGame.no.generic.name = UI_LABEL_CANCEL;
 #endif
 	uiLoadGame.no.generic.x = 530;
 	uiLoadGame.no.generic.y = 460;

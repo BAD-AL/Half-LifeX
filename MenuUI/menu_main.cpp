@@ -557,7 +557,7 @@ static void UI_Main_Init( void )
 	uiMain.yes.generic.id = ID_YES;
 	uiMain.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiMain.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
-	uiMain.yes.generic.name = "Ok";
+	uiMain.yes.generic.name = UI_LABEL_OK;
 	uiMain.yes.generic.x = 380;
 	uiMain.yes.generic.y = 460;
 	uiMain.yes.generic.callback = UI_Main_Callback;
@@ -567,7 +567,7 @@ static void UI_Main_Init( void )
 	uiMain.no.generic.id = ID_NO;
 	uiMain.no.generic.type = QMTYPE_BM_BUTTON;
 	uiMain.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
-	uiMain.no.generic.name = "Cancel";
+	uiMain.no.generic.name = UI_LABEL_CANCEL;
 	uiMain.no.generic.x = 530;
 	uiMain.no.generic.y = 460;
 	uiMain.no.generic.callback = UI_Main_Callback;

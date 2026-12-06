@@ -312,7 +312,7 @@ static void UI_CreateGame_Init( void )
 	uiCreateGame.done.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiCreateGame.done.generic.x = 72;
 	uiCreateGame.done.generic.y = 280;
-	uiCreateGame.done.generic.name = "Ok";
+	uiCreateGame.done.generic.name = UI_LABEL_OK;
 	uiCreateGame.done.generic.statusText = "Start the multiplayer game";
 	uiCreateGame.done.generic.callback = UI_CreateGame_Callback;
 
@@ -323,7 +323,7 @@ static void UI_CreateGame_Init( void )
 	uiCreateGame.cancel.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiCreateGame.cancel.generic.x = 72;
 	uiCreateGame.cancel.generic.y = 330;
-	uiCreateGame.cancel.generic.name = "Cancel";
+	uiCreateGame.cancel.generic.name = UI_LABEL_CANCEL;
 	uiCreateGame.cancel.generic.statusText = "Return to LAN game menu";
 	uiCreateGame.cancel.generic.callback = UI_CreateGame_Callback;
 
@@ -427,7 +427,7 @@ static void UI_CreateGame_Init( void )
 	uiCreateGame.yes.generic.id = ID_YES;
 	uiCreateGame.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiCreateGame.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_HIDDEN|QMF_DROPSHADOW;
-	uiCreateGame.yes.generic.name = "Ok";
+	uiCreateGame.yes.generic.name = UI_LABEL_OK;
 	uiCreateGame.yes.generic.x = 380;
 	uiCreateGame.yes.generic.y = 460;
 	uiCreateGame.yes.generic.callback = UI_CreateGame_Callback;
@@ -437,7 +437,7 @@ static void UI_CreateGame_Init( void )
 	uiCreateGame.no.generic.id = ID_NO;
 	uiCreateGame.no.generic.type = QMTYPE_BM_BUTTON;
 	uiCreateGame.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_HIDDEN|QMF_DROPSHADOW;
-	uiCreateGame.no.generic.name = "Cancel";
+	uiCreateGame.no.generic.name = UI_LABEL_CANCEL;
 	uiCreateGame.no.generic.x = 530;
 	uiCreateGame.no.generic.y = 460;
 	uiCreateGame.no.generic.callback = UI_CreateGame_Callback;

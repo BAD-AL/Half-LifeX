@@ -249,7 +249,7 @@ static void UI_Options_Init( void )
 	uiOptions.yes.generic.id = ID_YES;
 	uiOptions.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiOptions.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
-	uiOptions.yes.generic.name = "Ok";
+	uiOptions.yes.generic.name = UI_LABEL_OK;
 	uiOptions.yes.generic.x = 380;
 	uiOptions.yes.generic.y = 460;
 	uiOptions.yes.generic.callback = UI_Options_Callback;
@@ -259,7 +259,7 @@ static void UI_Options_Init( void )
 	uiOptions.no.generic.id = ID_NO;
 	uiOptions.no.generic.type = QMTYPE_BM_BUTTON;
 	uiOptions.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
-	uiOptions.no.generic.name = "Cancel";
+	uiOptions.no.generic.name = UI_LABEL_CANCEL;
 	uiOptions.no.generic.x = 530;
 	uiOptions.no.generic.y = 460;
 	uiOptions.no.generic.callback = UI_Options_Callback;

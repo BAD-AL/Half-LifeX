@@ -65,7 +65,15 @@ static void UI_Credits_DrawFunc( void )
 
 	// draw the background first
 	if( !uiCredits.finalCredits && !CVAR_GET_FLOAT( "sv_background" ))
+	{
+#ifdef _XBOX
+		// over a running game the splash picture isn't loaded (memory): darken the game instead
+		if( CL_IsActive( ))
+			UI_FillRect( 0, 0, 1024 * uiStatic.scaleX, 768 * uiStatic.scaleY, PackRGBA( 0, 0, 0, 200 ));
+		else
+#endif
 		UI_DrawPic( 0, 0, 1024 * uiStatic.scaleX, 768 * uiStatic.scaleY, uiColorWhite, ART_BACKGROUND );
+	}
 	else speed = 45.0f;	// syncronize with final background track :-)
 
 	// otherwise running on cutscene

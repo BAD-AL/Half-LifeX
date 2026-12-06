@@ -445,7 +445,7 @@ static void UI_SaveGame_Init( void )
 #ifdef _XBOX
 	uiSaveGame.cancel.generic.name = "(B) Cancel";
 #else
-	uiSaveGame.cancel.generic.name = "Cancel";
+	uiSaveGame.cancel.generic.name = UI_LABEL_CANCEL;
 #endif
 	uiSaveGame.cancel.generic.statusText = "Return back to main menu";
 	uiSaveGame.cancel.generic.callback = UI_SaveGame_Callback;
@@ -500,7 +500,7 @@ static void UI_SaveGame_Init( void )
 #ifdef _XBOX
 	uiSaveGame.yes.generic.name = "(A) Ok";
 #else
-	uiSaveGame.yes.generic.name = "Ok";
+	uiSaveGame.yes.generic.name = UI_LABEL_OK;
 #endif
 	uiSaveGame.yes.generic.x = 380;
 	uiSaveGame.yes.generic.y = 460;
@@ -514,7 +514,7 @@ static void UI_SaveGame_Init( void )
 #ifdef _XBOX
 	uiSaveGame.no.generic.name = "(B) Cancel";
 #else
-	uiSaveGame.no.generic.name = "Cancel";
+	uiSaveGame.no.generic.name = UI_LABEL_CANCEL;
 #endif
 	uiSaveGame.no.generic.x = 530;
 	uiSaveGame.no.generic.y = 460;

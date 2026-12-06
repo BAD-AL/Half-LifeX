@@ -19,19 +19,27 @@ GNU General Public License for more details.
 #include "mod_local.h"
 #include "mathlib.h"
 			
+#ifdef _XBOX
+// Large lightmaps (ENGINE_LARGE_LIGHTMAPS) are never enabled on Xbox, so lightmap blocks are always
+// BLOCK_SIZE_DEFAULT. Sizing these buffers for BLOCK_SIZE_MAX wasted ~16 MB of static memory.
+#define LM_BUFFER_DIM	BLOCK_SIZE_DEFAULT
+#else
+#define LM_BUFFER_DIM	BLOCK_SIZE_MAX
+#endif
+
 typedef struct
 {
-	int		allocated[BLOCK_SIZE_MAX];
+	int		allocated[LM_BUFFER_DIM];
 	int		current_lightmap_texture;
 	msurface_t	*dynamic_surfaces;
 	msurface_t	*lightmap_surfaces[MAX_LIGHTMAPS];
-	byte		lightmap_buffer[BLOCK_SIZE_MAX*BLOCK_SIZE_MAX*4];
+	byte		lightmap_buffer[LM_BUFFER_DIM*LM_BUFFER_DIM*4];
 } gllightmapstate_t;
 
 static int		nColinElim; // stats
 static vec2_t		world_orthocenter;
 static vec2_t		world_orthohalf;
-static uint		r_blocklights[BLOCK_SIZE_MAX*BLOCK_SIZE_MAX*3];
+static uint		r_blocklights[LM_BUFFER_DIM*LM_BUFFER_DIM*3];
 static mextrasurf_t		*fullbright_surfaces[MAX_TEXTURES];
 static mextrasurf_t		*detail_surfaces[MAX_TEXTURES];
 static int		rtable[MOD_FRAMES][MOD_FRAMES];
@@ -665,6 +673,10 @@ static void R_BuildLightMap( msurface_t *surf, byte *dest, int stride, qboolean 
 	smax = ( info->lightextents[0] / sample_size ) + 1;
 	tmax = ( info->lightextents[1] / sample_size ) + 1;
 	size = smax * tmax;
+
+	// can't happen: LM_AllocBlock rejects surfaces bigger than a lightmap block
+	if( smax > LM_BUFFER_DIM || tmax > LM_BUFFER_DIM )
+		return;
 
 	lm = surf->samples;
 
@@ -2120,9 +2132,13 @@ void GL_BuildLightmaps( void )
 	memset( &RI, 0, sizeof( RI ));
 
 	// update the lightmap blocksize
+#ifdef _XBOX
+	tr.block_size = BLOCK_SIZE_DEFAULT; // lightmap buffers are sized for this, see LM_BUFFER_DIM
+#else
 	if( FBitSet( host.features, ENGINE_LARGE_LIGHTMAPS ))
 		tr.block_size = BLOCK_SIZE_MAX;
 	else tr.block_size = BLOCK_SIZE_DEFAULT;
+#endif
 	
 	skychain = NULL;
 

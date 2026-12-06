@@ -165,7 +165,13 @@ typedef enum
 #define CS_TIME		16	// size of time string
 
 #define MAX_DECALS		512	// touching TE_DECAL messages, etc
+#ifdef _XBOX
+// Half-Life's game code never creates static entities (only mods do), and each client copy is ~4.8 KB:
+// 3096 of them cost ~14.5 MB on a 64 MB console. Overflow is handled (warning, entity skipped).
+#define MAX_STATIC_ENTITIES	128
+#else
 #define MAX_STATIC_ENTITIES	3096	// static entities that moved on the client when level is spawn
+#endif
 
 // filesystem flags
 #define FS_STATIC_PATH	1	// FS_ClearSearchPath will be ignore this path

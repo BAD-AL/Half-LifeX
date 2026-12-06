@@ -350,6 +350,46 @@ void Key_Unbind_f( void )
 Key_Unbindall_f
 ===================
 */
+#ifdef _XBOX
+/*
+===================
+Key_XboxControllerDefaults
+
+Gives every controller button that has no binding its standard Half-LifeX action.
+Runs after "unbindall" (config.cfg starts with it, and so does the menu's "use defaults"),
+so a config without controller bindings (e.g. a PC config, or one saved after the keys were
+reset to the keyboard defaults) can't leave the controller dead. Bindings in the config come
+after the unbindall and still override these.
+===================
+*/
+static void Key_XboxControllerDefaults( void )
+{
+	static const struct { int key; const char *binding; } defaults[] =
+	{
+		{ K_XBOX_START,	"escape" },
+		{ K_XBOX_A,	"+use" },
+		{ K_XBOX_B,	"impulse 100" },
+		{ K_XBOX_X,	"+duck" },
+		{ K_XBOX_Y,	"+reload" },
+		{ K_XBOX_BLACK,	"slot5" },
+		{ K_XBOX_WHITE,	"+attack2" },
+		{ K_XBOX_LTRIG,	"+jump" },
+		{ K_XBOX_RTRIG,	"+attack" },
+		{ K_DPAD_LEFT,	"slot1" },
+		{ K_DPAD_RIGHT,	"slot2" },
+		{ K_DPAD_DOWN,	"slot3" },
+		{ K_DPAD_UP,	"slot4" },
+	};
+	int	i;
+
+	for( i = 0; i < (int)( sizeof( defaults ) / sizeof( defaults[0] )); i++ )
+	{
+		if( !COM_CheckString( keys[defaults[i].key].binding ))
+			Key_SetBinding( defaults[i].key, defaults[i].binding );
+	}
+}
+#endif
+
 void Key_Unbindall_f( void )
 {
 	int	i;
@@ -362,6 +402,9 @@ void Key_Unbindall_f( void )
 
 	// set some defaults
 	Key_SetBinding( K_ESCAPE, "cancelselect" );
+#ifdef _XBOX
+	Key_XboxControllerDefaults();
+#endif
 }
 
 /*
@@ -501,6 +544,9 @@ void Key_Init( void )
 
 	// setup default binding. "unbindall" from config.cfg will be reset it
 	for( kn = keynames; kn->name; kn++ ) Key_SetBinding( kn->keynum, kn->binding ); 
+#ifdef _XBOX
+	Key_XboxControllerDefaults(); // first start, before any config.cfg exists
+#endif
 }
 
 /*

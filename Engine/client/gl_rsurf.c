@@ -2108,6 +2108,33 @@ void GL_RebuildLightmaps( void )
 	}
 }
 
+#ifdef _XBOX
+/*
+==================
+R_FreeLevelTextures
+
+Release the lightmaps and sky of the old level when its world model is unloaded.
+They are normally freed when the next level has finished loading, which on a 64 MB
+console is too late: the new level's data doesn't fit while the old one is still there.
+==================
+*/
+void R_FreeLevelTextures( void )
+{
+	int	i;
+
+	for( i = 0; i < MAX_LIGHTMAPS; i++ )
+	{
+		if( !tr.lightmapTextures[i] ) break;
+		GL_FreeTexture( tr.lightmapTextures[i] );
+	}
+
+	memset( tr.lightmapTextures, 0, sizeof( tr.lightmapTextures ));
+	gl_lms.current_lightmap_texture = 0;
+
+	R_UnloadSkybox();
+}
+#endif
+
 /*
 ==================
 GL_BuildLightmaps

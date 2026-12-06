@@ -419,6 +419,10 @@ void R_DrawAlphaTextureChains( void );
 void GL_RebuildLightmaps( void );
 void GL_InitRandomTable( void );
 void GL_BuildLightmaps( void );
+#ifdef _XBOX
+void R_FreeLevelTextures( void );
+void R_UnloadSkybox( void );
+#endif
 void GL_ResetFogColor( void );
 
 //

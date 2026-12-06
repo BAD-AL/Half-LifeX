@@ -2934,6 +2934,9 @@ void Mod_UnloadBrushModel( model_t *mod )
 	{
 		world.deluxedata = NULL;
 		world.shadowdata = NULL;
+#ifdef _XBOX
+		R_FreeLevelTextures(); // lightmaps and sky: don't keep them until the next level has loaded
+#endif
 	}
 
 	if( mod->name[0] != '*' )

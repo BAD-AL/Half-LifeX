@@ -117,6 +117,27 @@ static const char *UI_LoadGame_KeyFunc( int key, int down )
 		UI_DeleteDialog();
 		return uiSoundNull;
 	}
+#ifdef _XBOX
+	if( down && uiLoadGame.load.generic.flags & QMF_INACTIVE )
+	{
+		// prompt open: A confirms, B cancels (and never leaves the screen)
+		if( key == K_XBOX_B )
+		{
+			UI_DeleteDialog();
+			return uiSoundNull;
+		}
+		if( key == K_XBOX_A )
+		{
+			uiLoadGame.yes.generic.callback( &uiLoadGame.yes, QM_ACTIVATED );
+			return uiSoundNull;
+		}
+	}
+	else if( down && key == K_XBOX_Y && !( uiLoadGame.remove.generic.flags & QMF_GRAYED ))
+	{
+		UI_DeleteDialog();
+		return uiSoundNull;
+	}
+#endif
 	return UI_DefaultKey( &uiLoadGame.menu, key, down );
 }
 
@@ -334,7 +355,11 @@ static void UI_LoadGame_Init( void )
 	uiLoadGame.load.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiLoadGame.load.generic.x = 72;
 	uiLoadGame.load.generic.y = 230;
+#ifdef _XBOX
+	uiLoadGame.load.generic.name = "(A) Load";
+#else
 	uiLoadGame.load.generic.name = "Load";
+#endif
 	uiLoadGame.load.generic.statusText = "Load saved game";
 	uiLoadGame.load.generic.callback = UI_LoadGame_Callback;
 
@@ -345,7 +370,11 @@ static void UI_LoadGame_Init( void )
 	uiLoadGame.remove.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiLoadGame.remove.generic.x = 72;
 	uiLoadGame.remove.generic.y = 280;
+#ifdef _XBOX
+	uiLoadGame.remove.generic.name = "(Y) Delete";
+#else
 	uiLoadGame.remove.generic.name = "Delete";
+#endif
 	uiLoadGame.remove.generic.statusText = "Delete saved game";
 	uiLoadGame.remove.generic.callback = UI_LoadGame_Callback;
 
@@ -356,7 +385,11 @@ static void UI_LoadGame_Init( void )
 	uiLoadGame.cancel.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiLoadGame.cancel.generic.x = 72;
 	uiLoadGame.cancel.generic.y = 330;
+#ifdef _XBOX
+	uiLoadGame.cancel.generic.name = "(B) Cancel";
+#else
 	uiLoadGame.cancel.generic.name = "Cancel";
+#endif
 	uiLoadGame.cancel.generic.statusText = "Return back to main menu";
 	uiLoadGame.cancel.generic.callback = UI_LoadGame_Callback;
 
@@ -407,7 +440,7 @@ static void UI_LoadGame_Init( void )
 	uiLoadGame.yes.generic.id = ID_YES;
 	uiLoadGame.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiLoadGame.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
-	uiLoadGame.yes.generic.name = "Ok";
+	uiLoadGame.yes.generic.name = "(A) Ok";
 	uiLoadGame.yes.generic.x = 380;
 	uiLoadGame.yes.generic.y = 460;
 	uiLoadGame.yes.generic.callback = UI_LoadGame_Callback;
@@ -417,7 +450,11 @@ static void UI_LoadGame_Init( void )
 	uiLoadGame.no.generic.id = ID_NO;
 	uiLoadGame.no.generic.type = QMTYPE_BM_BUTTON;
 	uiLoadGame.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
+#ifdef _XBOX
+	uiLoadGame.no.generic.name = "(B) Cancel";
+#else
 	uiLoadGame.no.generic.name = "Cancel";
+#endif
 	uiLoadGame.no.generic.x = 530;
 	uiLoadGame.no.generic.y = 460;
 	uiLoadGame.no.generic.callback = UI_LoadGame_Callback;

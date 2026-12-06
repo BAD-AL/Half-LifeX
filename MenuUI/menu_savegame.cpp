@@ -74,6 +74,8 @@ typedef struct
 	menuAction_s	promptMessage;
 	menuPicButton_s	yes;
 	menuPicButton_s	no;
+
+	int		overwrite;	// the prompt is "Overwrite selected game?" instead of "Delete selected game?"
 } uiSaveGame_t;
 
 static uiSaveGame_t		uiSaveGame;
@@ -111,6 +113,8 @@ static void UI_DeleteDialog( void )
 UI_SaveGame_KeyFunc
 =================
 */
+static void UI_SaveGame_Callback( void *self, int event );
+
 static const char *UI_SaveGame_KeyFunc( int key, int down )
 {
 	if( down && key == K_ESCAPE && uiSaveGame.save.generic.flags & QMF_INACTIVE )
@@ -118,6 +122,29 @@ static const char *UI_SaveGame_KeyFunc( int key, int down )
 		UI_DeleteDialog();
 		return uiSoundNull;
 	}
+#ifdef _XBOX
+	if( down && uiSaveGame.save.generic.flags & QMF_INACTIVE )
+	{
+		// prompt open: A confirms, B cancels (and never leaves the screen)
+		if( key == K_XBOX_B )
+		{
+			UI_DeleteDialog();
+			return uiSoundNull;
+		}
+		if( key == K_XBOX_A )
+		{
+			UI_SaveGame_Callback( &uiSaveGame.yes, QM_ACTIVATED );
+			return uiSoundNull;
+		}
+	}
+	else if( down && key == K_XBOX_Y && !( uiSaveGame.remove.generic.flags & QMF_GRAYED ))
+	{
+		uiSaveGame.overwrite = 0;
+		uiSaveGame.promptMessage.generic.name = "Delete selected game?";
+		UI_DeleteDialog();
+		return uiSoundNull;
+	}
+#endif
 	return UI_DefaultKey( &uiSaveGame.menu, key, down );
 }
 
@@ -233,6 +260,19 @@ static void UI_SaveGame_Callback( void *self, int event )
 	case ID_CANCEL:
 		UI_PopMenu();
 		break;
+#ifdef _XBOX
+	case ID_SAVELIST: // A on the list: the new entry saves at once, an existing save asks first
+		if( CL_IsActive() == FALSE || !strlen( uiSaveGame.saveName[uiSaveGame.savesList.curItem] ))
+			break;
+		if( uiSaveGame.savesList.curItem != 0 || strcmp( uiSaveGame.saveName[0], "new" ))
+		{
+			uiSaveGame.overwrite = 1;
+			uiSaveGame.promptMessage.generic.name = "Overwrite selected game?";
+			UI_DeleteDialog();
+			break;
+		}
+		// fall through
+#endif
 	case ID_SAVE:
 		if( strlen( uiSaveGame.saveName[uiSaveGame.savesList.curItem] ))
 		{
@@ -248,9 +288,30 @@ static void UI_SaveGame_Callback( void *self, int event )
 		break;
 	case ID_NO:
 	case ID_DELETE:
+#ifdef _XBOX
+		uiSaveGame.overwrite = 0;
+		uiSaveGame.promptMessage.generic.name = "Delete selected game?";
+#endif
 		UI_DeleteDialog();
 		break;
 	case ID_YES:
+#ifdef _XBOX
+		if( uiSaveGame.overwrite )
+		{
+			char	cmd[128];
+
+			uiSaveGame.overwrite = 0;
+			if( strlen( uiSaveGame.saveName[uiSaveGame.savesList.curItem] ))
+			{
+				sprintf( cmd, "save/%s.bmp", uiSaveGame.saveName[uiSaveGame.savesList.curItem] );
+				PIC_Free( cmd );
+				sprintf( cmd, "save \"%s\"\n", uiSaveGame.saveName[uiSaveGame.savesList.curItem] );
+				CLIENT_COMMAND( FALSE, cmd );
+				UI_CloseMenu();
+			}
+			break;
+		}
+#endif
 		if( strlen( uiSaveGame.delName[uiSaveGame.savesList.curItem] ))
 		{
 			char	cmd[128];
@@ -351,7 +412,11 @@ static void UI_SaveGame_Init( void )
 	uiSaveGame.save.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiSaveGame.save.generic.x = 72;
 	uiSaveGame.save.generic.y = 230;
+#ifdef _XBOX
+	uiSaveGame.save.generic.name = "(A) Save";
+#else
 	uiSaveGame.save.generic.name = "Save";
+#endif
 	uiSaveGame.save.generic.statusText = "Save current game";
 	uiSaveGame.save.generic.callback = UI_SaveGame_Callback;
 
@@ -362,7 +427,11 @@ static void UI_SaveGame_Init( void )
 	uiSaveGame.remove.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiSaveGame.remove.generic.x = 72;
 	uiSaveGame.remove.generic.y = 280;
+#ifdef _XBOX
+	uiSaveGame.remove.generic.name = "(Y) Delete";
+#else
 	uiSaveGame.remove.generic.name = "Delete";
+#endif
 	uiSaveGame.remove.generic.statusText = "Delete saved game";
 	uiSaveGame.remove.generic.callback = UI_SaveGame_Callback;
 
@@ -373,7 +442,11 @@ static void UI_SaveGame_Init( void )
 	uiSaveGame.cancel.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiSaveGame.cancel.generic.x = 72;
 	uiSaveGame.cancel.generic.y = 330;
+#ifdef _XBOX
+	uiSaveGame.cancel.generic.name = "(B) Cancel";
+#else
 	uiSaveGame.cancel.generic.name = "Cancel";
+#endif
 	uiSaveGame.cancel.generic.statusText = "Return back to main menu";
 	uiSaveGame.cancel.generic.callback = UI_SaveGame_Callback;
 
@@ -424,7 +497,11 @@ static void UI_SaveGame_Init( void )
 	uiSaveGame.yes.generic.id = ID_YES;
 	uiSaveGame.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiSaveGame.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
+#ifdef _XBOX
+	uiSaveGame.yes.generic.name = "(A) Ok";
+#else
 	uiSaveGame.yes.generic.name = "Ok";
+#endif
 	uiSaveGame.yes.generic.x = 380;
 	uiSaveGame.yes.generic.y = 460;
 	uiSaveGame.yes.generic.callback = UI_SaveGame_Callback;
@@ -434,7 +511,11 @@ static void UI_SaveGame_Init( void )
 	uiSaveGame.no.generic.id = ID_NO;
 	uiSaveGame.no.generic.type = QMTYPE_BM_BUTTON;
 	uiSaveGame.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
+#ifdef _XBOX
+	uiSaveGame.no.generic.name = "(B) Cancel";
+#else
 	uiSaveGame.no.generic.name = "Cancel";
+#endif
 	uiSaveGame.no.generic.x = 530;
 	uiSaveGame.no.generic.y = 460;
 	uiSaveGame.no.generic.callback = UI_SaveGame_Callback;
@@ -509,4 +590,8 @@ void UI_SaveGame_Menu( void )
 	uiSaveGame.menu.closeFunc = UI_SaveGame_Close;
 
 	UI_PushMenu( &uiSaveGame.menu );
+
+#ifdef _XBOX
+	UI_SetCursorToItem( &uiSaveGame.menu, &uiSaveGame.savesList );
+#endif
 }

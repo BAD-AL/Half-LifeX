@@ -103,6 +103,12 @@ static void UI_ResetToDefaultsDialog( void )
 UI_Controls_GetKeyBindings
 =================
 */
+#ifdef _XBOX
+#define UI_KEYSCAN	264	// includes the pad buttons above 255 (D-pad, Start, Back, stick clicks)
+#else
+#define UI_KEYSCAN	256
+#endif
+
 static void UI_Controls_GetKeyBindings( const char *command, int *twoKeys )
 {
 	int		i, count = 0;
@@ -110,7 +116,7 @@ static void UI_Controls_GetKeyBindings( const char *command, int *twoKeys )
 
 	twoKeys[0] = twoKeys[1] = -1;
 
-	for( i = 0; i < 256; i++ )
+	for( i = 0; i < UI_KEYSCAN; i++ )
 	{
 		b = KEY_GetBinding( i );
 		if( !b ) continue;
@@ -140,7 +146,7 @@ void UI_UnbindCommand( const char *command )
 
 	l = strlen( command );
 
-	for( i = 0; i < 256; i++ )
+	for( i = 0; i < UI_KEYSCAN; i++ )
 	{
 		b = KEY_GetBinding( i );
 		if( !b ) continue;
@@ -279,6 +285,11 @@ static void UI_Controls_ResetKeysList( void )
 		return;
 	}
 
+#ifdef _XBOX
+	// back to a known state: the engine gives every pad button its default action again after this
+	CLIENT_COMMAND( TRUE, "unbindall\n" );
+#endif
+
 	while(( pfile = COM_ParseFile( pfile, token )) != NULL )
 	{
 		char	key[32];
@@ -296,7 +307,9 @@ static void UI_Controls_ResetKeysList( void )
 			key[1] = '\0';
 		}
 
-		UI_UnbindCommand( token );
+#ifndef _XBOX
+		UI_UnbindCommand( token );	// on Xbox "unbindall" below has cleared everything, and this would also clear the pad buttons
+#endif
 
 		sprintf( cmd, "bind \"%s\" \"%s\"\n", key, token );
 		CLIENT_COMMAND( TRUE, cmd );
@@ -333,7 +346,11 @@ static const char *UI_Controls_KeyFunc( int key, int down )
 			{
 				return uiSoundBuzz;
 			}
-			else if( key != K_ESCAPE )
+			else if( key != K_ESCAPE
+#ifdef _XBOX
+				&& key != K_XBOX_START	// Start always opens the menu: it can't be given another job, that would lock the player out
+#endif
+				)
 			{
 				const char *bindName = uiControls.keysBind[uiControls.keysList.curItem];
 				sprintf( cmd, "bind \"%s\" \"%s\"\n", KEY_KeynumToString( key ), bindName );
@@ -346,6 +363,29 @@ static const char *UI_Controls_KeyFunc( int key, int down )
 			return uiSoundLaunch;
 		}
 
+#ifdef _XBOX
+		if( !( uiControls.msgBox2.generic.flags & QMF_HIDDEN ))
+		{
+			// "use defaults?" prompt open: A confirms, B cancels (and never leaves the screen), like the other prompts
+			if( key == K_XBOX_B )
+			{
+				UI_ResetToDefaultsDialog();
+				return uiSoundNull;
+			}
+			if( key == K_XBOX_A )
+			{
+				UI_Controls_ResetKeysList();
+				return uiSoundNull;
+			}
+		}
+
+		// A on the key list rebinds the highlighted action, like Enter does. Only while the list has focus
+		// and is active: on the buttons and in the dialogs A stays the normal "select" key.
+		if( key == K_XBOX_A && uiControls.dlgMessage.generic.flags & QMF_HIDDEN
+			&& !( uiControls.keysList.generic.flags & QMF_INACTIVE )
+			&& UI_ItemAtCursor( &uiControls.menu ) == (void *)&uiControls.keysList )
+			key = K_ENTER;
+#endif
 		if( key == K_ENTER && uiControls.dlgMessage.generic.flags & QMF_HIDDEN )
 		{
 			if( !strlen( uiControls.keysBind[uiControls.keysList.curItem] ))
@@ -565,7 +605,11 @@ static void UI_Controls_Init( void )
 	uiControls.yes.generic.id = ID_YES;
 	uiControls.yes.generic.type = QMTYPE_BM_BUTTON;
 	uiControls.yes.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
+#ifdef _XBOX
+	uiControls.yes.generic.name = "(A) Ok";
+#else
 	uiControls.yes.generic.name = "Ok";
+#endif
 	uiControls.yes.generic.x = 380;
 	uiControls.yes.generic.y = 460;
 	uiControls.yes.generic.callback = UI_Controls_Callback;
@@ -575,7 +619,11 @@ static void UI_Controls_Init( void )
 	uiControls.no.generic.id = ID_NO;
 	uiControls.no.generic.type = QMTYPE_BM_BUTTON;
 	uiControls.no.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_HIDDEN;
+#ifdef _XBOX
+	uiControls.no.generic.name = "(B) Cancel";
+#else
 	uiControls.no.generic.name = "Cancel";
+#endif
 	uiControls.no.generic.x = 530;
 	uiControls.no.generic.y = 460;
 	uiControls.no.generic.callback = UI_Controls_Callback;
@@ -620,4 +668,8 @@ void UI_Controls_Menu( void )
 	UI_Controls_Init();
 
 	UI_PushMenu( &uiControls.menu );
+
+#ifdef _XBOX
+	UI_SetCursorToItem( &uiControls.menu, &uiControls.keysList );
+#endif
 }

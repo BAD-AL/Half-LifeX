@@ -312,6 +312,13 @@ void IN_XBoxGamepadThumbs ( float frametime, usercmd_t *cmd ) //MARTY
 	cmd->forwardmove = g_gamepadInfo.fThumbLY;
 	cmd->sidemove = g_gamepadInfo.fThumbLX;
 
+	// +speed (walk): the keyboard path scales its moves by cl_movespeedkey, the stick sets them directly
+	if (in_speed.state & 1)
+	{
+		cmd->forwardmove *= cl_movespeedkey->value;
+		cmd->sidemove *= cl_movespeedkey->value;
+	}
+
 	//Right thumb stick
 	IN_UpdateThumbStickAxes(frametime, cmd, g_gamepadInfo.fThumbRY, PITCH);
 	IN_UpdateThumbStickAxes(frametime, cmd, g_gamepadInfo.fThumbRX, YAW);

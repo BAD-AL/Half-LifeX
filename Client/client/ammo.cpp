@@ -220,6 +220,8 @@ DECLARE_COMMAND( m_Ammo, Slot10 );
 DECLARE_COMMAND( m_Ammo, Close );
 DECLARE_COMMAND( m_Ammo, NextWeapon );
 DECLARE_COMMAND( m_Ammo, PrevWeapon );
+DECLARE_COMMAND( m_Ammo, NextSlot );
+DECLARE_COMMAND( m_Ammo, PrevSlot );
 
 // width of ammo fonts
 #define AMMO_SMALL_WIDTH	10
@@ -251,6 +253,8 @@ int CHudAmmo::Init( void )
 	HOOK_COMMAND( "cancelselect", Close );
 	HOOK_COMMAND( "invnext", NextWeapon );
 	HOOK_COMMAND( "invprev", PrevWeapon );
+	HOOK_COMMAND( "slotnext", NextSlot );
+	HOOK_COMMAND( "slotprev", PrevSlot );
 
 	Reset();
 
@@ -754,6 +758,48 @@ void CHudAmmo::UserCmd_NextWeapon( void )
 	}
 
 	gpActiveSel = NULL;
+}
+
+// Moves the selection to the first weapon of the next / previous slot that has one (pad D-pad left / right),
+// the way the number keys select a slot but without needing to know the numbers.
+static void SelectNeighbourSlot( int direction, WEAPON *current )
+{
+	int slot;
+
+	if( gHUD.m_fPlayerDead || ( gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL )))
+		return;
+
+	if( !gpActiveSel || gpActiveSel == (WEAPON *)1 )
+		gpActiveSel = current;
+
+	slot = gpActiveSel ? gpActiveSel->iSlot : ( direction > 0 ? -1 : MAX_WEAPON_SLOTS );
+
+	for( int i = 0; i < MAX_WEAPON_SLOTS; i++ )
+	{
+		WEAPON *p;
+
+		slot += direction;
+		if( slot >= MAX_WEAPON_SLOTS ) slot = 0;
+		if( slot < 0 ) slot = MAX_WEAPON_SLOTS - 1;
+
+		p = gWR.GetFirstPos( slot );
+		if( p )
+		{
+			PlaySound( "common/wpn_moveselect.wav", 1 );
+			gpActiveSel = p;
+			return;
+		}
+	}
+}
+
+void CHudAmmo::UserCmd_NextSlot( void )
+{
+	SelectNeighbourSlot( 1, m_pWeapon );
+}
+
+void CHudAmmo::UserCmd_PrevSlot( void )
+{
+	SelectNeighbourSlot( -1, m_pWeapon );
 }
 
 // Selects the previous item in the menu

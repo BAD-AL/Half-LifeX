@@ -129,6 +129,8 @@ public:
 	void _cdecl UserCmd_Close( void );
 	void _cdecl UserCmd_NextWeapon( void );
 	void _cdecl UserCmd_PrevWeapon( void );
+	void _cdecl UserCmd_NextSlot( void );
+	void _cdecl UserCmd_PrevSlot( void );
 private:
 	float	m_fFade;
 	WEAPON	*m_pWeapon;

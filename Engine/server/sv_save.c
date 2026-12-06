@@ -36,8 +36,10 @@ half-life implementation of saverestore system
 // the largest level state in the whole campaign (measured from PC and Xbox saves) is ~160 KB,
 // and every save needs this whole buffer at once: 4 MB doesn't fit while a level is running
 #define SAVE_HEAPSIZE		0x80000				// 512 KB
+#define SAVE_GLOBALS_HEAPSIZE	0x10000				// 64 KB: game header and globals, ~8 KB in practice
 #else
 #define SAVE_HEAPSIZE		0x400000				// reserve 4Mb for now
+#define SAVE_GLOBALS_HEAPSIZE	SAVE_HEAPSIZE
 #endif
 #define SAVE_HASHSTRINGS		0xFFF				// 4095 unique strings
 #define SAVE_AGED_COUNT		2
@@ -1695,13 +1697,13 @@ static int SaveGameSlot( const char *pSaveName, const char *pSaveComment )
 
 	SaveFinish( pSaveData );
 #ifdef _XBOX
-	if( !SaveCanAllocate( SAVE_HEAPSIZE ))
+	if( !SaveCanAllocate( SAVE_GLOBALS_HEAPSIZE ))
 	{
 		SaveFailed( "not enough memory" );
 		return 0;
 	}
 #endif
-	pSaveData = SaveInit( SAVE_HEAPSIZE, SAVE_HASHSTRINGS ); // re-init the buffer
+	pSaveData = SaveInit( SAVE_GLOBALS_HEAPSIZE, SAVE_HASHSTRINGS ); // re-init the buffer
 
 	Q_snprintf( hlPath, sizeof( hlPath ), "%s*.HL?", DEFAULT_SAVE_DIRECTORY );
 	Q_strncpy( gameHeader.mapName, sv.name, sizeof( gameHeader.mapName )); // get the name of level where a player

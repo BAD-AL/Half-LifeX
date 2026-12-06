@@ -25,7 +25,11 @@ GNU General Public License for more details.
 #include "mathlib.h"
 #include "protocol.h"
 
+#ifdef _XBOX
+#define FILE_COPY_SIZE		(32 * 1024)	// just the chunk size: a 1 MB buffer doesn't fit when a save is made
+#else
 #define FILE_COPY_SIZE		(1024 * 1024)
+#endif
 #define FILE_BUFF_SIZE		(2048)
 
 // PAK errors

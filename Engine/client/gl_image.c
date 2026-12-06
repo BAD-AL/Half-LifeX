@@ -23,6 +23,37 @@ static gl_texture_t		gl_textures[MAX_TEXTURES];
 static gl_texture_t*	gl_texturesHashTable[TEXTURES_HASH_SIZE];
 static uint		gl_numTextures;
 
+#ifdef _XBOX
+static convar_t		*gl_xbox_16bit;
+
+/*
+=================
+GL_UseXbox16BitTextures
+
+Stock 64 MB Xboxes can't hold every texture at 32 bits per pixel.
+gl_xbox_16bit: -1 = auto (16-bit on 64 MB consoles), 0 = never, 1 = always
+=================
+*/
+static qboolean GL_UseXbox16BitTextures( void )
+{
+	static int	lowmem = -1;
+
+	if( gl_xbox_16bit && gl_xbox_16bit->value >= 0.0f )
+		return ( gl_xbox_16bit->value != 0.0f );
+
+	if( lowmem == -1 )
+	{
+		MEMORYSTATUS	stat;
+
+		stat.dwLength = sizeof( stat );
+		GlobalMemoryStatus( &stat );
+		lowmem = ( stat.dwTotalPhys <= 67108864 ) ? 1 : 0; // same 64 MB test as Host_Main
+	}
+
+	return ( lowmem == 1 );
+}
+#endif
+
 #define IsLightMap( tex )	( FBitSet(( tex )->flags, TF_ATLAS_PAGE ))
 /*
 =================
@@ -717,6 +748,12 @@ static void GL_SetTextureFormat( gl_texture_t *tex, pixformat_t format, int chan
 	{
 		// NOTE: not all the types will be compressed
 		int	bits = glw_state.desktopBitsPixel;
+
+#ifdef _XBOX
+		// lightmaps stay 32-bit: FakeGLx's lightmap sub-image cache only supports A8R8G8B8
+		if( GL_UseXbox16BitTextures() && !IsLightMap( tex ))
+			bits = 16;
+#endif
 
 		switch( GL_CalcTextureSamples( channelMask ))
 		{
@@ -2261,6 +2298,10 @@ void R_InitImages( void )
 	gl_textures->nextHash = gl_texturesHashTable[gl_textures->hashValue];
 	gl_texturesHashTable[gl_textures->hashValue] = gl_textures;
 	gl_numTextures = 1;
+
+#ifdef _XBOX
+	gl_xbox_16bit = Cvar_Get( "gl_xbox_16bit", "-1", 0, "16-bit textures: -1 auto (on for 64 MB consoles), 0 off, 1 on" );
+#endif
 
 	// validate cvars
 	R_SetTextureParameters();

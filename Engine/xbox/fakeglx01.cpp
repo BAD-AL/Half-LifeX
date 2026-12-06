@@ -2973,6 +2973,11 @@ private:
 					d3dFormat = D3DFMT_A8R8G8B8; break;
 				case 3:
 					d3dFormat = D3DFMT_X8R8G8B8; break;
+				// sized 16-bit formats, requested by the engine on 64 MB consoles
+				case GL_RGB5:
+					d3dFormat = D3DFMT_R5G6B5; break;
+				case GL_RGBA4:
+					d3dFormat = D3DFMT_A4R4G4B4; break;
 				}
 				break;
 			case GL_COLOR_INDEX: d3dFormat = D3DFMT_P8; break;
@@ -3068,6 +3073,7 @@ private:
 					break;
 				case 4:
 				case GL_RGBA: //MARTY
+				case GL_RGBA4:
 					{
 						for(int y = 0; y < height; y++)
 						{
@@ -3118,6 +3124,7 @@ private:
 					break;
 				case 3:
 				case GL_RGB: //MARTY
+				case GL_RGB5:
 					{
 						for(int y = 0; y < height; y++)
 						{

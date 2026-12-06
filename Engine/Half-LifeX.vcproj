@@ -220,7 +220,8 @@
 				SuppressStartupBanner="FALSE"
 				DontModifyHD="FALSE"
 				NoLibWarn="TRUE"
-				TitleName="Half-LifeX"/>
+				TitleName="Half-LifeX"
+				TitleID="0x5641484C"/>
 		</Configuration>
 		<Configuration
 			Name="Debug|Xbox"
@@ -273,7 +274,8 @@
 				IncludeDebugInfo="TRUE"
 				LimitAvailableMemoryTo64MB="FALSE"
 				NoLibWarn="TRUE"
-				TitleName="Half-LifeX"/>
+				TitleName="Half-LifeX"
+				TitleID="0x5641484C"/>
 		</Configuration>
 	</Configurations>
 	<References>

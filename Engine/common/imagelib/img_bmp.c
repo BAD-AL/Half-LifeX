@@ -356,9 +356,12 @@ typedef struct
     byte r, g, b, a;
 }RGBA;
 
+extern const char *FS_XboxWriteRoot( const char *path );
+extern void FS_CreatePath( char *path );
+
 qboolean Image_SaveBMP( const char *name, rgbdata_t *pix )
 {
-	char strPath[MAX_SYSPATH] = "D:\\valve\\";
+	char strPath[MAX_SYSPATH];
 	LPDIRECT3DDEVICE8 pD3dDevice = NULL;
 	LPDIRECT3DSURFACE8 locksurf;
 	D3DLOCKED_RECT lockrect;
@@ -428,7 +431,8 @@ qboolean Image_SaveBMP( const char *name, rgbdata_t *pix )
 
 	IDirect3DSurface8_UnlockRect(locksurf);
 
-	strcat(strPath, name);
+	Q_snprintf( strPath, sizeof( strPath ), "%s%s", FS_XboxWriteRoot( name ), name );
+	FS_CreatePath( strPath );
 	XGWriteSurfaceToFile(locksurf, strPath);
 
 	if(locksurf)

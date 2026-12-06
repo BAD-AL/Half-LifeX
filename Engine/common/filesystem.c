@@ -354,6 +354,98 @@ void FS_CreatePath( char *path )
 	}
 }
 
+#ifdef _XBOX
+/*
+=============================================================================
+
+Xbox storage
+
+The game folder is a copy of a PC folder: it's only read. Settings (config.cfg, video.cfg,
+opengl.cfg) and anything else the game writes go to T: (E:\TDATA\<title id>); saves go into
+a save game container in U: (E:\UDATA\<title id>), so the dashboard knows about them. A config
+or saves found in the game folder itself (a PC config, saves from another version) are ignored.
+If the folders can't be set up, everything stays in the game folder as before.
+
+=============================================================================
+*/
+static char	fs_xboxSettingsDir[MAX_SYSPATH];	// "T:\" or empty
+static char	fs_xboxSaveDir[MAX_SYSPATH];		// "U:\<save game>\" or empty
+static qboolean	fs_xboxStorageReady = false;
+
+static void FS_XboxInitStorage( void )
+{
+	char	path[MAX_PATH];
+	int	len;
+
+	if( fs_xboxStorageReady )
+		return;
+
+	fs_xboxStorageReady = true;
+	fs_xboxSettingsDir[0] = fs_xboxSaveDir[0] = 0;
+
+	if( GetFileAttributes( "T:\\" ) != (DWORD)-1 || CreateDirectory( "T:\\", NULL ))
+		Q_strncpy( fs_xboxSettingsDir, "T:\\", sizeof( fs_xboxSettingsDir ));
+
+	if( XCreateSaveGame( "U:\\", L"Half-LifeX saves", OPEN_ALWAYS, 0, path, sizeof( path )) == ERROR_SUCCESS )
+	{
+		Q_strncpy( fs_xboxSaveDir, path, sizeof( fs_xboxSaveDir ));
+		len = Q_strlen( fs_xboxSaveDir );
+
+		if( len > 0 && fs_xboxSaveDir[len - 1] != '\\' && len < sizeof( fs_xboxSaveDir ) - 1 )
+		{
+			fs_xboxSaveDir[len++] = '\\';
+			fs_xboxSaveDir[len] = 0;
+		}
+	}
+
+	Con_Printf( "Xbox storage: settings in \"%s\", saves in \"%s\"\n",
+		fs_xboxSettingsDir[0] ? fs_xboxSettingsDir : "(game folder)",
+		fs_xboxSaveDir[0] ? fs_xboxSaveDir : "(game folder)" );
+}
+
+static qboolean FS_XboxIsSaveFile( const char *name )
+{
+	return !Q_strnicmp( name, "save/", 5 ) || !Q_strnicmp( name, "save\\", 5 );
+}
+
+static qboolean FS_XboxIsSettingsFile( const char *name )
+{
+	return !Q_stricmp( name, "config.cfg" ) || !Q_stricmp( name, "video.cfg" ) || !Q_stricmp( name, "opengl.cfg" );
+}
+
+// where a file the game writes should go: the root directory, ending with a slash
+const char *FS_XboxWriteRoot( const char *path )
+{
+	if( FS_XboxIsSaveFile( path ))
+	{
+		if( fs_xboxSaveDir[0] )
+			return fs_xboxSaveDir;
+	}
+	else if( fs_xboxSettingsDir[0] )
+		return fs_xboxSettingsDir;
+
+	return fs_writedir;
+}
+
+// true if this loose-file search path is the game folder and the file is one that now lives in T: or U:
+static qboolean FS_XboxIgnoreInGameDir( searchpath_t *search, const char *name )
+{
+	if( !fs_xboxStorageReady )
+		return false;
+
+	if( !Q_stricmp( search->filename, fs_xboxSettingsDir ) || !Q_stricmp( search->filename, fs_xboxSaveDir ))
+		return false; // that is the storage itself
+
+	if( fs_xboxSaveDir[0] && FS_XboxIsSaveFile( name ))
+		return true;
+
+	if( fs_xboxSettingsDir[0] && FS_XboxIsSettingsFile( name ))
+		return true;
+
+	return false;
+}
+#endif
+
 /*
 ============
 FS_Path_f
@@ -766,6 +858,16 @@ void FS_Rescan( void )
 	if( Q_stricmp( GI->basedir, GI->falldir ) && Q_stricmp( GI->gamedir, GI->falldir ))
 		FS_AddGameHierarchy( GI->falldir, 0 );
 	FS_AddGameHierarchy( GI->gamedir, FS_GAMEDIR_PATH );
+
+#ifdef _XBOX
+	// saves and settings: these come first and are never written into the game folder
+	FS_XboxInitStorage();
+
+	if( fs_xboxSettingsDir[0] )
+		FS_AddGameDirectory( fs_xboxSettingsDir, FS_NOWRITE_PATH|FS_GAMEDIR_PATH );
+	if( fs_xboxSaveDir[0] )
+		FS_AddGameDirectory( fs_xboxSaveDir, FS_NOWRITE_PATH|FS_GAMEDIR_PATH );
+#endif
 
 	if( FS_FileExists( va( "%s.rc", SI.basedirName ), false ))
 		Q_strncpy( SI.rcName, SI.basedirName, sizeof( SI.rcName ));	// e.g. valve.rc
@@ -1754,6 +1856,10 @@ static searchpath_t *FS_FindFile( const char *name, int *index, qboolean gamedir
 		{
 			char	netpath[MAX_SYSPATH];
 
+#ifdef _XBOX
+			if( FS_XboxIgnoreInGameDir( search, name ))
+				continue;
+#endif
 			Q_sprintf( netpath, "%s%s", search->filename, name );
 
 			if( FS_SysFileExists( netpath ))
@@ -1879,7 +1985,11 @@ file_t *FS_Open( const char *filepath, const char *mode, qboolean gamedironly )
 		char	real_path[MAX_SYSPATH];
 
 		// open the file on disk directly
+#ifdef _XBOX
+		Q_sprintf( real_path, "%s%s", FS_XboxWriteRoot( filepath ), filepath );
+#else
 		Q_sprintf( real_path, "%s\\%s", fs_writedir, filepath ); // MARTY - Fixed Slashes
+#endif
 		FS_CreatePath( real_path );// Create directories up to the file
 		return FS_SysOpen( real_path, mode );
 	}
@@ -2525,8 +2635,13 @@ qboolean FS_Rename( const char *oldname, const char *newname )
 	if( !oldname || !newname || !*oldname || !*newname )
 		return false;
 
+#ifdef _XBOX
+	Q_snprintf( oldpath, sizeof( oldpath ), "%s%s", FS_XboxWriteRoot( oldname ), oldname );
+	Q_snprintf( newpath, sizeof( newpath ), "%s%s", FS_XboxWriteRoot( newname ), newname );
+#else
 	Q_snprintf( oldpath, sizeof( oldpath ), "%s%s", fs_writedir, oldname );
 	Q_snprintf( newpath, sizeof( newpath ), "%s%s", fs_writedir, newname );
+#endif
 
 	COM_FixSlashes( oldpath );
 	COM_FixSlashes( newpath );
@@ -2551,7 +2666,11 @@ qboolean FS_Delete( const char *path )
 	if( !path || !*path )
 		return false;
 
+#ifdef _XBOX
+	Q_snprintf( real_path, sizeof( real_path ), "%s%s", FS_XboxWriteRoot( path ), path );
+#else
 	Q_snprintf( real_path, sizeof( real_path ), "%s%s", fs_writedir, path );
+#endif
 	COM_FixSlashes( real_path );
 	iRet = remove( real_path );
 
@@ -2750,6 +2869,10 @@ search_t *FS_Search( const char *pattern, int caseinsensitive, int gamedironly )
 		}
 		else
 		{
+#ifdef _XBOX
+			if( FS_XboxIgnoreInGameDir( searchpath, pattern ))
+				continue;
+#endif
 			// get a directory listing and look at each name
 			Q_sprintf( netpath, "%s%s", searchpath->filename, basepath );
 			stringlistinit( &dirlist );

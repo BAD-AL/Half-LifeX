@@ -1,4 +1,4 @@
-# Half-LifeX - Beta 0.90 (64 MB branch)
+# Half-LifeX - Beta 0.91 (64 MB branch)
 
 Half-Life 1 on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Direct3D 8).
 
@@ -51,7 +51,7 @@ Create these empty files in the game folder (`D:\` when the game runs). Without 
 | File | Effect |
 |---|---|
 | `enable_cheats.txt` | Adds a **Cheats** button to the in-game main menu and turns `sv_cheats` on. God mode, No clip, No target, Low gravity, All weapons, Health + armor, and a list of every map (with the chapter name) that changes level and keeps your inventory. Jumping into a map skips what the game does on arrival, so some start positions need No clip. |
-| `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed on every line, so a crash doesn't lose it. |
+| `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed on every line, so a crash doesn't lose it. This should only work on OG XBOX hardware when the game is run from the HDD.|
 
 **Memory tour:** with both files present, the Cheats menu has a **Memory tour** button (or use the `maptour
 [startmap] [seconds]` command). It visits every campaign map from the highlighted one, stays 15 seconds in each (in god
@@ -107,6 +107,3 @@ Then build the Engine. The Xbox XDK (build 5933 with Visual Studio .NET 2003 was
 - Per-surface data (`mextrasurf_t`, polygons), smaller temporary entity array (~1.5 MB), texture table (~0.6-1 MB).
 - Palettized (8-bit) textures.
 
-## Compiled build available here (original release)
-
-https://www.emuxtras.net/forum/viewtopic.php?f=188&t=5278

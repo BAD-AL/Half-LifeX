@@ -1,19 +1,13 @@
 <!DOCTYPE html>
 <html lang=en><head><meta charset=utf-8><title>Half-LifeX memory savings</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
-<style>
-body{font:15px/1.5 system-ui,Segoe UI,sans-serif;max-width:1000px;margin:2em auto;padding:0 1em;color:#222}
-h1{margin-bottom:.2em} h2{margin-top:2em;border-bottom:1px solid #ccc;padding-bottom:.2em}
-table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14px}
-th,td{border-bottom:1px solid #ddd;padding:4px 8px;text-align:left;vertical-align:top}
-th{background:#f3f3f3;position:sticky;top:0;cursor:pointer} td.n{text-align:right;font-variant-numeric:tabular-nums}
-td.id{font-family:monospace;font-weight:600} code{background:#f3f3f3;padding:0 3px}
-.crit{background:#f8c9c9} .warn{background:#fbe9b5} .note{background:#eef4fb;border-left:4px solid #5b8fd0;padding:.5em 1em}
-</style></head><body>
+<link rel="stylesheet" href="half-life-theme.css"></head><body>
+<header class="hl-header"><div class="hl-logo"><b>&lambda;</b> Half-LifeX</div><nav class="hl-nav"><a href="memory_savings.html" class="here">Memory savings</a><a href="menus_and_controller.html">Menus and controller</a><a href="../ReadMe.md">Readme</a></nav></header>
 <h1>Half-LifeX: memory savings</h1>
 <p>Half-Life on a stock 64 MB Xbox (Xash3D + FakeGLx). Nothing was removed from the game's content; every item below was waste kept from the PC, or work that no longer happens at the same moment as something else.</p>
 
 <h2>Result</h2>
+<p><img src="img/in-game-debug.png" alt="In game with the debug readout (frame rate, resolution, free memory at the top right)" width="800"></p>
 <p>The memory tour visited all <b>95</b> campaign maps in order on a 64 MB console, spent 15 s in each, saved, and opened and closed the pause menu. <b>No map failed to load, save or open the menu, and there was no crash.</b>
 Median lowest free memory while loading was 6,860 KB. Before the last two changes the tour crashed on <code>c2a5e</code> (out of memory building lightmaps).</p>
 <div class=note><b>Still tight:</b> <code>c2a5e</code>, <code>c2a5f</code>, <code>c4a3</code> and <code>c5a1</code> dip below 1 MB while loading (<code>c2a5f</code> 120 KB), and <code>c2a5e</code> stays near 1 MB while playing. The same maps reached 1.3-2.5 MB in an earlier run that began at <code>c2a5e</code>, so the dip depends on what ran before (fragmentation). Combat can use more than the idle 15 s shows.</div>
@@ -127,9 +121,26 @@ Median lowest free memory while loading was 6,860 KB. Before the last two change
 </tbody></table>
 
 <h2>Ideas not done yet</h2>
-<ul><li>Skip the sky faces (6 textures, 768 KB); the simple-sky option does nothing here.</li>
+<p>Measured or sized from the source, in the order I'd try them. The first group is small and safe; the second is bigger and riskier. The sizes marked <i>estimate</i> were not measured.</p>
+<h3>Small</h3>
+<ul>
+<li>Skip the sky faces (6 textures, 768 KB); the simple-sky option does nothing here.</li>
 <li>Per-surface data: <code>mextrasurf_t</code> (~316 B per surface, 2.3 MB on <code>c2a5e</code>) and polygons.</li>
-<li>Smaller temporary entity array (~1.5 MB), texture table (~0.6-1 MB), palettized textures.</li></ul>
+<li>Smaller temporary entity array (500 entries, ~1.5 MB) and texture table (4096 slots with 256-character names, ~0.6-1 MB).</li>
+<li>Free what a level no longer needs sooner: the sound cache of the previous level, for example. <i>Estimate</i>, not yet looked at.</li>
+</ul>
+<h3>Bigger</h3>
+<ul>
+<li><b>Keep Half-Life's own 8-bit textures.</b> The WAD textures are already 256-colour palettized, so converting them to 16-bit doubled their size and gained no quality. The Xbox's GPU can sample 8-bit palettized textures, so keeping them 8-bit would halve texture memory again, losslessly. FakeGLx would need to manage the palettes. <i>Estimate:</i> several MB on a large map. Not yet tried, and I haven't confirmed the details of the format on this XDK.</li>
+<li><b>DXT1 compression for the larger textures.</b> 4 bits per pixel against 16, at some quality cost; the 1-bit alpha handles the transparent <code>{</code> textures. It needs compression at load time or a baked cache. The Xbox port by another project (<code>Xash3D-FWGS-XBOX</code>) bakes DXT textures offline and enforces the memory limit at build time; that is a reference for how far this can go.</li>
+<li><b>Lower mip levels.</b> Dropping the largest mip of big wall textures when memory is short would trade sharpness for memory at runtime. <i>Estimate</i>.</li>
+<li><b>Direct3D device memory.</b> Direct3D itself takes about 5.6 MB. A 16-bit depth buffer instead of 24-bit might free around 0.6 MB at 640x480. <i>Estimate</i>, unverified, and it may affect depth precision on large maps.</li>
+</ul>
+<h3>Measuring</h3>
+<ul>
+<li>The memory tour only waits idly for 15 seconds, so it misses combat peaks (many monsters, gibs, effects). A longer tour that fires a weapon and spawns monsters would show real worst cases for <code>c2a5e</code>, <code>c2a5f</code>, <code>c4a3</code> and <code>c5a1</code>.</li>
+<li>The tour jumps into each map instead of arriving through the level changes, so it doesn't reproduce the real arrival. A tour that follows the actual level changes would match normal play, including the fragmentation that made <code>c2a5f</code> dip to 120 KB.</li>
+</ul>
 <script>
 document.querySelectorAll('#t th').forEach((th,c)=>th.onclick=()=>{const b=document.querySelector('#t tbody'),r=[...b.rows],d=th.d=!th.d;
 r.sort((x,y)=>{let a=x.cells[c],e=y.cells[c];let p=a.dataset.v??a.textContent,q=e.dataset.v??e.textContent;

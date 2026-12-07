@@ -1,9 +1,19 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Half-LifeX: menus and controller</title>
-<style>body{font:15px/1.5 system-ui,Segoe UI,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;color:#222}
-h2{border-bottom:1px solid #ccc;margin-top:2em}code{background:#f3f3f3;padding:0 3px}</style></head><body>
+<link rel="stylesheet" href="half-life-theme.css"></head><body>
+<header class="hl-header"><div class="hl-logo"><b>&lambda;</b> Half-LifeX</div><nav class="hl-nav"><a href="memory_savings.html">Memory savings</a><a href="menus_and_controller.html" class="here">Menus and controller</a><a href="../ReadMe.md">Readme</a></nav></header>
 <h1>Menus and controller</h1>
 <p>The PC menus (MenuUI, the Xash3D replica of the WON menu) were made for a mouse. Developer notes on how they were reworked for the pad.</p>
+<p><img src="img/main-menu.png" alt="Title menu: no Quit" width="800"></p>
+<p><img src="img/in-game-menu.png" alt="Pause menu in a game: Quit to main menu" width="800"></p>
+<h2>The menu art was removed to save memory</h2>
+<div class="note">If you know Half-Life well you will see that the menus look different. <b>That is deliberate.</b> The original menu is made of pictures: the big button bitmaps (<code>gfx/shell/btns_main.bmp</code> alone is 840 KB), the title banners ("Load game", "Configuration" and the rest) and the splash screens. All of that was loaded for the whole session, about <b>7 MB of textures</b> on a console that has 64 MB for everything.</div>
+<ul>
+<li>The buttons and titles are now <b>drawn as text</b> with a font the engine has already loaded, so the menus use almost no texture memory. The 69 button bitmaps, the title banners and the splash screens are not loaded at all.</li>
+<li>The splash screen is not loaded over a running game, because loading it would take memory the level needs.</li>
+<li>The background and logo of the title menu are still there, and the pad-button rings, the yellow focus outline and the text are drawn by the engine.</li>
+<li>Nothing in the game's own files was changed or removed: it is the menu code that stopped loading the art. Putting the art back would cost that memory again. This build doesn't have an option for it; on a console with 128 MB it would be affordable, but that hasn't been tried.</li>
+</ul>
 <h2>Focus and navigation</h2>
 <ul>
 <li>The focus follows what is on the screen: up / down move through a column by position, left / right jump between the button column and the list on the right (or between Cancel and Ok in a prompt).</li>
@@ -14,10 +24,13 @@ h2{border-bottom:1px solid #ccc;margin-top:2em}code{background:#f3f3f3;padding:0
 </ul>
 <h2>Controls screen</h2>
 <p>A on an action waits for the next button; Start cancels. Buttons above 255 (stick clicks, Back) are shown in the list. "Use defaults" restores the pad layout as well as the keyboard keys. Any pad button without a binding gets its default action at startup, so a PC <code>config.cfg</code> can't leave the pad dead. Start always opens the pause menu and can't be rebound.</p>
+<p><img src="img/controls-binding.png" alt="Controls screen" width="800"></p>
 <h2>Save and Load</h2>
+<p><img src="img/load-game.png" alt="Load game screen" width="800"></p>
 <p>Save: A on "New Saved Game" saves, A on an existing save asks before overwriting it, Y deletes. Load: A loads the highlighted save (the list shows when it has focus), Y deletes. Quick save is the Back button and shows "Quick saving...".</p>
 <h2>Hidden on a console</h2>
 <p>Console, Multiplayer, Custom Game, Update, Video modes, the sound interpolation / DSP options, "simple sky" and "allow materials". New game and Hazard Course are not offered over a running game. The Controls / Advanced screens still show the mouse and keyboard options.</p>
 <h2>Cheats menu (<code>menu_cheats.cpp</code>)</h2>
+<p><img src="img/cheats-menu.png" alt="Cheats menu" width="800"></p>
 <p><code>D:\enable_cheats.txt</code> sets the read-only cvar <code>xbox_cheats</code> to 1 and forces <code>sv_cheats</code> on at start. The engine commands god / noclip / notarget check <code>sv_cheats</code>; the game DLL's give / impulse 101 check <code>g_flWeaponCheat</code>, which is set in <code>CWorld::Spawn</code> and <code>Precache</code>. The on / off labels are the menu's own count; the game doesn't report the state of God mode, No clip and No target. The map list is built from <code>maps/*.bsp</code> with chapter names from a table in the source; changing level keeps the inventory, but skips what the game does on arrival, so some start positions need No clip.</p>
 </body></html>

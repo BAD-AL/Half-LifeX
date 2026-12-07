@@ -1,0 +1,156 @@
+/* Half-Life / HEV suit theme for the notes pages. Self-contained: no web fonts, no scripts. */
+:root {
+  /* HEV suit amber-orange HUD colour */
+  --hl-amber: #ff9a00;
+  /* muted amber for hairlines, grid lines and inactive borders */
+  --hl-amber-dim: rgba(255, 154, 0, 0.25);
+  /* brighter amber for emphasis, glow and hover */
+  --hl-amber-hot: #ffb938;
+  /* deep low-glare charcoal, Black Mesa underground */
+  --hl-bg: #111111;
+  /* translucent dark slate so VGUI-style panels float over the background */
+  --hl-panel: rgba(28, 28, 28, 0.9);
+  /* body text: soft warm grey-white, easier to read than amber for long tables */
+  --hl-text: #d8d0c0;
+  --hl-text-dim: #948c7c;
+  /* map table states */
+  --hl-crit: rgba(200, 50, 30, 0.35);
+  --hl-warn: rgba(255, 154, 0, 0.18);
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--hl-bg); }
+
+body {
+  background-color: var(--hl-bg);
+  /* faint scanlines, like a CRT monitor */
+  background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.025) 0, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px);
+  color: var(--hl-text);
+  font: 15px/1.55 Consolas, "Lucida Console", "DejaVu Sans Mono", Menlo, monospace;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+}
+
+/* ---- header and navigation ---- */
+.hl-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 2rem;
+  padding: 1.2rem 0 .8rem;
+  border-bottom: 1px solid var(--hl-amber-dim);
+  margin-bottom: 1.5rem;
+}
+.hl-logo {
+  color: var(--hl-amber);
+  font-size: 1.5rem;
+  letter-spacing: .35em;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgba(255, 154, 0, .45);
+}
+.hl-logo b { font-weight: 400; letter-spacing: 0; text-transform: none; }   /* the lambda, lower case like the logo */
+.hl-nav a { margin-right: 1.4rem; font-size: .9rem; }
+
+a, .hev-nav-link {
+  color: var(--hl-amber);
+  text-decoration: none;
+  /* wide-tracked uppercase labels match the classic main menu */
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  display: inline-block;
+  transition: transform 0.15s ease, text-shadow 0.15s ease;
+}
+a:hover, .hev-nav-link:hover {
+  /* nudge right and glow, like the classic menu hover */
+  transform: translateX(6px);
+  text-shadow: 0 0 10px var(--hl-amber);
+}
+a.here { color: var(--hl-amber-hot); border-bottom: 1px solid var(--hl-amber); }
+
+/* ---- text ---- */
+h1, h2, h3 {
+  color: var(--hl-amber);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+h1 { font-size: 1.7rem; margin: 0 0 .4rem; text-shadow: 0 0 10px rgba(255, 154, 0, .35); }
+h2 {
+  font-size: 1.15rem;
+  margin: 2.4rem 0 .8rem;
+  padding-bottom: .3rem;
+  border-bottom: 1px solid var(--hl-amber-dim);
+}
+p, li { max-width: 78ch; }
+b, strong { color: var(--hl-amber-hot); font-weight: 600; }
+ul { padding-left: 1.4rem; }
+li::marker { color: var(--hl-amber); }
+
+code {
+  color: var(--hl-amber-hot);
+  background: rgba(255, 154, 0, 0.08);
+  border: 1px solid var(--hl-amber-dim);
+  padding: 0 .3em;
+  font-family: inherit;
+  font-size: .92em;
+}
+
+/* ---- panels: notes and callouts ---- */
+.hev-panel, .note {
+  background: var(--hl-panel);
+  /* crisp border and thick left accent bar, like a late-90s VGUI window */
+  border: 1px solid var(--hl-amber-dim);
+  border-left: 3px solid var(--hl-amber);
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+}
+
+/* ---- screenshots ---- */
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--hl-amber-dim);
+  box-shadow: 0 0 18px rgba(255, 154, 0, 0.12);
+  image-rendering: auto;
+}
+p > img { margin: 1.2rem 0; }
+
+/* ---- tables ---- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.2rem 0;
+  font-size: .88rem;
+  background: var(--hl-panel);
+  border: 1px solid var(--hl-amber-dim);
+}
+th, td {
+  border-bottom: 1px solid rgba(255, 154, 0, 0.12);
+  padding: .35rem .6rem;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  color: var(--hl-amber);
+  background: #1b1b1b;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: .8rem;
+  border-bottom: 1px solid var(--hl-amber);
+  position: sticky;
+  top: 0;
+  cursor: pointer;
+}
+th:hover { color: var(--hl-amber-hot); text-shadow: 0 0 8px var(--hl-amber); }
+tbody tr:hover { background: rgba(255, 154, 0, 0.07); }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.id { color: var(--hl-amber-hot); font-weight: 600; }
+td.crit { background: var(--hl-crit); color: #ffd9cf; }
+td.warn { background: var(--hl-warn); }
+
+::selection { background: var(--hl-amber); color: #000; }

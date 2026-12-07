@@ -18,6 +18,13 @@ original Half-Life data (the campaign in `pak0.pak`). The data of the newer Stea
 - **128 MB consoles** are unaffected, but only the 64 MB settings have been tuned.
 - Not tested: Blue Shift, Opposing Force, loading PC saves, multiplayer (hidden from the menu).
 
+## Screenshots
+
+![Title menu](notes/img/main-menu.png)
+![Pause menu in a game](notes/img/in-game-menu.png)
+![Cheats menu](notes/img/cheats-menu.png)
+![In game with the debug readout](notes/img/in-game-debug.png)
+
 ## Controls
 
 Default buttons (Configuration / Controls / "Use defaults" restores them; an existing `config.cfg` keeps its own
@@ -78,7 +85,7 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   to a "Half-LifeX saves" container in `U:`, so the dashboard shows and can delete them. Title ID `0x5641484C`. If `T:`
   or `U:` can't be set up everything stays in the game folder. A `config.cfg` or `save` folder in the game folder is
   ignored.
-- **Menus and controller:** reworked for the pad; buttons and titles are drawn as text; Console, Multiplayer, Custom
+- **Menus and controller:** reworked for the pad; buttons and titles are drawn as text instead of the original menu pictures, to save about 7 MB of texture memory (so the menus look different from the PC game); Console, Multiplayer, Custom
   Game, Update, Video modes, the sound interpolation / DSP options, "simple sky" and "allow materials" are hidden.
   New game and Hazard Course are not offered over a running game. Any controller button without a binding gets the
   default action above, so a PC `config.cfg` can't leave the pad dead.

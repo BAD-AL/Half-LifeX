@@ -100,3 +100,8 @@ These included libraries need to be compiled first:
 - MenuUI: the main menu for Xash3D, replicating the original WON menu.
 
 Then build the Engine. The Xbox XDK (build 5933 with Visual Studio .NET 2003 was used) is required and is not included.
+
+## Developer notes
+
+- [notes/memory_savings.html](notes/memory_savings.html): every memory reduction, how it was measured, and the memory tour results for all 95 campaign maps.
+- [notes/menus_and_controller.html](notes/menus_and_controller.html): how the menus were reworked for the pad, and how the cheats menu works.

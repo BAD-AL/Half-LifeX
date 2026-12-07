@@ -78,7 +78,7 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
 
 - **Memory:** about 30 MB of waste was removed (buffers sized for a PC, menu art, 32-bit textures, save buffers, the old
   level kept in memory during a level change, and more) so that the campaign fits. Details and measurements:
-  [notes/memory_savings.html](notes/memory_savings.html), which also lists the ideas not done yet.
+  [notes/memory_savings.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/memory_savings.html), which also lists the ideas not done yet.
 - **Textures** are uploaded as 16-bit on consoles with 64 MB or less (`gl_xbox_16bit`: -1 auto (default), 0 off, 1 on).
   Lightmaps stay 32-bit.
 - **Storage:** the game folder is only read. Settings (`config.cfg`, `video.cfg`, `opengl.cfg`) go to `T:` and saves go
@@ -115,5 +115,5 @@ Then build the Engine. The Xbox XDK (build 5933 with Visual Studio .NET 2003 was
 
 ## Developer notes
 
-- [notes/memory_savings.html](notes/memory_savings.html): every memory reduction, how it was measured, and the memory tour results for all 95 campaign maps.
-- [notes/menus_and_controller.html](notes/menus_and_controller.html): how the menus were reworked for the pad, and how the cheats menu works.
+- [notes/memory_savings.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/memory_savings.html): every memory reduction, how it was measured, and the memory tour results for all 95 campaign maps.
+- [notes/menus_and_controller.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/menus_and_controller.html): how the menus were reworked for the pad, and how the cheats menu works.

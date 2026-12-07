@@ -5,7 +5,9 @@ Half-Life 1 on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Dir
 This branch changes the original port so that the whole single-player campaign runs on a **stock, unmodded 64 MB
 Xbox**, with no game assets edited or removed. It also has a pad-friendly menu system and a few tools for testing.
 
-The game data (the `valve` folder from your own copy of Half-Life) is not included.
+The game data is not included. Copy the `valve` folder from your own copy of Half-Life next to the XBE. It was tested with
+the original Half-Life data (the campaign in `pak0.pak`). The newer Steam release's data has the same campaign textures,
+but it has not been tried on the Xbox, so that is untested rather than known to fail.
 
 ## What works
 
@@ -43,6 +45,10 @@ A weapon chosen with the D-pad is selected by firing, as on the PC. There is no 
 
 In menus: up / down / left / right move the focus, **A** activates, **B** goes back, the triggers page through lists,
 **Y** deletes a save in the Save and Load screens. A on an action in Controls waits for the next button; Start cancels.
+In an Ok / Cancel prompt, **A** is always Ok and **B** is always Cancel; there is nothing to highlight.
+
+In a game the menu's last item is **Quit to main menu** (after a confirmation). The title menu has no Quit, as no
+Xbox game exits to the dashboard from its own menu.
 
 ## Files next to the XBE (all optional)
 
@@ -59,8 +65,8 @@ mode), saves, opens and closes the pause menu, and writes one line per map to th
 `TOUR map=c1a1 loadmin=..KB active=..KB playmin=..KB save=ok menu=ok`. `TOUR begin <map>` is written before each load,
 so after a crash the last one names the map. `maptour stop` ends it. A whole run takes about half an hour.
 
-The FPS counter and the free-memory readout at the top right of the screen can be turned off with "Show debug info" in
-Configuration / Video / Video options.
+The FPS counter and the free-memory readout at the top right of the screen are off by default. Turn them on with "Show
+debug info" in Configuration / Video / Video options. (A `config.cfg` saved by an earlier build keeps its old setting.)
 
 ## What changed from the original port
 

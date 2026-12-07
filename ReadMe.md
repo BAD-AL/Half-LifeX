@@ -5,9 +5,8 @@ Half-Life 1 on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Dir
 This branch changes the original port so that the whole single-player campaign runs on a **stock, unmodded 64 MB
 Xbox**, with no game assets edited or removed. It also has a pad-friendly menu system and a few tools for testing.
 
-The game data is not included. Copy the `valve` folder from your own copy of Half-Life next to the XBE. It was tested with
-the original Half-Life data (the campaign in `pak0.pak`). The newer Steam release's data has the same campaign textures,
-but it has not been tried on the Xbox, so that is untested rather than known to fail.
+The game data is not included. Copy the `valve` folder from your own copy of Half-Life next to the XBE. Use the
+original Half-Life data (the campaign in `pak0.pak`). The data of the newer Steam release does not work with this build.
 
 ## What works
 

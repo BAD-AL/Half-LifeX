@@ -66,7 +66,7 @@ Configuration / Video / Video options.
 
 - **Memory:** about 30 MB of waste was removed (buffers sized for a PC, menu art, 32-bit textures, save buffers, the old
   level kept in memory during a level change, and more) so that the campaign fits. Details and measurements:
-  [notes/memory_savings.html](notes/memory_savings.html).
+  [notes/memory_savings.html](notes/memory_savings.html), which also lists the ideas not done yet.
 - **Textures** are uploaded as 16-bit on consoles with 64 MB or less (`gl_xbox_16bit`: -1 auto (default), 0 off, 1 on).
   Lightmaps stay 32-bit.
 - **Storage:** the game folder is only read. Settings (`config.cfg`, `video.cfg`, `opengl.cfg`) go to `T:` and saves go
@@ -100,10 +100,3 @@ These included libraries need to be compiled first:
 - MenuUI: the main menu for Xash3D, replicating the original WON menu.
 
 Then build the Engine. The Xbox XDK (build 5933 with Visual Studio .NET 2003 was used) is required and is not included.
-
-## Memory ideas not done yet
-
-- Skip the sky faces (768 KB).
-- Per-surface data (`mextrasurf_t`, polygons), smaller temporary entity array (~1.5 MB), texture table (~0.6-1 MB).
-- Palettized (8-bit) textures.
-

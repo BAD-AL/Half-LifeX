@@ -455,6 +455,285 @@ void SV_DeleteSave_f( void )
 
 /*
 ==============
+Memory tour (Xbox, "maptour [startmap] [seconds]")
+
+Needs D:\enable_cheats.txt and D:\enable_log.txt. Walks through the campaign maps in order: changes level, waits for
+the player to spawn, stays for a number of seconds, saves ("tour"), opens and closes the pause menu with Start
+(the things that ran out of memory before), and writes one line per map to halflifex.log:
+TOUR map=c1a1 loadmin=..KB active=..KB playmin=..KB save=ok menu=ok
+The log is flushed on every line, so after a crash the last "TOUR begin" line names the map.
+==============
+*/
+#ifdef _XBOX
+#include "keydefs.h"
+extern qboolean sv_save_failed;
+
+#define TOUR_MAXMAPS	200
+
+typedef enum
+{
+	TOUR_IDLE = 0,
+	TOUR_LOADING,
+	TOUR_DWELL,
+	TOUR_SAVING,
+	TOUR_MENU_OPEN,
+	TOUR_MENU_CLOSE
+} tourphase_t;
+
+static struct
+{
+	tourphase_t	phase;
+	double		phaseStart;
+	double		readySince;
+	float		dwell;
+	int		count;
+	int		index;
+	char		maps[TOUR_MAXMAPS][32];
+	unsigned int	loadMinKB;
+	unsigned int	activeKB;
+	unsigned int	playMinKB;
+	qboolean	saveOk;
+	qboolean	setGod;
+} tour;
+
+static unsigned int Tour_FreeKB( void )
+{
+	MEMORYSTATUS	st;
+
+	st.dwLength = sizeof( st );
+	GlobalMemoryStatus( &st );
+	return st.dwAvailPhys / 1024;
+}
+
+static int Tour_CompareMaps( const void *a, const void *b )
+{
+	return Q_stricmp(( const char * )a, ( const char * )b );
+}
+
+// the campaign (c<n>a<n>...): not the training maps, the deathmatch maps or the empty c1a4e
+static qboolean Tour_IsCampaignMap( const char *n )
+{
+	if( n[0] != 'c' || n[1] < '0' || n[1] > '9' || n[2] != 'a' || n[3] < '0' || n[3] > '9' )
+		return false;
+	if( !Q_stricmp( n, "c1a4e" ))
+		return false;
+	return true;
+}
+
+static void Tour_BuildList( void )
+{
+	search_t	*t = FS_Search( "maps/*.bsp", true, false );
+	int		i, j;
+
+	tour.count = 0;
+	if( !t ) return;
+
+	for( i = 0; i < t->numfilenames && tour.count < TOUR_MAXMAPS; i++ )
+	{
+		char	name[MAX_QPATH];
+
+		if( Q_strlen( t->filenames[i] ) >= (int)sizeof( name ))
+			continue;
+
+		COM_FileBase( t->filenames[i], name );
+		if( Q_strlen( name ) >= 32 || !Tour_IsCampaignMap( name ))
+			continue;
+
+		for( j = 0; j < tour.count; j++ )
+			if( !Q_stricmp( tour.maps[j], name ))
+				break;
+		if( j < tour.count ) continue;	// the same map in a pak and in a folder
+
+		Q_strncpy( tour.maps[tour.count++], name, 32 );
+	}
+
+	Mem_Free( t );
+	qsort( tour.maps, tour.count, 32, Tour_CompareMaps );
+}
+
+static void Tour_GoTo( int index )
+{
+	tour.index = index;
+	tour.phase = TOUR_LOADING;
+	tour.phaseStart = Sys_DoubleTime();
+	tour.readySince = 0.0;
+
+	Sys_MemMinReset();
+	Con_Printf( "TOUR begin %s (%d of %d)\n", tour.maps[index], index + 1, tour.count );
+
+	if( sv.state == ss_active && Q_stricmp( sv.name, tour.maps[index] ))
+		Cbuf_AddText( va( "changelevel %s\n", tour.maps[index] ));
+	else Cbuf_AddText( va( "map %s\n", tour.maps[index] ));
+}
+
+static void Tour_Finish( const char *why )
+{
+	edict_t	*ent = svs.clients[0].edict;
+
+	if( tour.setGod && ent )
+	{
+		ent->v.flags &= ~FL_GODMODE;
+		ent->v.takedamage = DAMAGE_AIM;
+	}
+
+	FS_Delete( "save/tour.sav" );
+	FS_Delete( "save/tour.bmp" );
+	tour.phase = TOUR_IDLE;
+	tour.setGod = false;
+	Con_Printf( "TOUR %s\n", why );
+}
+
+static void Tour_Next( void )
+{
+	if( tour.index + 1 >= tour.count )
+		Tour_Finish( "done" );
+	else Tour_GoTo( tour.index + 1 );
+}
+
+void SV_MapTourFrame( void )
+{
+	double		now;
+	unsigned int	freeKB;
+
+	if( tour.phase == TOUR_IDLE )
+		return;
+
+	now = Sys_DoubleTime();
+	freeKB = Tour_FreeKB();
+	if( freeKB < tour.playMinKB )
+		tour.playMinKB = freeKB;
+
+	switch( tour.phase )
+	{
+	case TOUR_LOADING:
+		if( sv.state == ss_active && !Q_stricmp( sv.name, tour.maps[tour.index] ) && svs.clients[0].state == cs_spawned )
+		{
+			edict_t	*ent = svs.clients[0].edict;
+
+			if( tour.readySince == 0.0 )
+				tour.readySince = now;
+
+			if( now - tour.readySince >= 2.0 )
+			{
+				// the level is up and the client had a moment to finish its own setup
+				tour.loadMinKB = Sys_MemMinKB();
+				tour.activeKB = freeKB;
+				tour.playMinKB = freeKB;
+
+				if( ent && !( ent->v.flags & FL_GODMODE ))
+				{
+					ent->v.flags |= FL_GODMODE;
+					ent->v.takedamage = DAMAGE_NO;
+					tour.setGod = true;
+				}
+
+				tour.phase = TOUR_DWELL;
+				tour.phaseStart = now;
+			}
+		}
+		else if( now - tour.phaseStart > 180.0 )
+		{
+			Con_Printf( "TOUR map=%s TIMEOUT (the level didn't load)\n", tour.maps[tour.index] );
+			Tour_Next();
+		}
+		break;
+	case TOUR_DWELL:
+		if( now - tour.phaseStart >= tour.dwell )
+		{
+			sv_save_failed = false;
+			Cbuf_AddText( "save tour\n" );
+			tour.phase = TOUR_SAVING;
+			tour.phaseStart = now;
+		}
+		break;
+	case TOUR_SAVING:
+		if( now - tour.phaseStart >= 3.0 )
+		{
+			tour.saveOk = !sv_save_failed;
+			Key_Event( K_XBOX_START, true );	// open the pause menu
+			Key_Event( K_XBOX_START, false );
+			tour.phase = TOUR_MENU_OPEN;
+			tour.phaseStart = now;
+		}
+		break;
+	case TOUR_MENU_OPEN:
+		if( now - tour.phaseStart >= 2.0 )
+		{
+			Key_Event( K_XBOX_START, true );	// and close it again
+			Key_Event( K_XBOX_START, false );
+			tour.phase = TOUR_MENU_CLOSE;
+			tour.phaseStart = now;
+		}
+		break;
+	case TOUR_MENU_CLOSE:
+		if( now - tour.phaseStart >= 1.5 )
+		{
+			Con_Printf( "TOUR map=%s loadmin=%uKB active=%uKB playmin=%uKB save=%s menu=ok\n", tour.maps[tour.index],
+				tour.loadMinKB, tour.activeKB, tour.playMinKB, tour.saveOk ? "ok" : "FAILED" );
+			Tour_Next();
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+void CL_CenterPrint( const char *text, float y );
+
+static void SV_MapTour_f( void )
+{
+	int	start = 0, i;
+
+	if( Cmd_Argc() >= 2 && !Q_stricmp( Cmd_Argv( 1 ), "stop" ))
+	{
+		if( tour.phase != TOUR_IDLE )
+			Tour_Finish( "stopped" );
+		return;
+	}
+
+	if( !Cvar_VariableInteger( "xbox_cheats" ))
+	{
+		Con_Printf( "maptour: needs D:\\enable_cheats.txt\n" );
+		return;
+	}
+
+	if( !Sys_LogEnabled( ))
+	{
+		CL_CenterPrint( "Memory tour needs D:\\enable_log.txt", 0.25f );
+		return;
+	}
+
+	Tour_BuildList();
+	if( !tour.count )
+	{
+		Con_Printf( "maptour: no campaign maps found\n" );
+		return;
+	}
+
+	if( Cmd_Argc() >= 2 )
+	{
+		for( i = 0; i < tour.count; i++ )
+		{
+			if( !Q_stricmp( tour.maps[i], Cmd_Argv( 1 )))
+			{
+				start = i;
+				break;
+			}
+		}
+	}
+
+	tour.dwell = ( Cmd_Argc() >= 3 ) ? Q_atof( Cmd_Argv( 2 )) : 15.0f;
+	if( tour.dwell < 5.0f ) tour.dwell = 5.0f;
+	if( tour.dwell > 120.0f ) tour.dwell = 120.0f;
+	tour.setGod = false;
+
+	Con_Printf( "TOUR start: %d maps from %s, %d s on each\n", tour.count - start, tour.maps[start], (int)tour.dwell );
+	Tour_GoTo( start );
+}
+#endif
+
+/*
+==============
 SV_AutoSave_f
 
 ==============
@@ -938,6 +1217,9 @@ void SV_InitOperatorCommands( void )
 		Cmd_AddCommand( "save", SV_Save_f, "save the game to a file" );
 		Cmd_AddCommand( "savequick", SV_QuickSave_f, "save the game to the quicksave" );
 		Cmd_AddCommand( "autosave", SV_AutoSave_f, "save the game to 'autosave' file" );
+#ifdef _XBOX
+		Cmd_AddCommand( "maptour", SV_MapTour_f, "memory test: visit the campaign maps in turn and log the free memory (Xbox, cheats + log file)" );
+#endif
 	}
 	else if( host.type == HOST_DEDICATED )
 	{

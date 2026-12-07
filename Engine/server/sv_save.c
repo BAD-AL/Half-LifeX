@@ -776,8 +776,11 @@ static qboolean SaveCanAllocate( size_t size )
 	return true;
 }
 
+qboolean sv_save_failed;	// set by SaveFailed, read by the memory tour (maptour)
+
 static void SaveFailed( const char *reason )
 {
+	sv_save_failed = true;
 	Con_Printf( S_ERROR "game not saved: %s\n", reason );
 	CL_CenterPrint( va( "Game not saved: %s", reason ), 0.25f );
 }

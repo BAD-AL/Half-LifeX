@@ -109,6 +109,9 @@ void Sys_CloseLog( void );
 #ifdef _XBOX
 qboolean Sys_LogEnabled( void );
 qboolean Sys_CheatsFileExists( void );
+void Sys_MemMinReset( void );
+unsigned int Sys_MemMinKB( void );
+void SV_MapTourFrame( void );	// sv_cmds.c, called every frame
 void Sys_LogCheckpoint( const char *name );	// "---- name" line in the log (free memory is in the prefix)
 void Sys_MemReport( const char *reason );		// memory pools + texture totals, to console and log
 void Sys_MemReport_f( void );			// "memreport" console command

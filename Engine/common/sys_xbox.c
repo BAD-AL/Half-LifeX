@@ -650,6 +650,18 @@ free physical memory in KB, and forces every write to disk so the log survives a
 
 static HANDLE	s_hLogFile = INVALID_HANDLE_VALUE;
 static qboolean	s_logAtLineStart = true;
+static unsigned int	s_minFreeKB = 0xFFFFFFFF;	// lowest free memory on any line written to the log
+
+// the loading code prints a lot, so this samples memory densely while a level loads (maptour uses it)
+void Sys_MemMinReset( void )
+{
+	s_minFreeKB = 0xFFFFFFFF;
+}
+
+unsigned int Sys_MemMinKB( void )
+{
+	return s_minFreeKB;
+}
 
 // D:\enable_cheats.txt: switches the cheats menu on (and sv_cheats, so give / impulse 101 work on every level)
 qboolean Sys_CheatsFileExists( void )
@@ -709,6 +721,9 @@ void Sys_PrintLog( const char *pMsg )
 
 	stat.dwLength = sizeof( stat );
 	GlobalMemoryStatus( &stat );
+
+	if( stat.dwAvailPhys / 1024 < s_minFreeKB )
+		s_minFreeKB = stat.dwAvailPhys / 1024;
 
 	while( *pMsg && len < (int)sizeof( out ) - 32 )
 	{

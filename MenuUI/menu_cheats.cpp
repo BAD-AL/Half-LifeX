@@ -22,6 +22,7 @@ cheats enabled (the game DLL reads sv_cheats once per level).
 #define ID_MAPLIST		8
 #define ID_MSGHINT		9
 #define ID_GRAVITY		10
+#define ID_TOUR		11
 
 #define CHEAT_MAXMAPS	200
 #define CHEAT_MAPLEN	32
@@ -39,6 +40,7 @@ typedef struct
 	menuPicButton_s	gravity;
 	menuPicButton_s	weapons;
 	menuPicButton_s	heal;
+	menuPicButton_s	tour;
 	menuPicButton_s	done;
 
 	menuAction_s	hintMessage;
@@ -204,6 +206,16 @@ static void UI_Cheats_Callback( void *self, int event )
 		CLIENT_COMMAND( FALSE, "give item_battery\n" );
 		UI_CloseMenu();
 		break;
+	case ID_TOUR:
+		{
+			// memory test: every campaign map in turn from the highlighted one (maptour in sv_cmds.c)
+			char	cmd[64];
+
+			sprintf( cmd, "maptour %s\n", uiCheats.mapPtr[uiCheats.mapList.curItem] ? uiCheats.mapName[uiCheats.mapList.curItem] : "" );
+			CLIENT_COMMAND( FALSE, cmd );
+			UI_CloseMenu();
+		}
+		break;
 	case ID_MAPLIST:
 		if( uiCheats.mapPtr[uiCheats.mapList.curItem] )
 		{
@@ -268,7 +280,8 @@ static void UI_Cheats_Init( void )
 	UI_Cheats_SetupButton( &uiCheats.gravity, ID_GRAVITY, uiCheats.gravityText, "Float like in Xen", 380 );
 	UI_Cheats_SetupButton( &uiCheats.weapons, ID_WEAPONS, "All weapons", "All weapons and ammo", 430 );
 	UI_Cheats_SetupButton( &uiCheats.heal, ID_HEAL, "Health + armor", "A health kit and a battery", 480 );
-	UI_Cheats_SetupButton( &uiCheats.done, ID_DONE, "Done", "Go back", 530 );
+	UI_Cheats_SetupButton( &uiCheats.done, ID_DONE, "Done", "Go back", 580 );
+	UI_Cheats_SetupButton( &uiCheats.tour, ID_TOUR, "Memory tour", "Visit every campaign map from the highlighted one and log the memory (needs enable_log.txt)", 530 );
 
 	uiCheats.hintMessage.generic.id = ID_MSGHINT;
 	uiCheats.hintMessage.generic.type = QMTYPE_ACTION;
@@ -295,6 +308,7 @@ static void UI_Cheats_Init( void )
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.gravity );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.weapons );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.heal );
+	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.tour );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.done );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.hintMessage );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.mapList );

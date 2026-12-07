@@ -509,6 +509,10 @@ void Host_Frame( float time )
 	Host_ServerFrame (); // server frame
 	Host_ClientFrame (); // client frame
 
+#ifdef _XBOX
+	SV_MapTourFrame();
+#endif
+
 	host.framecount++;
 }
 

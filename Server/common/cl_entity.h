@@ -60,7 +60,7 @@ typedef struct
 
 typedef struct cl_entity_s cl_entity_t;
 
-#define HISTORY_MAX		64  // Must be power of 2
+#define HISTORY_MAX		16  // Must be power of 2 (was 64, see Engine/common/cl_entity.h)
 #define HISTORY_MASK	( HISTORY_MAX - 1 )
 
 

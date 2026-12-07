@@ -2547,6 +2547,24 @@ public:
 
 	if(subImage)
 	{
+		// Swizzle the rectangle straight into the texture. This used to keep a second, linear A8R8G8B8
+		// copy of every lightmap (64 KB each, ~2.5 MB on a big level) just to be able to swizzle a whole
+		// block after a partial update; XGSwizzleRect can place a sub-rectangle by itself.
+		RECT	rcSrc = { 0, 0, width, height };
+		POINT	ptDst = { xoffset, yoffset };
+		D3DLOCKED_RECT	lrDirect;
+
+		if( pMipMap->LockRect( level, &lrDirect, NULL, 0 ) == D3D_OK )
+		{
+			XGSwizzleRect( compatablePixels, compatablePixelsPitch, &rcSrc, lrDirect.pBits,
+				desc.Width, desc.Height, &ptDst, bytes );
+			pMipMap->UnlockRect( level );
+		}
+		return;
+	}
+
+	if(false)
+	{
 		cachedSubImage = m_textures.GetSubImageCache(m_pD3DDev, m_textures.GetCurrentID());
 
 		if(!cachedSubImage)

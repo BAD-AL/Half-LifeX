@@ -646,6 +646,13 @@ static void LM_UploadBlock( qboolean dynamic )
 		r_lightmap.flags = IMAGE_HAS_COLOR;
 		r_lightmap.buffer = gl_lms.lightmap_buffer;
 		tr.lightmapTextures[i] = GL_LoadTextureInternal( lmName, &r_lightmap, TF_FONT|TF_ATLAS_PAGE );
+		if( i == 0 || ( i % 8 ) == 7 )
+		{
+			char	cp[48];
+
+			Q_snprintf( cp, sizeof( cp ), "lightmaps: block %d uploaded", i );
+			XBOX_MEMCHECK( cp );
+		}
 
 		if( ++gl_lms.current_lightmap_texture == MAX_LIGHTMAPS )
 			Host_Error( "AllocBlock: full\n" );
@@ -2204,6 +2211,15 @@ void GL_BuildLightmaps( void )
 				continue;
 
 			GL_BuildPolygonFromSurface( m, m->surfaces + j );
+#ifdef _XBOX
+			if( j > 0 && ( j % 1500 ) == 0 )
+			{
+				char	cp[64];
+
+				Q_snprintf( cp, sizeof( cp ), "lightmaps: model %d surface %d of %d, %d blocks", i, j, m->numsurfaces, gl_lms.current_lightmap_texture );
+				XBOX_MEMCHECK( cp );
+			}
+#endif
 		}
 
 		// clearing visframe
@@ -2213,7 +2229,9 @@ void GL_BuildLightmaps( void )
 			m->nodes[j].visframe = 0;
 	}
 
+	XBOX_MEMCHECK( "lightmaps: surfaces done" );
 	LM_UploadBlock( false );
+	XBOX_MEMCHECK( "lightmaps: last block uploaded" );
 
 	if( clgame.drawFuncs.GL_BuildLightmaps )
 	{

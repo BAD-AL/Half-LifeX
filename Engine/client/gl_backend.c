@@ -537,7 +537,7 @@ qboolean VID_ScreenShot( const char *filename, int shot_type )
 			return false;
 		}
 
-		Image_Process( &r_shot, 0, 0, IMAGE_FLIP_Y, 0.0f );
+		Image_Process( &r_shot, 0, 0, IMAGE_FLIP_X|IMAGE_FLIP_Y, 0.0f );	// the picture came out mirrored left to right
 		result = FS_SaveImage( filename, r_shot );
 		FS_AllowDirectPaths( false );
 		FS_FreeImage( r_shot );

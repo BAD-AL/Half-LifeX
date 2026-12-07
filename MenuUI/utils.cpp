@@ -2245,6 +2245,7 @@ static void UI_XboxPicButtonText( menuPicButton_s *item, int state )
 {
 	const char	*label = item->generic.name;
 	int		r, g, b, y;
+	int		noFocus;
 
 	if( !label || !*label )
 	{
@@ -2253,8 +2254,13 @@ static void UI_XboxPicButtonText( menuPicButton_s *item, int state )
 		if( !label ) return;
 	}
 
+	// the buttons of a prompt are pressed with A (Ok) and B (Cancel) whatever has the focus, so they show no focus
+	noFocus = !strcmp( label, UI_LABEL_OK ) || !strcmp( label, UI_LABEL_CANCEL );
+
 	if( item->generic.flags & QMF_GRAYED )
 		UnpackRGB( r, g, b, uiColorDkGrey );
+	else if( noFocus )
+		UnpackRGB( r, g, b, XCOLOR_NORMAL );
 	else if( state == BUTTON_PRESSED )
 		UnpackRGB( r, g, b, XCOLOR_PRESSED );
 	else if( state == BUTTON_FOCUS || (menuCommon_s *)item == UI_ItemAtCursor( item->generic.parent ))
@@ -2290,7 +2296,7 @@ static void UI_XboxPicButtonText( menuPicButton_s *item, int state )
 		width = ( x - item->generic.x ) + UI_XboxTextWidth( text, UI_XTEXT_BUTTON );
 
 		// border around the button that has the focus
-		if( !( item->generic.flags & QMF_GRAYED ) && (menuCommon_s *)item == UI_ItemAtCursor( item->generic.parent ))
+		if( !noFocus && !( item->generic.flags & QMF_GRAYED ) && (menuCommon_s *)item == UI_ItemAtCursor( item->generic.parent ))
 		{
 			int	pad = 8;
 

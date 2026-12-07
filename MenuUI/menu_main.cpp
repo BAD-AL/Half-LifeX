@@ -83,6 +83,8 @@ typedef struct
 
 static uiMain_t		uiMain;
 
+static void UI_Main_Init( void );
+
 /*
 =================
 UI_MsgBox_Ownerdraw
@@ -143,6 +145,9 @@ static void UI_QuitDialog( void )
 	uiMain.customGame.generic.flags ^= QMF_INACTIVE;
 	uiMain.credits.generic.flags ^= QMF_INACTIVE;
 	uiMain.quit.generic.flags ^= QMF_INACTIVE;
+#ifdef _XBOX
+	uiMain.cheats.generic.flags ^= QMF_INACTIVE;	// or it stays usable under the prompt and A no longer means Ok
+#endif
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	uiMain.minimizeBtn.generic.flags ^= QMF_INACTIVE;
 	uiMain.quitButton.generic.flags ^= QMF_INACTIVE;
@@ -169,6 +174,9 @@ static void UI_PromptDialog( void )
 	uiMain.customGame.generic.flags ^= QMF_INACTIVE;
 	uiMain.credits.generic.flags ^= QMF_INACTIVE;
 	uiMain.quit.generic.flags ^= QMF_INACTIVE;
+#ifdef _XBOX
+	uiMain.cheats.generic.flags ^= QMF_INACTIVE;	// or it stays usable under the prompt and A no longer means Ok
+#endif
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	uiMain.minimizeBtn.generic.flags ^= QMF_INACTIVE;
 	uiMain.quitButton.generic.flags ^= QMF_INACTIVE;
@@ -198,7 +206,9 @@ static const char *UI_Main_KeyFunc( int key, int down )
 				UI_QuitDialog();
 			else UI_CloseMenu();
 		}
+#ifndef _XBOX
 		else UI_QuitDialog();
+#endif
 		return uiSoundNull;
 	}
 	return UI_DefaultKey( &uiMain.menu, key, down );
@@ -314,7 +324,16 @@ static void UI_Main_Callback( void *self, int event )
 		break;
 	case ID_YES:
 		if( !( uiMain.quitMessage.generic.flags & QMF_HIDDEN ))
+		{
+#ifdef _XBOX
+			// disconnect aborts the rest of the frame, so nothing after it would run: close the dialog first, and
+			// rebuild this menu for "no game running" (menu_main) with the next command
+			UI_QuitDialog();
+			CLIENT_COMMAND( FALSE, "disconnect\nmenu_main\n" );
+#else
 			CLIENT_COMMAND( FALSE, "quit\n" );
+#endif
+		}
 		else UI_Main_HazardCourse();
 		break;
 	case ID_NO:
@@ -604,6 +623,16 @@ static void UI_Main_Init( void )
 
 		uiMain.console.generic.flags |= QMF_HIDDEN;
 		uiMain.multiPlayer.generic.flags |= QMF_HIDDEN;
+
+		// no Xbox game exits to the dashboard from its own menu: in a game this leaves it for the main menu,
+		// and the main menu has no Quit
+		if( CL_IsActive( ))
+		{
+			uiMain.quit.generic.name = "Quit to main menu";
+			uiMain.quit.generic.statusText = "Leave this game and return to the main menu";
+			uiMain.quitMessage.generic.name = "Quit to the main menu?";
+		}
+		else uiMain.quit.generic.flags |= QMF_HIDDEN;
 		uiMain.customGame.generic.flags |= QMF_HIDDEN;
 
 		if( CL_IsActive( ))

@@ -2,6 +2,10 @@
 
 Half-Life 1 on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Direct3D 8).
 
+This is a fork of [brentdc-nz/Half-LifeX](https://github.com/brentdc-nz/Half-LifeX), the original Xbox port. The engine
+is Xash3D 0.99 by Uncle Mike, the OpenGL layer is FakeGLx, the client is XashXT and the server is the Valve SDK. This
+fork adds the 64 MB memory work, the pad-friendly menus and the testing tools described below.
+
 This branch changes the original port so that the whole single-player campaign runs on a **stock, unmodded 64 MB
 Xbox**, with no game assets edited or removed. It also has a pad-friendly menu system and a few tools for testing.
 

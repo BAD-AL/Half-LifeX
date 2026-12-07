@@ -154,3 +154,6 @@ td.crit { background: var(--hl-crit); color: #ffd9cf; }
 td.warn { background: var(--hl-warn); }
 
 ::selection { background: var(--hl-amber); color: #000; }
+
+.hl-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--hl-amber-dim); color: var(--hl-text-dim); font-size: .8rem; }
+.hl-footer a { letter-spacing: 0; text-transform: none; }

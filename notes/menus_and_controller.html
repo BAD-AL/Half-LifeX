@@ -33,4 +33,5 @@
 <h2>Cheats menu (<code>menu_cheats.cpp</code>)</h2>
 <p><img src="img/cheats-menu.png" alt="Cheats menu" width="800"></p>
 <p><code>D:\enable_cheats.txt</code> sets the read-only cvar <code>xbox_cheats</code> to 1 and forces <code>sv_cheats</code> on at start. The engine commands god / noclip / notarget check <code>sv_cheats</code>; the game DLL's give / impulse 101 check <code>g_flWeaponCheat</code>, which is set in <code>CWorld::Spawn</code> and <code>Precache</code>. The on / off labels are the menu's own count; the game doesn't report the state of God mode, No clip and No target. The map list is built from <code>maps/*.bsp</code> with chapter names from a table in the source; changing level keeps the inventory, but skips what the game does on arrival, so some start positions need No clip.</p>
+<footer class="hl-footer">Half-LifeX is a fork of <a href="https://github.com/brentdc-nz/Half-LifeX">brentdc-nz/Half-LifeX</a>, the original Xbox port of Half-Life using Xash3D and FakeGLx. Half-Life is a trademark of Valve; no game data is included.</footer>
 </body></html>

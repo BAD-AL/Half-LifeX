@@ -141,6 +141,7 @@ Median lowest free memory while loading was 6,860 KB. Before the last two change
 <li>The memory tour only waits idly for 15 seconds, so it misses combat peaks (many monsters, gibs, effects). A longer tour that fires a weapon and spawns monsters would show real worst cases for <code>c2a5e</code>, <code>c2a5f</code>, <code>c4a3</code> and <code>c5a1</code>.</li>
 <li>The tour jumps into each map instead of arriving through the level changes, so it doesn't reproduce the real arrival. A tour that follows the actual level changes would match normal play, including the fragmentation that made <code>c2a5f</code> dip to 120 KB.</li>
 </ul>
+<footer class="hl-footer">Half-LifeX is a fork of <a href="https://github.com/brentdc-nz/Half-LifeX">brentdc-nz/Half-LifeX</a>, the original Xbox port of Half-Life using Xash3D and FakeGLx. Half-Life is a trademark of Valve; no game data is included.</footer>
 <script>
 document.querySelectorAll('#t th').forEach((th,c)=>th.onclick=()=>{const b=document.querySelector('#t tbody'),r=[...b.rows],d=th.d=!th.d;
 r.sort((x,y)=>{let a=x.cells[c],e=y.cells[c];let p=a.dataset.v??a.textContent,q=e.dataset.v??e.textContent;

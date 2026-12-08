@@ -19,6 +19,7 @@ GNU General Public License for more details.
 #include "vgui_draw.h"
 #include "qfont.h"
 #include "input.h"
+#include "sound.h"
 
 convar_t *scr_centertime;
 convar_t *scr_loading;
@@ -375,6 +376,7 @@ void SCR_BeginLoadingPlaque( qboolean is_background )
 	float	oldclear;
 
 	S_StopAllSounds( true );
+	S_DebugReport( "loading screen begins" );
 	cl.audio_prepped = false;			// don't play ambients
 	cl.video_prepped = false;
 	oldclear = gl_clear->value;
@@ -387,7 +389,10 @@ void SCR_BeginLoadingPlaque( qboolean is_background )
 	}
 
 	if( cls.state == ca_disconnected || cls.disable_screen )
+	{
+		SNDDMA_LockSound();	// the loading screen is (or will be) up
 		return; // already set
+	}
 
 	if( cls.key_dest == key_console )
 		return;
@@ -397,10 +402,10 @@ void SCR_BeginLoadingPlaque( qboolean is_background )
 	cls.draw_changelevel = !is_background;
 	SCR_UpdateScreen();
 	cls.disable_screen = host.realtime;
+	SNDDMA_LockSound();			// after disable_screen is set, or the safety net would undo it
 	cls.disable_servercount = cl.servercount;
 	cl.background = is_background;		// set right state before svc_serverdata is came
 	gl_clear->value = oldclear;
-//	SNDDMA_LockSound();
 }
 
 /*
@@ -410,9 +415,10 @@ SCR_EndLoadingPlaque
 */
 void SCR_EndLoadingPlaque( void )
 {
+	S_DebugReport( "loading screen ends" );
+	SNDDMA_UnlockSound();
 	cls.disable_screen = 0.0f;
 	Con_ClearNotify();
-//	SNDDMA_UnlockSound();
 }
 
 /*

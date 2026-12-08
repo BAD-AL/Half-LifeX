@@ -244,6 +244,7 @@ void SNDDMA_BeginPainting( void );
 void SNDDMA_Submit( void );
 void SNDDMA_LockSound( void );
 void SNDDMA_UnlockSound( void );
+qboolean SNDDMA_IsLocked( void );
 
 //====================================================================
 

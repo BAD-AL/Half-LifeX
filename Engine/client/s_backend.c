@@ -251,10 +251,24 @@ static void DS_DestroyBuffers( void )
 SNDDMA_LockSound
 ==================
 */
+static qboolean	snd_locked = false;
+
 void SNDDMA_LockSound( void )
 {
+	// Loading blocks the game for seconds and the 64 KB DirectSound buffer loops, so
+	// whatever is in it would repeat until the mixer runs again. Stop the hardware instead.
+	if( snd_locked ) return;
+	snd_locked = true;
 	if( pDSBuf != NULL )
+	{
 		IDirectSoundBuffer_Stop( pDSBuf );
+		Con_Printf( "SND: sound stopped for loading\n" );
+	}
+}
+
+qboolean SNDDMA_IsLocked( void )
+{
+	return snd_locked;
 }
 
 /*
@@ -264,8 +278,13 @@ SNDDMA_LockSound
 */
 void SNDDMA_UnlockSound( void )
 {
+	if( !snd_locked ) return;
+	snd_locked = false;
 	if( pDSBuf != NULL )
+	{
 		IDirectSoundBuffer_Play( pDSBuf, 0, 0, DSBPLAY_LOOPING );
+		Con_Printf( "SND: sound restarted after loading\n" );
+	}
 }
 
 /*
@@ -458,8 +477,11 @@ void SNDDMA_BeginPainting( void )
 		IDirectSoundBuffer_Restore(pDSBuf);
 #endif
 
-	if( !FBitSet( dwStatus, DSBSTATUS_PLAYING ))
+	if( !FBitSet( dwStatus, DSBSTATUS_PLAYING ) && !snd_locked )
+	{
+		Con_Printf( "SND: DirectSound buffer was not playing (status 0x%x), restarting it\n", (uint)dwStatus );
 		IDirectSoundBuffer_Play( pDSBuf, 0, 0, DSBPLAY_LOOPING );
+	}
 
 	// lock the dsound buffer
 	dma.buffer = NULL;
@@ -479,7 +501,11 @@ void SNDDMA_BeginPainting( void )
 		IDirectSoundBuffer_Restore(pDSBuf);
 #endif
 
-		if( ++reps > 2 ) return;
+		if( ++reps > 2 )
+		{
+			Con_Printf( "SND: could not lock the DirectSound buffer (0x%x)\n", (uint)hr );
+			return;
+		}
 	}
 
 	dma.buffer = (byte *)pbuf;

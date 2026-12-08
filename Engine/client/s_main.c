@@ -1846,6 +1846,7 @@ void S_ClearBuffer( void )
 
 	SNDDMA_BeginPainting ();
 	if( dma.buffer ) memset( dma.buffer, 0, dma.samples * 2 );
+	else Con_Printf( "SND: S_ClearBuffer could not lock the sound buffer, old audio stays in it\n" );
 	SNDDMA_Submit ();
 
 	MIX_ClearAllPaintBuffers( PAINTBUFFER_SIZE, true );
@@ -1900,17 +1901,65 @@ void S_StopAllSounds( qboolean ambient )
 }
 
 //=============================================================================
+/*
+=================
+S_DebugReport
+
+Logs what the mixer and the DirectSound buffer are doing (for the loading screen glitch).
+=================
+*/
+void S_DebugReport( const char *why )
+{
+	int	i, active = 0, raw = 0;
+
+	if( !dma.initialized ) return;
+
+	for( i = 0; i < MAX_CHANNELS; i++ )
+		if( channels[i].sfx ) active++;
+
+	for( i = 0; i < MAX_RAW_CHANNELS; i++ )
+	{
+		rawchan_t	*ch = raw_channels[i];
+		if( ch && ch->s_rawend > (uint)soundtime ) raw++;
+	}
+
+	Con_Printf( "SND: %s: %i channels, %i raw streams, soundtime %i, painted %i, play position %i of %i bytes, t=%.3f\n",
+		why, active, raw, soundtime, paintedtime, SNDDMA_GetDMAPos(), dma.samples * 2, Sys_DoubleTime( ));
+}
+
 void S_UpdateChannels( void )
 {
 	uint	endtime;
 	int	samps;
+	static double	lastMix;
+	double	now;
+	int	lag;
+
+	// safety net: never leave the sound stopped once the game is running again
+	if( SNDDMA_IsLocked() && !cls.disable_screen && cls.state == ca_active )
+		SNDDMA_UnlockSound();
 
 	SNDDMA_BeginPainting();
 
-	if( !dma.buffer ) return;
+	if( !dma.buffer )
+	{
+		Con_Printf( "SND: S_UpdateChannels could not lock the sound buffer\n" );
+		return;
+	}
 
 	// updates DMA time
 	soundtime = SNDDMA_GetSoundtime();
+
+	// the DirectSound buffer is circular and only 64 KB (about 0.37 s): when the game
+	// stalls for longer than that, the hardware plays the old contents again
+	now = Sys_DoubleTime();
+	lag = (int)( soundtime - paintedtime );
+	if( lastMix != 0.0 && now - lastMix > 0.25 )
+		Con_Printf( "SND: mixer did not run for %i ms (cls.state %i, loading screen %i), behind by %i samples (%i ms)\n",
+			(int)(( now - lastMix ) * 1000.0 ), cls.state, cls.disable_screen != 0.0f, lag, (int)( lag * 1000.0f / SOUND_DMA_SPEED ));
+	else if( lag > ( dma.samples >> 3 ))
+		Con_Printf( "SND: mixer is behind by %i samples (%i ms)\n", lag, (int)( lag * 1000.0f / SOUND_DMA_SPEED ));
+	lastMix = now;
 
 	// soundtime - total samples that have been played out to hardware at dmaspeed
 	// paintedtime - total samples that have been mixed at speed

@@ -1120,6 +1120,7 @@ void S_FadeMusicVolume( float fadePercent );
 void S_StartLocalSound( const char *name, float volume, qboolean reliable );
 void SND_UpdateSound( void );
 void S_ExtraUpdate( void );
+void S_DebugReport( const char *why );
 
 //
 // cl_gameui.c

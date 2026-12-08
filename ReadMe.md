@@ -38,7 +38,10 @@ Blue Shift runs from the same XBE. The game data is not included, so you need yo
    may get better later.)
 2.  To fill out the levels in the cheats menu, create a text file called **`maplist.txt`** (exactly that name, no underscore) **inside that `valve` folder**, next to
    `pak0.pak`, and copy the list below into it. On the console that is `D:\valve\maplist.txt`.
-3. Start the game. With `enable_cheats.txt` present (see below) the Cheats menu now lists the Blue Shift chapters and maps.
+3. Optional: for a title screen background, put a **`splashlogo.bmp`** next to the XBE (the same folder as `default.xbe`,
+   not inside `valve`). Use a 640x480 BMP, 24-bit or 8-bit. If it isn't there, the game uses Blue Shift's own
+   splash picture.
+4. Start the game. With `enable_cheats.txt` present (see below) the Cheats menu now lists the Blue Shift chapters and maps.
 
 **Do you need `maplist.txt`?** Only for the Cheats menu's map list and the memory tour. The game itself plays without it
 (a new game, chapters, saves and level changes do not use it). Without it the Cheats menu builds its list from the `.bsp`
@@ -113,7 +116,42 @@ Create these empty files in the game folder (`D:\` when the game runs). Without 
 | `enable_cheats.txt` | Adds a **Cheats** button to the in-game main menu and turns `sv_cheats` on. God mode, No clip, No target, Low gravity, All weapons, Health + armor, and a list of every map (with the chapter name; for Blue Shift see [Setting up Blue Shift](#setting-up-blue-shift)) that changes level and keeps your inventory. Jumping into a map skips what the game does on arrival, so some start positions need No clip. |
 | `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed on every line, so a crash doesn't lose it. This should only work on OG XBOX hardware when the game is run from the HDD.|
 
-**Memory tour:** with both files present, the Cheats menu has a **Memory tour** button (or use the `maptour
+**Logging to a memory card (or from an ISO):** `enable_log.txt` needs a game folder that can be written. From a disc
+image it can't, so with `enable_cheats.txt` present the Cheats menu has a **Log to** control (below Done): None, HDD,
+or a memory card in a controller slot (1A, 1B, 2A ... 4B, as port and top/bottom slot). Only devices that exist can be
+chosen. The log starts when you leave the Cheats menu (Done, B, or the Memory tour button), and after that the device
+is locked and shown in the control. On a card the log is a "Half-LifeX log" save with `halflifex.log` (and the
+previous run as `halflifex.old.log`). For xemu, the [XBMUT web tool](https://bad-al.github.io/xbmut_web/) creates
+memory card images, lists what is on them and exports the log. On a real console, browse to the memory unit's drive letter in a file manager such as UnleashX and copy the log off. The card needs
+3 MB free: if it has less, but would have enough once our own old logs are deleted, they are deleted (a message says so),
+otherwise the log isn't started and a message says how much room there is. A card log stops at 2.75 MB with a "Log
+stopped: card is full" message and the control shows "(full)" (a whole Memory tour is well under that).
+
+**Not usable on a real console yet:** a real memory card is very slow to write, and the log is flushed on every line,
+so the game freezes for seconds during level loads (a load stalled the sound for 8.8 s and was given up on). Use
+the hard drive (`enable_log.txt`) on hardware. Card logging is for emulators such as xemu, where it works well.
+Tested in xemu with cards in two slots, the log rotation, the Memory tour and the deletion of old logs; the 2.75 MB
+stop has not been tested.
+
+Where a card shows up (port and slot, as in the Log to control, and the drive letter UnleashX gives it):
+
+| Control | Controller port | Slot | Drive |
+|---|---|---|---|
+| 1A | 1 | top | `H:` |
+| 1B | 1 | bottom | `I:` |
+| 2A | 2 | top | `J:` |
+| 2B | 2 | bottom | `K:` |
+| 3A | 3 | top | `L:` |
+| 3B | 3 | bottom | `M:` |
+| 4A | 4 | top | `N:` |
+| 4B | 4 | bottom | `O:` |
+
+A drive letter only exists while a card is in that slot, and the card only appears in the Log to control (and in a file
+manager) when it is inserted; open the Cheats menu again after inserting one. The letters are the ones UnleashX
+shows; go by the port and slot if a letter doesn't match. The log is at
+`<drive>:\5641484C\<12-character save id>\halflifex.log`.
+
+**Memory tour:** with the log running (either way), the Cheats menu has a **Memory tour** button (or use the `maptour
 [startmap] [seconds]` command). It visits every campaign map from the highlighted one, stays 15 seconds in each (in god
 mode), saves, opens and closes the pause menu, and writes one line per map to the log:
 `TOUR map=c1a1 loadmin=..KB active=..KB playmin=..KB save=ok menu=ok`. `TOUR begin <map>` is written before each load,

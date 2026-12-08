@@ -75,6 +75,182 @@ void LocalDebugBreak()
 	//DebugBreak();
 }
 
+// DXT texture formats, same values as the engine's gl_export.h
+#ifndef GL_COMPRESSED_RGB_S3TC_DXT1_EXT
+#define GL_COMPRESSED_RGB_S3TC_DXT1_EXT		0x83F0
+#define GL_COMPRESSED_RGBA_S3TC_DXT1_EXT	0x83F1
+#define GL_COMPRESSED_RGBA_S3TC_DXT5_EXT	0x83F3
+#endif
+
+// ---- fast DXT encoder -------------------------------------------------------------------------
+// Uses the bounding box of each 4x4 block's colours as the two end points. XGCompressRect gave
+// no visible gain and took 46x longer (46 s against 1 s for the 809 textures of ba_power1).
+int g_dxtCount = 0;
+LONGLONG g_dxtTicks = 0;
+
+static WORD Pack565( int r, int g, int b )
+{
+	return (WORD)((( r >> 3 ) << 11 ) | (( g >> 2 ) << 5 ) | ( b >> 3 ));
+}
+
+// px: 16 pixels, 0xAARRGGBB. out: 8 bytes. oneBit: pixels with alpha < 128 become transparent
+static void FastColorBlock( const DWORD *px, bool oneBit, unsigned char *out )
+{
+	int minr = 255, ming = 255, minb = 255, maxr = 0, maxg = 0, maxb = 0;
+	int n = 0, i;
+	bool anyClear = false;
+	DWORD idx = 0;
+	WORD c0, c1;
+
+	for ( i = 0; i < 16; i++ )
+	{
+		int a = px[i] >> 24;
+		int r = ( px[i] >> 16 ) & 255, g = ( px[i] >> 8 ) & 255, b = px[i] & 255;
+
+		if ( oneBit && a < 128 )
+		{
+			anyClear = true;
+			continue;
+		}
+		if ( r < minr ) minr = r;
+		if ( g < ming ) ming = g;
+		if ( b < minb ) minb = b;
+		if ( r > maxr ) maxr = r;
+		if ( g > maxg ) maxg = g;
+		if ( b > maxb ) maxb = b;
+		n++;
+	}
+
+	if ( n == 0 )
+	{
+		// completely transparent: c0 == c1 selects the 3-colour mode, index 3 is clear
+		memset( out, 0, 4 );
+		idx = 0xFFFFFFFF;
+	}
+	else
+	{
+		int dr = maxr - minr, dg = maxg - ming, db = maxb - minb;
+		int den, inr = dr >> 4, ing = dg >> 4, inb = db >> 4;
+		WORD cmax, cmin;
+
+		minr += inr; ming += ing; minb += inb;
+		maxr -= inr; maxg -= ing; maxb -= inb;
+		dr = maxr - minr; dg = maxg - ming; db = maxb - minb;
+		den = dr * dr + dg * dg + db * db;
+		cmax = Pack565( maxr, maxg, maxb );
+		cmin = Pack565( minr, ming, minb );
+
+		if ( anyClear )
+		{
+			// 3-colour mode: c0 <= c1, indices 0 = c0, 2 = middle, 1 = c1, 3 = transparent
+			static const int map3[3] = { 0, 2, 1 };
+			c0 = cmin;
+			c1 = cmax;
+			for ( i = 0; i < 16; i++ )
+			{
+				int s;
+				if (( px[i] >> 24 ) < 128 )
+					s = 3;
+				else if ( den == 0 || c0 == c1 )
+					s = 0;
+				else
+				{
+					int d = ((int)(( px[i] >> 16 ) & 255 ) - minr ) * dr + ((int)(( px[i] >> 8 ) & 255 ) - ming ) * dg
+						+ ((int)( px[i] & 255 ) - minb ) * db;
+					s = map3[( d * 2 + den / 2 ) / den];
+				}
+				idx |= (DWORD)s << ( 2 * i );
+			}
+		}
+		else
+		{
+			// 4-colour mode: c0 > c1, indices 0 = c0, 1 = c1, 2 = 2/3 c0 + 1/3 c1, 3 = 1/3 c0 + 2/3 c1
+			static const int map4[4] = { 1, 3, 2, 0 };
+			c0 = cmax;
+			c1 = cmin;
+			for ( i = 0; i < 16; i++ )
+			{
+				int s = 0;
+				if ( den != 0 && c0 != c1 )
+				{
+					int d = ((int)(( px[i] >> 16 ) & 255 ) - minr ) * dr + ((int)(( px[i] >> 8 ) & 255 ) - ming ) * dg
+						+ ((int)( px[i] & 255 ) - minb ) * db;
+					s = map4[( d * 3 + den / 2 ) / den];
+				}
+				idx |= (DWORD)s << ( 2 * i );
+			}
+		}
+		out[0] = (unsigned char)( c0 & 255 );
+		out[1] = (unsigned char)( c0 >> 8 );
+		out[2] = (unsigned char)( c1 & 255 );
+		out[3] = (unsigned char)( c1 >> 8 );
+	}
+
+	out[4] = (unsigned char)( idx & 255 );
+	out[5] = (unsigned char)(( idx >> 8 ) & 255 );
+	out[6] = (unsigned char)(( idx >> 16 ) & 255 );
+	out[7] = (unsigned char)( idx >> 24 );
+}
+
+// DXT5 alpha: 8 bytes, a0 > a1 so the 8 value mode is used
+static void FastAlphaBlock( const DWORD *px, unsigned char *out )
+{
+	int amin = 255, amax = 0, i, k;
+	unsigned __int64 bits = 0;
+
+	for ( i = 0; i < 16; i++ )
+	{
+		int a = px[i] >> 24;
+		if ( a < amin ) amin = a;
+		if ( a > amax ) amax = a;
+	}
+
+	out[0] = (unsigned char)amax;
+	out[1] = (unsigned char)amin;
+	if ( amin == amax )
+	{
+		memset( out + 2, 0, 6 );
+		return;
+	}
+
+	for ( i = 0; i < 16; i++ )
+	{
+		int range = amax - amin;
+		int s = (( (int)( px[i] >> 24 ) - amin ) * 7 + range / 2 ) / range;
+		int code = ( s == 7 ) ? 0 : (( s == 0 ) ? 1 : 8 - s );
+		bits |= (unsigned __int64)code << ( 3 * i );
+	}
+	for ( k = 0; k < 6; k++ )
+		out[2 + k] = (unsigned char)( bits >> ( 8 * k ));
+}
+
+// lin: width * height pixels, 0xAARRGGBB. dst receives (width / 4) * (height / 4) blocks
+static void FastCompress( unsigned char *dst, int width, int height, const DWORD *lin, bool dxt1, bool oneBit )
+{
+	int bw = width / 4, bh = height / 4, bx, by, x, y;
+	DWORD px[16];
+
+	for ( by = 0; by < bh; by++ )
+	{
+		for ( bx = 0; bx < bw; bx++ )
+		{
+			unsigned char *o = dst + ( by * bw + bx ) * ( dxt1 ? 8 : 16 );
+
+			for ( y = 0; y < 4; y++ )
+				for ( x = 0; x < 4; x++ )
+					px[y * 4 + x] = lin[( by * 4 + y ) * width + bx * 4 + x];
+
+			if ( dxt1 )
+				FastColorBlock( px, oneBit, o );
+			else
+			{
+				FastAlphaBlock( px, o );
+				FastColorBlock( px, false, o + 8 );
+			}
+		}
+	}
+}
+
 // Globals
 bool g_force16bitTextures = false;
 DWORD gWidth = 640;
@@ -2271,6 +2447,73 @@ public:
 		return result;
 	}
 
+	// DXT1 / DXT5 upload. The engine hands over linear RGBA bytes; XGCompressRect writes the
+	// compressed blocks straight into the texture (DXT is not swizzled). Returns false when
+	// the caller should fall back to an ordinary 16-bit upload.
+	bool glTexImageDXT (GLint level, GLint internalformat, GLsizei width, GLsizei height, const GLvoid *pixels)
+	{
+		bool dxt1 = ( internalformat != GL_COMPRESSED_RGBA_S3TC_DXT5_EXT );
+		bool opaque = ( internalformat == GL_COMPRESSED_RGB_S3TC_DXT1_EXT );
+		D3DFORMAT fmt = dxt1 ? D3DFMT_DXT1 : D3DFMT_DXT5;
+
+		if ( !pixels || width < 4 || height < 4 || ( width & 3 ) || ( height & 3 ))
+			return false;
+
+		if ( FAILED( m_pD3D->CheckDeviceFormat( D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, m_d3dsdBackBuffer.Format,
+			0, D3DRTYPE_TEXTURE, fmt )))
+			return false;
+
+		IDirect3DTexture8* pMipMap = m_textures.GetMipMap();
+		if ( pMipMap )
+		{
+			if ( level == 0 )
+			{
+				m_textures.SetTexture( NULL, D3DFMT_UNKNOWN, 0 );
+				pMipMap = 0;
+			}
+			else if ( level >= (int)pMipMap->GetLevelCount() )
+				return true;
+		}
+
+		if ( !pMipMap )
+		{
+			int levels = 1;
+			if ( m_hintGenerateMipMaps )
+				levels = MipMapSize( width, height );
+
+			if ( FAILED( m_pD3DDev->CreateTexture( width, height, levels, 0, fmt, D3DPOOL_MANAGED, &pMipMap )))
+				return false;
+			m_textures.SetTexture( pMipMap, fmt, internalformat );
+		}
+
+		D3DSURFACE_DESC desc;
+		pMipMap->GetLevelDesc( level, &desc );
+		if ( (int)desc.Width != width || (int)desc.Height != height )
+			return true;
+
+		LARGE_INTEGER t0, t1;
+		QueryPerformanceCounter( &t0 );
+
+		// RGBA bytes -> linear A8R8G8B8
+		DWORD* lin = (DWORD*) StickyAlloc( width * height * 4 );
+		const unsigned char* sp = (const unsigned char*) pixels;
+		for ( int i = 0; i < width * height; i++, sp += 4 )
+			lin[i] = D3DCOLOR_ARGB( opaque ? 255 : sp[3], sp[0], sp[1], sp[2] );
+
+		D3DLOCKED_RECT lr;
+		if ( SUCCEEDED( pMipMap->LockRect( level, &lr, NULL, 0 )))
+		{
+			// packed pitch of a row of 4x4 blocks (the documented XGCompressRect meaning), not LockRect pitch
+			FastCompress( (unsigned char*) lr.pBits, width, height, lin, dxt1, internalformat == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT );
+			pMipMap->UnlockRect( level );
+		}
+
+		QueryPerformanceCounter( &t1 );
+		g_dxtTicks += t1.QuadPart - t0.QuadPart;
+		g_dxtCount++;
+		return true;
+	}
+
 #define LOAD_OURSELVES
 
 	void glTexImage2D (GLenum target, GLint level, GLint internalformat, GLsizei width,
@@ -2281,6 +2524,14 @@ public:
 		{
 			InterpretError(E_FAIL);
 			return;
+		}
+
+		if ( internalformat == GL_COMPRESSED_RGB_S3TC_DXT1_EXT || internalformat == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
+			|| internalformat == GL_COMPRESSED_RGBA_S3TC_DXT5_EXT )
+		{
+			if ( glTexImageDXT( level, internalformat, width, height, pixels ))
+				return;
+			internalformat = GL_RGBA4; // could not compress, use an ordinary 16-bit texture
 		}
 
 		DWORD dxWidth = width;
@@ -2467,6 +2718,10 @@ public:
 
 		IDirect3DTexture8* pTexture = m_textures.GetMipMap();
 		if ( ! pTexture ) 
+			return;
+
+		// compressed textures are never partially updated
+		if ( m_textures.GetSurfaceFormat() == D3DFMT_DXT1 || m_textures.GetSurfaceFormat() == D3DFMT_DXT5 )
 			return;
 
 		internalEnd(); // We may have a pending drawing using the old texture state.
@@ -3864,6 +4119,17 @@ float d3dGetD3DDriverVersion()
 LPDIRECT3DDEVICE8 d3dGetDevice()
 {
 	return gFakeGL->GetD3DDevice();
+}
+
+// textures compressed and milliseconds spent since the last call
+void d3dGetDXTStats(int *count, int *ms)
+{
+	LARGE_INTEGER freq;
+	QueryPerformanceFrequency( &freq );
+	*count = g_dxtCount;
+	*ms = (int)( g_dxtTicks * 1000 / freq.QuadPart );
+	g_dxtCount = 0;
+	g_dxtTicks = 0;
 }
 
 /*

@@ -1086,6 +1086,7 @@ void FGL01_SetSubTexture();
 void d3dSetGammaRamp(const unsigned char* gammaTable);
 void d3dInitSetForce16BitTextures(int force16bitTextures);
 void d3dHint_GenerateMipMaps(int value);
+void d3dGetDXTStats(int *count, int *ms);
 float d3dGetD3DDriverVersion();
 LPDIRECT3DDEVICE8 d3dGetDevice();
 

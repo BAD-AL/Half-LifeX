@@ -31,15 +31,16 @@ static convar_t		*gl_xbox_16bit;
 GL_UseXbox16BitTextures
 
 Stock 64 MB Xboxes can't hold every texture at 32 bits per pixel.
-gl_xbox_16bit: -1 = auto (16-bit on 64 MB consoles), 0 = never, 1 = always
+gl_xbox_16bit: -1 = auto (DXT on 64 MB consoles, 32-bit otherwise), 0 = 32-bit, 1 = 16-bit, 2 = DXT compressed
+Returns the texture mode: 0 = 32-bit, 1 = 16-bit, 2 = DXT (anything that cannot be compressed uses 16-bit)
 =================
 */
-static qboolean GL_UseXbox16BitTextures( void )
+static int GL_XboxTextureMode( void )
 {
 	static int	lowmem = -1;
 
 	if( gl_xbox_16bit && gl_xbox_16bit->value >= 0.0f )
-		return ( gl_xbox_16bit->value != 0.0f );
+		return ( gl_xbox_16bit->value >= 2.0f ) ? 2 : (( gl_xbox_16bit->value != 0.0f ) ? 1 : 0 );
 
 	if( lowmem == -1 )
 	{
@@ -50,7 +51,39 @@ static qboolean GL_UseXbox16BitTextures( void )
 		lowmem = ( stat.dwTotalPhys <= 67108864 ) ? 1 : 0; // same 64 MB test as Host_Main
 	}
 
-	return ( lowmem == 1 );
+	return ( lowmem == 1 ) ? 2 : 0;
+}
+
+static qboolean GL_UseXbox16BitTextures( void )
+{
+	return ( GL_XboxTextureMode() >= 1 );
+}
+
+/*
+=================
+GL_XboxCanCompress
+
+Only plain 2D picture textures are compressed. Lightmaps are updated piece by piece,
+and fonts, menu art, HUD and save thumbnails look bad when blocky.
+=================
+*/
+static qboolean GL_XboxCanCompress( gl_texture_t *tex )
+{
+	const char	*n = tex->name;
+
+	if( GL_XboxTextureMode() != 2 )
+		return false;
+	if( tex->target != GL_TEXTURE_2D )
+		return false;
+	if( FBitSet( tex->flags, TF_ATLAS_PAGE|TF_DEPTHMAP|TF_NORMALMAP|TF_ARB_FLOAT|TF_ARB_16BIT ))
+		return false;
+	if( tex->width < 8 || tex->height < 8 )
+		return false;
+	if( n[0] == '*' || !Q_strnicmp( n, "#XASH", 5 ) || !Q_strnicmp( n, "save", 4 ) || !Q_strnicmp( n, "cached", 6 ))
+		return false;
+	if( !Q_strnicmp( n, "gfx/", 4 ) || !Q_strnicmp( n, "gfx\\", 4 ) || Q_stristr( n, "font" ) || Q_stristr( n, "hud" ))
+		return false;
+	return true;
 }
 #endif
 
@@ -750,6 +783,24 @@ static void GL_SetTextureFormat( gl_texture_t *tex, pixformat_t format, int chan
 		int	bits = glw_state.desktopBitsPixel;
 
 #ifdef _XBOX
+		if( GL_XboxCanCompress( tex ))
+		{
+			int	samples = GL_CalcTextureSamples( channelMask );
+
+			if( samples == 3 )
+			{
+				tex->format = GL_COMPRESSED_RGB_S3TC_DXT1_EXT;
+				return;
+			}
+			if( samples == 4 )
+			{
+				if( FBitSet( channelMask, IMAGE_ONEBIT_ALPHA ))
+					tex->format = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+				else tex->format = GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
+				return;
+			}
+		}
+
 		// lightmaps stay 32-bit: FakeGLx's lightmap sub-image cache only supports A8R8G8B8
 		if( GL_UseXbox16BitTextures() && !IsLightMap( tex ))
 			bits = 16;
@@ -2300,7 +2351,7 @@ void R_InitImages( void )
 	gl_numTextures = 1;
 
 #ifdef _XBOX
-	gl_xbox_16bit = Cvar_Get( "gl_xbox_16bit", "-1", 0, "16-bit textures: -1 auto (on for 64 MB consoles), 0 off, 1 on" );
+	gl_xbox_16bit = Cvar_Get( "gl_xbox_16bit", "-1", FCVAR_ARCHIVE, "Xbox textures: -1 auto (DXT on 64 MB consoles), 0 32-bit, 1 16-bit, 2 DXT compressed" );
 #endif
 
 	// validate cvars
@@ -2393,6 +2444,15 @@ void R_TextureMemReport( void )
 	for( j = 0; j < TK_COUNT; j++ )
 		Con_Printf( "  %-16s %4i textures %8u KB\n", kindNames[j], count[j], (uint)( bytes[j] / 1024 ));
 	Con_Printf( "  %-16s %4u textures %8u KB\n", "total", gl_numTextures - 1, (uint)( total / 1024 ));
+#ifdef _XBOX
+	{
+		int	dxtCount, dxtMs;
+
+		d3dGetDXTStats( &dxtCount, &dxtMs );
+		if( dxtCount > 0 )
+			Con_Printf( "  DXT compression: %i textures in %i ms since the last report\n", dxtCount, dxtMs );
+	}
+#endif
 	Con_Printf( "  source images kept in RAM: %i, %u KB\n", numKept, (uint)( keptBytes / 1024 ));
 	Con_Printf( "  largest:\n" );
 	for( j = 0; j < 8 && biggest[j]; j++ )

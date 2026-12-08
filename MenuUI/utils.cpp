@@ -2349,6 +2349,51 @@ static void UI_XboxBannerText( menuBitmap_s *b )
 	UI_XboxDrawText( b->generic.x, b->generic.y, UI_XboxBannerTitle( b->pic ), XCOLOR_TITLE, UI_XTEXT_TITLE );
 }
 
+// Title screen background, first one that exists wins:
+//   1. D:\\splashlogo.bmp, next to the XBE (read here and given to the engine as an in-memory picture)
+//   2. gfx/shell/splashlogo (Half-Life's loose file)
+//   3. gfx/shell/splash (in every game's data)
+static const char s_customBg[] = "#splashlogo.bmp";
+static int s_bgChecked = 0, s_bgCustom = 0, s_bgLoaded = 0;
+static const char *s_bgName = ART_BACKGROUND;
+
+static void UI_XboxLoadCustomBg( void )
+{
+	FILE	*f = fopen( "D:\\splashlogo.bmp", "rb" );
+	long	size;
+	byte	*buf;
+
+	if( !f ) return;
+	fseek( f, 0, SEEK_END );
+	size = ftell( f );
+	fseek( f, 0, SEEK_SET );
+	if( size <= 54 || size > 2 * 1024 * 1024 )
+	{
+		fclose( f );
+		return;
+	}
+	buf = (byte *)malloc( size );
+	if( buf && fread( buf, 1, size, f ) == (size_t)size )
+	{
+		if( g_engfuncs.pfnPIC_Load( s_customBg, buf, size, 0 ))
+			s_bgCustom = s_bgLoaded = 1;
+	}
+	if( buf ) free( buf );
+	fclose( f );
+}
+
+const char *UI_XboxBackgroundName( void )
+{
+	if( !s_bgChecked )
+	{
+		s_bgChecked = 1;
+		UI_XboxLoadCustomBg();
+		if( !s_bgCustom )
+			s_bgName = FILE_EXISTS( "gfx/shell/splashlogo.bmp" ) ? ART_BACKGROUNDLOGO : ART_BACKGROUND;
+	}
+	return s_bgCustom ? s_customBg : s_bgName;
+}
+
 // the splash screens are only drawn outside a game: free them while one is running (2 MB),
 // they are loaded again on first use after leaving the game
 void UI_XboxFreeSplash( void )
@@ -2358,11 +2403,18 @@ void UI_XboxFreeSplash( void )
 
 	PIC_Free( ART_BACKGROUND );
 	PIC_Free( ART_BACKGROUNDLOGO );
+	if( s_bgCustom )
+	{
+		PIC_Free( s_customBg );
+		s_bgLoaded = 0;
+	}
 	s_xfontSplashLoaded = FALSE;
 }
 
 void UI_XboxSplashInUse( void )
 {
+	if( s_bgCustom && !s_bgLoaded )
+		UI_XboxLoadCustomBg(); // freed while a game ran: read the file again
 	s_xfontSplashLoaded = TRUE;
 }
 #endif // _XBOX

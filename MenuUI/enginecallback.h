@@ -53,7 +53,7 @@ inline int UI_XboxIsBannerPic( const char *name )
 // the first draw: a 1 MB allocation spike that can fail late in a level when free memory is fragmented.
 inline int UI_XboxIsSplashPic( const char *name )
 {
-	return name && ( !_strnicmp( name, "gfx/shell/splash", 16 ) || !_strnicmp( name, "gfx\\shell\\splash", 16 ));
+	return name && ( !_strnicmp( name, "#splashlogo", 11 ) || !_strnicmp( name, "gfx/shell/splash", 16 ) || !_strnicmp( name, "gfx\\shell\\splash", 16 ));
 }
 #endif
 

@@ -380,7 +380,7 @@ static void UI_Main_Init( void )
 	uiMain.background.generic.width = 1024;
 	uiMain.background.generic.height = 768;
 #ifdef _XBOX_NOAVILOGO //MARTY
-	uiMain.background.pic = ART_BACKGROUNDLOGO;
+	uiMain.background.pic = UI_XboxBackgroundName();
 #else
 	uiMain.background.pic = ART_BACKGROUND;
 #endif
@@ -694,7 +694,7 @@ UI_Main_Precache
 void UI_Main_Precache( void )
 {
 #ifdef _XBOX_NOAVILOGO
-	PIC_Load( ART_BACKGROUNDLOGO );
+	PIC_Load( UI_XboxBackgroundName( ));
 #endif
 	PIC_Load( ART_BACKGROUND );
 	PIC_Load( ART_MINIMIZE_N );

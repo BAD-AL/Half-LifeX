@@ -133,6 +133,7 @@ int UI_XboxDrawText( int x, int y, const char *text, unsigned int color, float s
 const char *UI_XboxBannerTitle( const char *bannerPic );
 void UI_XboxFreeSplash( void );
 void UI_XboxSplashInUse( void );
+const char *UI_XboxBackgroundName( void );
 #endif
 
 #endif//UTILS_H

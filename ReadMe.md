@@ -19,7 +19,7 @@ Steam release does not work with this build.
 - **Half-Life:** all 95 campaign maps (Black Mesa Inbound to Conclusion) load, save and open the pause menu on a 64 MB
   console, at 480p and at 720p. A scripted visit of every map ran without a crash. With the default Compact textures the
   lowest free memory on any map while loading was about 7 MB (median 12 MB) at 480p and 2.5 MB (median 7.7 MB) at 720p,
-  both on `c5a1`. 
+  both on `c5a1`.
 - **Blue Shift:** all 37 maps (Tram to the outro, and the six Hazard Course maps) load, save and open the pause menu, at
   480p and at 720p. Lowest free memory while loading with Compact textures: 6.2 MB at 480p and 1.7 MB at 720p, both on
   `ba_power1` (median 11.9 MB at 480p, 7.6 MB at 720p). It has only been run through the memory tour, not played start to
@@ -36,8 +36,8 @@ Blue Shift runs from the same XBE. The game data is not included, so you need yo
 1. Copy the `bshift` folder from your Blue Shift install next to the XBE, **and rename it `valve`**. (The engine always
    reads the folder called `valve`, so to play Blue Shift use a separate game folder with its own XBE. Just for now; this
    may get better later.)
-2.  To fill out the levels in the cheats menu, create a text file called **`maplist.txt`** (exactly that name, no underscore) **inside that `valve` folder**, next to
-   `pak0.pak`, and copy the list below into it. On the console that is `D:\valve\maplist.txt`.
+2. To fill out the levels in the cheats menu, create a text file called **`maplist.txt`** (exactly that name, no
+   underscore) **inside that `valve` folder**, next to `pak0.pak`, and copy the list below into it. On the console that is `D:\valve\maplist.txt`.
 3. Optional: for a title screen background, put a **`splashlogo.bmp`** next to the XBE (the same folder as `default.xbe`,
    not inside `valve`). Use a 640x480 BMP, 24-bit or 8-bit. If it isn't there, the game uses Blue Shift's own
    splash picture.
@@ -74,7 +74,7 @@ The same file format works for any other game folder, for example to reorder or 
 ![Pause menu in a game](notes/img/in-game-menu.png)
 ![Cheats menu](notes/img/cheats-menu.png)
 ![In game with the debug readout](notes/img/in-game-debug.png)
-![In game with the debug readout](notes/img/blue-shift-load-game.png)
+![Blue Shift, load game](notes/img/blue-shift-load-game.png)
 
 ## Controls
 
@@ -114,7 +114,7 @@ Create these empty files in the game folder (`D:\` when the game runs). Without 
 | File | Effect |
 |---|---|
 | `enable_cheats.txt` | Adds a **Cheats** button to the in-game main menu and turns `sv_cheats` on. God mode, No clip, No target, Low gravity, All weapons, Health + armor, and a list of every map (with the chapter name; for Blue Shift see [Setting up Blue Shift](#setting-up-blue-shift)) that changes level and keeps your inventory. Jumping into a map skips what the game does on arrival, so some start positions need No clip. |
-| `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed on every line, so a crash doesn't lose it. This should only work on OG XBOX hardware when the game is run from the HDD.|
+| `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed on every line, so a crash doesn't lose it. This should only work on OG XBOX hardware when the game is run from the HDD. From a disc image use the Cheats menu's Log to control (below).|
 
 **Logging to a memory card (or from an ISO):** `enable_log.txt` needs a game folder that can be written. From a disc
 image it can't, so with `enable_cheats.txt` present the Cheats menu has a **Log to** control (below Done): None, HDD,
@@ -169,6 +169,10 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   (DXT compressed, 4-8 bits per pixel). Auto picks Compact on a 64 MB console. It applies to the next level that loads
   (`gl_xbox_16bit`: -1 auto, 0 32-bit, 1 16-bit, 2 DXT). Lightmaps, fonts, menu and HUD art stay uncompressed. Compact
   freed about 5.6 MB per map on average compared with 16-bit, and the difference is hard to see.
+- **Title screen background:** `splashlogo.bmp` next to the XBE, then Half-Life's `gfx/shell/splashlogo`, then the
+  game's own `splash` picture. Blue Shift has no `splashlogo` of its own and used to show the missing-texture squares.
+- **Log to** in the Cheats menu: starts the log on the hard drive or a memory card, for discs that can't be written
+  (see above).
 - **Blue Shift:** its maps load (the engine reads its BSP files, whose lumps are in a different order), the map list and
   the memory tour can use a `maplist.txt`, and the game library has a spawn table for the entities Blue Shift adds.
 - **Storage:** the game folder is only read. Settings (`config.cfg`, `video.cfg`, `opengl.cfg`) go to `T:` and saves go

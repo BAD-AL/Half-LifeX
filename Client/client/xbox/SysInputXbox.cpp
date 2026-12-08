@@ -29,7 +29,17 @@ cSysInputXbox g_SysInputXbox;
 
 cSysInputXbox::cSysInputXbox()
 {
-	XInitDevices( m_dwNumInputDeviceTypes, m_InputDeviceTypes );
+	// The memory unit has to be listed here, or it can't be mounted later (the log can go to a memory card).
+	// This used to pass the two members below uninitialised (zero, as the object is a global).
+	static XDEVICE_PREALLOC_TYPE deviceTypes[] =
+	{
+		{ XDEVICE_TYPE_GAMEPAD, 4 },
+		{ XDEVICE_TYPE_MEMORY_UNIT, 1 }
+	};
+
+	m_InputDeviceTypes = NULL;
+	m_dwNumInputDeviceTypes = 0;
+	XInitDevices( sizeof( deviceTypes ) / sizeof( deviceTypes[0] ), deviceTypes );
 	XBInput_CreateGamepads( &m_Gamepad );
 }
 

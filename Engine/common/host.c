@@ -838,6 +838,7 @@ void Host_InitCommon( const char *hostname, qboolean bChangeGame )
 	Cmd_AddCommand( "memlist", Host_MemStats_f, "prints memory pool information" );
 #ifdef _XBOX
 	Cmd_AddCommand( "memreport", Sys_MemReport_f, "prints memory pools, big allocations and texture memory (also to the log file)" );
+	Sys_LogInit(); // the logto command and the cvars the Cheats menu reads
 #endif
 	XBOX_MEMCHECK( "Host: console ready" );
 

@@ -760,7 +760,7 @@ static void SV_MapTour_f( void )
 
 	if( !Sys_LogEnabled( ))
 	{
-		CL_CenterPrint( "Memory tour needs D:\\enable_log.txt", 0.25f );
+		CL_CenterPrint( "Memory tour needs the log: set Log to in this menu", 0.25f );
 		return;
 	}
 

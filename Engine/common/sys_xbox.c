@@ -640,13 +640,29 @@ void Sys_Quit( void )
 ================
 Xbox log file
 
-Enabled only when D:\enable_log.txt exists (D: = the folder the .xbe was started from;
-writable when run from the hard drive). Writes D:\halflifex.log, each line prefixed with
-free physical memory in KB, and forces every write to disk so the log survives a freeze.
+Two ways to start it:
+ - D:\enable_log.txt exists: logs to D:\halflifex.log from the start (D: = the folder the .xbe was started
+   from; writable when run from the hard drive).
+ - the Cheats menu "Log to" control (logto command): the hard drive, or a memory card in a controller slot.
+   That is what an ISO needs, since D: can't be written there. The log goes in a "Half-LifeX log" save on the
+   card. It starts when the menu is left and the device can't be changed afterwards.
+Each line is prefixed with free physical memory in KB, and every write is forced to disk so the log survives
+a freeze. The card needs 3 MB free; the log stops at 2.75 MB (a running byte count, no free space polling).
 ================
 */
 #define XBOX_LOG_TRIGGER	"D:\\enable_log.txt"
 #define XBOX_LOG_FILE	"D:\\halflifex.log"
+
+#define LOG_DEV_NONE	0
+#define LOG_DEV_HDD		1
+#define LOG_DEV_CARD0	2	// a card is 2 + port * 2 + slot: 1A = 2, 1B = 3, 2A = 4 ... 4B = 9
+#define LOG_DEV_COUNT	10
+#define LOG_RESERVE_KB	3072	// free space a card needs to start logging
+#define LOG_CAP_BYTES	( 2816 * 1024 )	// a card log stops here, so it always fits what was checked
+
+static int	s_logDev = LOG_DEV_NONE;	// where the log goes (stays set after it stopped, the menu shows that)
+static unsigned int	s_logBytes = 0;	// bytes written to a card log
+static qboolean	s_logFull = false;
 
 static HANDLE	s_hLogFile = INVALID_HANDLE_VALUE;
 static qboolean	s_logAtLineStart = true;
@@ -674,29 +690,257 @@ qboolean Sys_LogEnabled( void )
 	return ( s_hLogFile != INVALID_HANDLE_VALUE );
 }
 
-void Sys_InitLog( void )
+static const char *Sys_LogDevName( int dev )
+{
+	static char	name[4];
+
+	if( dev == LOG_DEV_HDD ) return "HDD";
+	if( dev < LOG_DEV_CARD0 || dev >= LOG_DEV_COUNT ) return "None";
+
+	name[0] = '1' + ( dev - LOG_DEV_CARD0 ) / 2;
+	name[1] = 'A' + ( dev - LOG_DEV_CARD0 ) % 2;
+	name[2] = 0;
+	return name;
+}
+
+// D: can be written when the game runs from the hard drive, not from a disc image
+static qboolean Sys_LogHddWritable( void )
+{
+	HANDLE	h;
+
+	if( s_logDev == LOG_DEV_HDD )
+		return true;
+
+	h = CreateFile( "D:\\logprobe.tmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+		FILE_ATTRIBUTE_NORMAL|FILE_FLAG_DELETE_ON_CLOSE, NULL );
+	if( h == INVALID_HANDLE_VALUE )
+		return false;
+
+	CloseHandle( h );
+	return true;
+}
+
+// bit n set: device n can be chosen. Once logging, only the device in use.
+static unsigned int Sys_LogAvailMask( void )
+{
+	unsigned int	mask = 1 << LOG_DEV_NONE;
+	DWORD		devs;
+	int		port, slot;
+
+	if( s_logDev != LOG_DEV_NONE )
+		return 1 << s_logDev;
+
+	if( Sys_LogHddWritable( ))
+		mask |= 1 << LOG_DEV_HDD;
+
+	devs = XGetDevices( XDEVICE_TYPE_MEMORY_UNIT );
+
+	for( port = 0; port < 4; port++ )
+	{
+		for( slot = 0; slot < 2; slot++ )
+		{
+			if( devs & ( 1 << ( port + slot * 16 )))
+				mask |= 1 << ( LOG_DEV_CARD0 + port * 2 + slot );
+		}
+	}
+
+	return mask;
+}
+
+// what the Cheats menu reads
+static void Sys_LogPublish( void )
+{
+	Cvar_SetValue( "xbox_logdev", (float)s_logDev );
+	Cvar_SetValue( "xbox_logfull", s_logFull ? 1.0f : 0.0f );
+	Cvar_SetValue( "xbox_logavail", (float)Sys_LogAvailMask( ));
+}
+
+static void Sys_LogHeader( const char *extra )
 {
 	MEMORYSTATUS	stat;
-	char		header[256];
+	char		header[384];
 
+	stat.dwLength = sizeof( stat );
+	GlobalMemoryStatus( &stat );
+	Q_snprintf( header, sizeof( header ), "==== Half-LifeX log: %u KB physical memory total, %u KB free ====\n"
+		"(build " __DATE__ " " __TIME__ "; each line starts with free physical memory in KB)\n"
+		"log device: %s%s\n",
+		stat.dwTotalPhys / 1024, stat.dwAvailPhys / 1024, Sys_LogDevName( s_logDev ), extra );
+	Sys_PrintLog( header );
+}
+
+static qboolean Sys_LogOpen( const char *path, int dev, const char *extra )
+{
+	s_hLogFile = CreateFile( path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+		FILE_ATTRIBUTE_NORMAL|FILE_FLAG_WRITE_THROUGH, NULL );
+
+	if( s_hLogFile == INVALID_HANDLE_VALUE )
+		return false;
+
+	s_logDev = dev;
+	s_logBytes = 0;
+	s_logFull = false;
+	s_logAtLineStart = true;
+	Sys_LogHeader( extra );
+	return true;
+}
+
+void Sys_InitLog( void )
+{
 	if( s_hLogFile != INVALID_HANDLE_VALUE )
 		return;
 
 	if( GetFileAttributes( XBOX_LOG_TRIGGER ) == (DWORD)-1 )
 		return; // logging not requested
 
-	s_hLogFile = CreateFile( XBOX_LOG_FILE, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
-		FILE_ATTRIBUTE_NORMAL|FILE_FLAG_WRITE_THROUGH, NULL );
+	Sys_LogOpen( XBOX_LOG_FILE, LOG_DEV_HDD, "" );
+}
 
-	if( s_hLogFile == INVALID_HANDLE_VALUE )
+static DWORD Sys_LogFileSize( const char *path )
+{
+	WIN32_FIND_DATA	fd;
+	HANDLE		h = FindFirstFile( path, &fd );
+
+	if( h == INVALID_HANDLE_VALUE )
+		return 0;
+
+	FindClose( h );
+	return fd.nFileSizeLow;
+}
+
+// Starts the log on a memory card: needs 3 MB free, counting our own old logs as free since they are
+// deleted to make room. Returns false and fills err when it can't.
+static qboolean Sys_LogStartCard( int dev, char *err, int errSize )
+{
+	int		port = ( dev - LOG_DEV_CARD0 ) / 2, slot = ( dev - LOG_DEV_CARD0 ) % 2;
+	char		drive = 0, root[8], dir[MAX_PATH], path[MAX_PATH], oldPath[MAX_PATH], extra[160];
+	ULARGE_INTEGER	avail, total, totalFree;
+	DWORD		t0, ms, freeKB, size, oldSize;
+	int		len;
+	qboolean		deleted = false;
+
+	if( XMountMU( port, slot, &drive ) != ERROR_SUCCESS || !drive )
+	{
+		Q_snprintf( err, errSize, "Card %s could not be opened", Sys_LogDevName( dev ));
+		return false;
+	}
+
+	Q_snprintf( root, sizeof( root ), "%c:\\", drive );
+
+	t0 = GetTickCount();
+	if( !GetDiskFreeSpaceEx( root, &avail, &total, &totalFree ))
+	{
+		Q_snprintf( err, errSize, "Card %s: free space unknown", Sys_LogDevName( dev ));
+		return false;
+	}
+	ms = GetTickCount() - t0;
+	freeKB = (DWORD)( avail.QuadPart / 1024 );
+
+	if( XCreateSaveGame( root, L"Half-LifeX log", OPEN_ALWAYS, 0, dir, sizeof( dir )) != ERROR_SUCCESS )
+	{
+		Q_snprintf( err, errSize, "Card %s: can't create the log folder", Sys_LogDevName( dev ));
+		return false;
+	}
+
+	len = Q_strlen( dir );
+	if( len > 0 && dir[len - 1] != '\\' && len < MAX_PATH - 24 )
+	{
+		dir[len++] = '\\';
+		dir[len] = 0;
+	}
+	Q_snprintf( path, sizeof( path ), "%shalflifex.log", dir );
+	Q_snprintf( oldPath, sizeof( oldPath ), "%shalflifex.old.log", dir );
+
+	size = Sys_LogFileSize( path );
+	oldSize = Sys_LogFileSize( oldPath );
+
+	if( freeKB >= LOG_RESERVE_KB )
+	{
+		// keep the last run as halflifex.old.log
+		DeleteFile( oldPath );
+		MoveFile( path, oldPath );
+	}
+	else if( freeKB + ( size + oldSize ) / 1024 >= LOG_RESERVE_KB )
+	{
+		DeleteFile( oldPath );
+		DeleteFile( path );
+		deleted = true;
+	}
+	else
+	{
+		Q_snprintf( err, errSize, "Card %s has only %u KB free, %u KB needed", Sys_LogDevName( dev ), freeKB, LOG_RESERVE_KB );
+		return false;
+	}
+
+	Q_snprintf( extra, sizeof( extra ), " (%u KB free before, free space check took %u ms%s)", freeKB, ms,
+		deleted ? ", the old log was deleted to make room" : "" );
+
+	if( !Sys_LogOpen( path, dev, extra ))
+	{
+		Q_snprintf( err, errSize, "Card %s: can't create the log file", Sys_LogDevName( dev ));
+		return false;
+	}
+
+	if( deleted )
+		CL_CenterPrint( "Old log deleted to make room on the card", 0.25f );
+
+	return true;
+}
+
+// the Cheats menu, "Log to": logto <device>, 2 .. 9 are the cards 1A .. 4B
+static void Sys_LogTo_f( void )
+{
+	char	err[96];
+	int	dev;
+
+	if( Cmd_Argc() < 2 )
+	{
+		Con_Printf( "usage: logto <1 = hard drive, 2 .. 9 = card 1A, 1B, 2A, 2B, 3A, 3B, 4A, 4B>\n" );
+		return;
+	}
+
+	dev = Q_atoi( Cmd_Argv( 1 ));
+
+	if( dev <= LOG_DEV_NONE || dev >= LOG_DEV_COUNT )
 		return;
 
-	stat.dwLength = sizeof( stat );
-	GlobalMemoryStatus( &stat );
-	Q_snprintf( header, sizeof( header ), "==== Half-LifeX log: %u KB physical memory total, %u KB free ====\n"
-		"(build " __DATE__ " " __TIME__ "; each line starts with free physical memory in KB)\n",
-		stat.dwTotalPhys / 1024, stat.dwAvailPhys / 1024 );
-	Sys_PrintLog( header );
+	if( s_logDev != LOG_DEV_NONE )
+		return; // already logging: the device can't change
+
+	err[0] = 0;
+
+	if( dev == LOG_DEV_HDD )
+	{
+		if( !Sys_LogHddWritable( ) || !Sys_LogOpen( XBOX_LOG_FILE, LOG_DEV_HDD, "" ))
+			Q_strncpy( err, "The hard drive can't be written", sizeof( err ));
+	}
+	else if( !( Sys_LogAvailMask( ) & ( 1 << dev )))
+		Q_snprintf( err, sizeof( err ), "No memory card in %s", Sys_LogDevName( dev ));
+	else Sys_LogStartCard( dev, err, sizeof( err ));
+
+	if( err[0] )
+	{
+		Con_Printf( "logto: %s\n", err );
+		CL_CenterPrint( err, 0.25f );
+	}
+	else Cbuf_AddText( "memreport\n" ); // a log that starts late needs the memory state
+
+	Sys_LogPublish();
+}
+
+static void Sys_LogScan_f( void )
+{
+	Sys_LogPublish();
+}
+
+void Sys_LogInit( void )
+{
+	Cvar_Get( "xbox_logdev", "0", 0, "where the log goes: 0 none, 1 hard drive, 2 .. 9 cards 1A .. 4B" );
+	Cvar_Get( "xbox_logfull", "0", 0, "1 when a card log stopped because the card is full" );
+	Cvar_Get( "xbox_logavail", "1", 0, "bit mask of the log devices that can be chosen" );
+	Cmd_AddCommand( "logto", Sys_LogTo_f, "start logging on a device (see the Cheats menu)" );
+	Cmd_AddCommand( "logscan", Sys_LogScan_f, "look for memory cards (updates xbox_logavail)" );
+	Sys_LogPublish();
 }
 
 void Sys_CloseLog( void )
@@ -707,6 +951,23 @@ void Sys_CloseLog( void )
 	Sys_PrintLog( "==== log closed ====\n" );
 	CloseHandle( s_hLogFile );
 	s_hLogFile = INVALID_HANDLE_VALUE;
+}
+
+// a card log reached its limit or a write failed: say so in the log, in the game and in the menu
+static void Sys_LogStopFull( const char *why )
+{
+	char	msg[96];
+	DWORD	written;
+
+	Q_snprintf( msg, sizeof( msg ), "==== log stopped: %s ====\r\n", why );
+	WriteFile( s_hLogFile, msg, Q_strlen( msg ), &written, NULL );
+	CloseHandle( s_hLogFile );
+	s_hLogFile = INVALID_HANDLE_VALUE;
+	s_logFull = true;
+
+	Q_snprintf( msg, sizeof( msg ), "Log stopped: card %s is full", Sys_LogDevName( s_logDev ));
+	CL_CenterPrint( msg, 0.25f );
+	Cvar_SetValue( "xbox_logfull", 1.0f );
 }
 
 void Sys_PrintLog( const char *pMsg )
@@ -752,7 +1013,21 @@ void Sys_PrintLog( const char *pMsg )
 
 	if( len > 0 )
 	{
-		WriteFile( s_hLogFile, out, len, &written, NULL );
+		qboolean	card = ( s_logDev >= LOG_DEV_CARD0 );
+
+		if( card && s_logBytes + len + 64 > LOG_CAP_BYTES )
+		{
+			Sys_LogStopFull( "size limit" );
+			return;
+		}
+
+		if( !WriteFile( s_hLogFile, out, len, &written, NULL ) || written != (DWORD)len )
+		{
+			if( card ) Sys_LogStopFull( "write failed" );
+			return;
+		}
+
+		s_logBytes += len;
 		FlushFileBuffers( s_hLogFile );
 	}
 }

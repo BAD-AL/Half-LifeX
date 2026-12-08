@@ -105,6 +105,7 @@ void Sys_SendKeyEvents( void );
 void Sys_Print( const char *pMsg );
 void Sys_PrintLog( const char *pMsg );
 void Sys_InitLog( void );
+void Sys_LogInit( void );
 void Sys_CloseLog( void );
 #ifdef _XBOX
 qboolean Sys_LogEnabled( void );

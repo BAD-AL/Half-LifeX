@@ -23,6 +23,7 @@ cheats enabled (the game DLL reads sv_cheats once per level).
 #define ID_MSGHINT		9
 #define ID_GRAVITY		10
 #define ID_TOUR		11
+#define ID_LOGTO		12
 
 #define CHEAT_MAXMAPS	200
 #define CHEAT_MAPLEN	32
@@ -42,6 +43,7 @@ typedef struct
 	menuPicButton_s	heal;
 	menuPicButton_s	tour;
 	menuPicButton_s	done;
+	menuSpinControl_s	logTo;
 
 	menuAction_s	hintMessage;
 	menuScrollList_s	mapList;
@@ -62,6 +64,94 @@ static uiCheats_t	uiCheats;
 // a new level starts with them off again.
 static int	s_god, s_noclip, s_notarget;
 static float	s_lastTime;
+
+// "Log to": the device the log goes to. The engine (sys_xbox.c) tells which devices exist (xbox_logavail, a bit
+// mask), where it logs now (xbox_logdev, 0 none, 1 hard drive, 2 .. 9 cards 1A .. 4B) and whether a card log
+// stopped (xbox_logfull). Leaving the menu starts the logging (logto command); after that it can't change.
+static const char *s_logNames[] =
+{
+	"Log to: None", "Log to: HDD", "Log to: 1A", "Log to: 1B", "Log to: 2A",
+	"Log to: 2B", "Log to: 3A", "Log to: 3B", "Log to: 4A", "Log to: 4B"
+};
+static int		s_logChoice;	// chosen while not logging, kept when the menu is closed and opened again
+static int		s_logPrev, s_logDev, s_logFull;
+static unsigned int	s_logAvail = 1;
+static char		s_logLabel[32];
+
+static void UI_Cheats_LogRead( void )
+{
+	CLIENT_COMMAND( TRUE, "logscan\n" );	// look for cards now
+	s_logDev = (int)( CVAR_GET_FLOAT( "xbox_logdev" ) + 0.5f );
+	s_logFull = CVAR_GET_FLOAT( "xbox_logfull" ) > 0.5f;
+	s_logAvail = (unsigned int)( CVAR_GET_FLOAT( "xbox_logavail" ) + 0.5f );
+}
+
+static void UI_Cheats_LogText( void )
+{
+	int	i = (int)( uiCheats.logTo.curValue + 0.5f );
+
+	if( i < 0 ) i = 0;
+	if( i > 9 ) i = 9;
+
+	if( s_logDev && s_logFull )
+	{
+		_snprintf( s_logLabel, sizeof( s_logLabel ), "%s (full)", s_logNames[i] );
+		uiCheats.logTo.generic.name = s_logLabel;
+	}
+	else uiCheats.logTo.generic.name = s_logNames[i];
+}
+
+static void UI_Cheats_LogSetup( void )
+{
+	UI_Cheats_LogRead();
+
+	if( s_logDev )
+		s_logChoice = s_logDev;
+	else if( !( s_logAvail & ( 1 << s_logChoice )))
+		s_logChoice = 0;
+
+	uiCheats.logTo.curValue = (float)s_logChoice;
+	s_logPrev = s_logChoice;
+
+	// logging already, or nothing but None to choose: show it, but it can't be changed
+	if( s_logDev || s_logAvail <= 1 )
+		uiCheats.logTo.generic.flags |= QMF_GRAYED;
+
+	UI_Cheats_LogText();
+}
+
+// the spin control moved: skip the devices that aren't there
+static void UI_Cheats_LogChanged( void )
+{
+	int	cur = (int)( uiCheats.logTo.curValue + 0.5f );
+	int	step = ( cur >= s_logPrev ) ? 1 : -1;
+
+	while( cur >= 0 && cur <= 9 && !( s_logAvail & ( 1 << cur )))
+		cur += step;
+
+	if( cur < 0 || cur > 9 )
+		cur = s_logPrev;
+
+	uiCheats.logTo.curValue = (float)cur;
+	s_logPrev = s_logChoice = cur;
+	UI_Cheats_LogText();
+}
+
+// leaving the menu (Done, B, or a button that closes it): start the logging on the chosen device
+static void UI_Cheats_LogApply( void )
+{
+	char	cmd[32];
+
+	if( CVAR_GET_FLOAT( "xbox_logdev" ) > 0.5f || s_logChoice <= 0 )
+		return;
+
+	_snprintf( cmd, sizeof( cmd ), "logto %i\n", s_logChoice );
+	CLIENT_COMMAND( TRUE, cmd );	// now, so a Memory tour started right after finds the log running
+
+	// it didn't start (no space, no card): back to None, the engine said why
+	if( CVAR_GET_FLOAT( "xbox_logdev" ) < 0.5f )
+		s_logChoice = 0;
+}
 
 // chapter names for the map list (the campaign maps of each chapter)
 static const struct { const char *chapter; const char *maps; } s_chapters[] =
@@ -251,6 +341,12 @@ static void UI_Cheats_Callback( void *self, int event )
 {
 	menuCommon_s	*item = (menuCommon_s *)self;
 
+	if( event == QM_CHANGED && item->id == ID_LOGTO )
+	{
+		UI_Cheats_LogChanged();
+		return;
+	}
+
 	if( event != QM_ACTIVATED )
 		return;
 
@@ -278,11 +374,13 @@ static void UI_Cheats_Callback( void *self, int event )
 		break;
 	case ID_WEAPONS:
 		CLIENT_COMMAND( FALSE, "impulse 101\n" );
+		UI_Cheats_LogApply();
 		UI_CloseMenu();
 		break;
 	case ID_HEAL:
 		CLIENT_COMMAND( FALSE, "give item_healthkit\n" );
 		CLIENT_COMMAND( FALSE, "give item_battery\n" );
+		UI_Cheats_LogApply();
 		UI_CloseMenu();
 		break;
 	case ID_TOUR:
@@ -290,6 +388,7 @@ static void UI_Cheats_Callback( void *self, int event )
 			// memory test: every campaign map in turn from the highlighted one (maptour in sv_cmds.c)
 			char	cmd[64];
 
+			UI_Cheats_LogApply();
 			sprintf( cmd, "maptour %s\n", uiCheats.mapPtr[uiCheats.mapList.curItem] ? uiCheats.mapName[uiCheats.mapList.curItem] : "" );
 			CLIENT_COMMAND( FALSE, cmd );
 			UI_CloseMenu();
@@ -301,6 +400,7 @@ static void UI_Cheats_Callback( void *self, int event )
 			char	cmd[64];
 
 			// keeps the inventory, like walking through a level change
+			UI_Cheats_LogApply();
 			sprintf( cmd, "changelevel %s\n", uiCheats.mapName[uiCheats.mapList.curItem] );
 			CLIENT_COMMAND( FALSE, cmd );
 			UI_CloseMenu();
@@ -331,6 +431,7 @@ static void UI_Cheats_Init( void )
 	memset( &uiCheats, 0, sizeof( uiCheats_t ));
 
 	uiCheats.menu.vidInitFunc = UI_Cheats_Init;
+	uiCheats.menu.closeFunc = UI_Cheats_LogApply;
 
 	UI_Cheats_Labels();
 	UI_Cheats_GetMapList();
@@ -360,7 +461,21 @@ static void UI_Cheats_Init( void )
 	UI_Cheats_SetupButton( &uiCheats.weapons, ID_WEAPONS, "All weapons", "All weapons and ammo", 430 );
 	UI_Cheats_SetupButton( &uiCheats.heal, ID_HEAL, "Health + armor", "A health kit and a battery", 480 );
 	UI_Cheats_SetupButton( &uiCheats.done, ID_DONE, "Done", "Go back", 580 );
-	UI_Cheats_SetupButton( &uiCheats.tour, ID_TOUR, "Memory tour", "Visit every campaign map from the highlighted one and log the memory (needs enable_log.txt)", 530 );
+	UI_Cheats_SetupButton( &uiCheats.tour, ID_TOUR, "Memory tour", "Visit every campaign map from the highlighted one and log the memory (starts the log set in Log to)", 530 );
+
+	uiCheats.logTo.generic.id = ID_LOGTO;
+	uiCheats.logTo.generic.type = QMTYPE_SPINCONTROL;
+	uiCheats.logTo.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
+	uiCheats.logTo.generic.x = 72;
+	uiCheats.logTo.generic.y = 640;
+	uiCheats.logTo.generic.width = 330;
+	uiCheats.logTo.generic.height = 26;
+	uiCheats.logTo.generic.callback = UI_Cheats_Callback;
+	uiCheats.logTo.generic.statusText = "Where the memory log is written (hard drive or a memory card). It starts when you leave this menu and can't be changed after that.";
+	uiCheats.logTo.minValue = 0.0f;
+	uiCheats.logTo.maxValue = 9.0f;
+	uiCheats.logTo.range = 1.0f;
+	UI_Cheats_LogSetup();
 
 	uiCheats.hintMessage.generic.id = ID_MSGHINT;
 	uiCheats.hintMessage.generic.type = QMTYPE_ACTION;
@@ -389,6 +504,7 @@ static void UI_Cheats_Init( void )
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.heal );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.tour );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.done );
+	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.logTo );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.hintMessage );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.mapList );
 }
@@ -410,4 +526,8 @@ void UI_Cheats_Menu( void )
 	UI_Cheats_Init();
 
 	UI_PushMenu( &uiCheats.menu );
+
+#ifdef _XBOX
+	UI_SetCursorToItem( &uiCheats.menu, &uiCheats.mapList );	// the map list has focus, not Log to
+#endif
 }

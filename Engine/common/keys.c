@@ -372,8 +372,8 @@ static void Key_XboxControllerDefaults( void )
 		{ K_XBOX_X,	"+reload" },
 		{ K_XBOX_Y,	"impulse 100" },	// flashlight
 		{ K_XBOX_BLACK,	"+speed" },	// walk
-		{ K_XBOX_LSTICK,	"force_centerview" },
-		{ K_XBOX_RSTICK,	"+duck" },
+		{ K_XBOX_LSTICK,	"+duck" },
+		{ K_XBOX_RSTICK,	"lockon" },	// tap: lock the view onto the closest enemy
 		{ K_XBOX_BACK,	"savequick" },
 		{ K_XBOX_WHITE,	"+attack2" },
 		{ K_XBOX_LTRIG,	"+jump" },

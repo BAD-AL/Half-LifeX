@@ -177,6 +177,9 @@ public:
 
 	Vector				m_vecAutoAim;
 	BOOL				m_fOnTarget;
+	BOOL				m_fLockOn;		// Lock-On: the view follows m_hLockOn
+	EHANDLE				m_hLockOn;
+	float				m_flLockLost;		// how long the target has been out of sight
 	int					m_iDeaths;
 	float				m_iRespawnFrames;	// used in PlayerDeathThink() to make sure players can always respawn
 
@@ -284,6 +287,9 @@ public:
 	int Illumination( void );
 
 	void ResetAutoaim( void );
+	void ToggleLockOn( void );
+	void UpdateLockOn( void );
+	void ReleaseLockOn( BOOL fSound );
 	Vector GetAutoaimVector( float flDelta  );
 	Vector AutoaimDeflection( Vector &vecSrc, float flDist, float flDelta  );
 

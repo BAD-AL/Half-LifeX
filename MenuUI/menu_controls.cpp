@@ -162,6 +162,23 @@ static void UI_Controls_ParseKeysList( void )
 	char *pfile = afile;
 	char token[1024];
 	int i = 0;
+	static char combined[8192];
+
+	// the game data's list has no Lock On action: add one, before "Reload weapon"
+	if( afile && !strstr( afile, "lockon" ))
+	{
+		const char *entry = "\"lockon\" \"Lock on to enemy (tap)\" ";
+		const char *at = strstr( afile, "\"+reload\"" );
+		size_t head = at ? (size_t)( at - afile ) : strlen( afile );
+
+		if( strlen( afile ) + strlen( entry ) < sizeof( combined ))
+		{
+			memcpy( combined, afile, head );
+			strcpy( combined + head, entry );
+			strcpy( combined + head + strlen( entry ), afile + head );
+			pfile = combined;
+		}
+	}
 
 	if( !afile )
 	{

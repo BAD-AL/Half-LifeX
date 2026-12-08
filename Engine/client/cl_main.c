@@ -2664,6 +2664,7 @@ void CL_InitLocal( void )
 	Cmd_AddCommand ("notarget", NULL, "notarget mode (monsters do not see you)" );
 	Cmd_AddCommand ("fullupdate", NULL, "re-init HUD on start demo recording" );
 	Cmd_AddCommand ("give", NULL, "give specified item or weapon" );
+	Cmd_AddCommand ("lockon", NULL, "lock the view onto the closest enemy (tap again to release)" );
 	Cmd_AddCommand ("drop", NULL, "drop current/specified item or weapon" );
 	Cmd_AddCommand ("gametitle", NULL, "show game logo" );
 	Cmd_AddCommand( "kill", NULL, "die instantly" );

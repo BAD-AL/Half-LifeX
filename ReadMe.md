@@ -1,28 +1,69 @@
 # Half-LifeX - Beta 0.91 (64 MB branch)
 
-Half-Life 1 on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Direct3D 8).
+Half-Life 1 and Half-Life: Blue Shift on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Direct3D 8).
 
 This is a fork of [brentdc-nz/Half-LifeX](https://github.com/brentdc-nz/Half-LifeX), the original Xbox port. The engine
 is Xash3D 0.99 by Uncle Mike, the OpenGL layer is FakeGLx, the client is XashXT and the server is the Valve SDK. This
-fork adds the 64 MB memory work, the pad-friendly menus and the testing tools described below.
+fork adds the 64 MB memory work, the game-pad-friendly menus and the testing tools described below.
 
-This branch changes the original port so that the whole single-player campaign runs on a **stock, unmodded 64 MB
-Xbox**, with no game assets edited or removed. It also has a pad-friendly menu system and a few tools for testing.
+This branch changes the original port so that the whole single-player campaigns of **Half-Life** and **Half-Life: Blue
+Shift** run on a **stock, unmodded 64 MB Xbox**, with no game assets edited or removed. It also has a pad-friendly menu
+system and a few tools for testing.
 
-The game data is not included. Copy the `valve` folder from your own copy of Half-Life next to the XBE. Use the
-original Half-Life data (the campaign in `pak0.pak`). The data of the newer Steam release does not work with this build.
+The game data is not included. Copy the `valve` folder from your own copy of Half-Life next to the XBE. For Blue Shift,
+see [Setting up Blue Shift](#setting-up-blue-shift) below. Use the original Half-Life data (the campaign in `pak0.pak`). The data of the newer
+Steam release does not work with this build.
 
 ## What works
 
-- **Campaign:** all 95 campaign maps (Black Mesa Inbound to Conclusion) load, save and open the pause menu on a 64 MB
-  console. A scripted visit of every map ran without a crash, and with the default Compact textures the lowest free
-  memory on any map while loading was about 7 MB (median 12 MB). The Hazard Course works.
+- **Half-Life:** all 95 campaign maps (Black Mesa Inbound to Conclusion) load, save and open the pause menu on a 64 MB
+  console, at 480p and at 720p. A scripted visit of every map ran without a crash. With the default Compact textures the
+  lowest free memory on any map while loading was about 7 MB (median 12 MB) at 480p and 2.5 MB (median 7.7 MB) at 720p,
+  both on `c5a1`. 
+- **Blue Shift:** all 37 maps (Tram to the outro, and the six Hazard Course maps) load, save and open the pause menu, at
+  480p and at 720p. Lowest free memory while loading with Compact textures: 6.2 MB at 480p and 1.7 MB at 720p, both on
+  `ba_power1` (median 11.9 MB at 480p, 7.6 MB at 720p). It has only been run through the memory tour, not played start to
+  finish, and three entities its maps use are missing (see Known issues). For the Cheats menu's map list it needs a `maplist.txt` (see [Setting up Blue Shift](#setting-up-blue-shift)).
 - **Saving and loading:** quick save, named saves, load, delete. Saves show up in the Xbox dashboard.
 - **Menus:** every menu can be used with the pad (see below). Mouse-only things are hidden.
 - **128 MB consoles** are unaffected, but only the 64 MB settings have been tuned.
-- **Blue Shift** (your own copy of its files, put in the `valve` folder with a `maplist.txt`) passed the memory tour on
-  all 37 maps with Compact textures. It has only been played through the tour, not start to finish.
 - Not tested: Opposing Force (not supported), loading PC saves, multiplayer (hidden from the menu).
+
+## Setting up Blue Shift
+
+Blue Shift runs from the same XBE. The game data is not included, so you need your own copy of Blue Shift.
+
+1. Copy the `bshift` folder from your Blue Shift install next to the XBE, **and rename it `valve`**. (The engine always
+   reads the folder called `valve`, so to play Blue Shift use a separate game folder with its own XBE. Just for now; this
+   may get better later.)
+2.  To fill out the levels in the cheats menu, create a text file called **`maplist.txt`** (exactly that name, no underscore) **inside that `valve` folder**, next to
+   `pak0.pak`, and copy the list below into it. On the console that is `D:\valve\maplist.txt`.
+3. Start the game. With `enable_cheats.txt` present (see below) the Cheats menu now lists the Blue Shift chapters and maps.
+
+**Do you need `maplist.txt`?** Only for the Cheats menu's map list and the memory tour. The game itself plays without it
+(a new game, chapters, saves and level changes do not use it). Without it the Cheats menu builds its list from the `.bsp`
+files in `maps/` using Half-Life's chapter names, so Blue Shift's maps are listed in alphabetical order with no chapter names, and the memory tour, which only recognises Half-Life's `c1a1`-style map names without a list, finds no maps to visit.
+
+**What goes in it:** one line per chapter, written `Chapter name | map map map`. The maps are listed in play order, and
+the memory tour visits them in this order too. A line starting with `//` is a comment, and a map that is not in the game
+is skipped. This is the whole file for Blue Shift:
+
+```
+// Half-Life: Blue Shift - maps for the memory tour (in this order) and labels for the Cheats menu.
+// One chapter per line: Chapter name | map map map
+Tram | ba_tram1 ba_tram2 ba_tram3
+Security | ba_security1 ba_security2
+Maintenance | ba_maint ba_elevator
+Canal | ba_canal1 ba_canal1b ba_canal2 ba_canal3
+Yard | ba_yard1 ba_yard2 ba_yard3a ba_yard3b ba_yard3 ba_yard4 ba_yard4a ba_yard5 ba_yard5a
+Teleport | ba_teleport1 ba_teleport2
+Xen | ba_xen1 ba_xen2 ba_xen3 ba_xen4 ba_xen5 ba_xen6
+Power | ba_power1 ba_power2
+Finale | ba_outro
+Hazard Course | ba_hazard1 ba_hazard2 ba_hazard3 ba_hazard4 ba_hazard5 ba_hazard6
+```
+
+The same file format works for any other game folder, for example to reorder or rename Half-Life's chapters.
 
 ## Screenshots
 
@@ -30,6 +71,7 @@ original Half-Life data (the campaign in `pak0.pak`). The data of the newer Stea
 ![Pause menu in a game](notes/img/in-game-menu.png)
 ![Cheats menu](notes/img/cheats-menu.png)
 ![In game with the debug readout](notes/img/in-game-debug.png)
+![In game with the debug readout](notes/img/blue-shift-load-game.png)
 
 ## Controls
 
@@ -49,8 +91,8 @@ bindings until then):
 | Black | Walk (hold: the left stick is scaled to 30%) |
 | D-pad left / right | Previous / next weapon slot |
 | D-pad up / down | Previous / next weapon |
-| Left stick click | Centre the view |
-| Right stick click | Duck (hold) |
+| Left stick click | Duck (hold) |
+| Right stick click | **Lock On**: tap to lock the view onto the closest enemy in front of you, tap again to let go |
 | Back | Quick save |
 
 A weapon chosen with the D-pad is selected by firing, as on the PC. There is no quick load button; use the Load menu.
@@ -68,7 +110,7 @@ Create these empty files in the game folder (`D:\` when the game runs). Without 
 
 | File | Effect |
 |---|---|
-| `enable_cheats.txt` | Adds a **Cheats** button to the in-game main menu and turns `sv_cheats` on. God mode, No clip, No target, Low gravity, All weapons, Health + armor, and a list of every map (with the chapter name) that changes level and keeps your inventory. Jumping into a map skips what the game does on arrival, so some start positions need No clip. |
+| `enable_cheats.txt` | Adds a **Cheats** button to the in-game main menu and turns `sv_cheats` on. God mode, No clip, No target, Low gravity, All weapons, Health + armor, and a list of every map (with the chapter name; for Blue Shift see [Setting up Blue Shift](#setting-up-blue-shift)) that changes level and keeps your inventory. Jumping into a map skips what the game does on arrival, so some start positions need No clip. |
 | `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed on every line, so a crash doesn't lose it. This should only work on OG XBOX hardware when the game is run from the HDD.|
 
 **Memory tour:** with both files present, the Cheats menu has a **Memory tour** button (or use the `maptour
@@ -85,10 +127,12 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
 - **Memory:** about 30 MB of waste was removed (buffers sized for a PC, menu art, 32-bit textures, save buffers, the old
   level kept in memory during a level change, and more) so that the campaign fits. Details and measurements:
   [notes/memory_savings.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/memory_savings.html), which also lists the ideas not done yet.
-- **Textures** can be set in Video options, **Textures**: Auto (default), Best (32-bit), Balanced (16-bit) or Compact
+- **Texture Quality** can be set in Video options, **Textures**: Auto (default), Best (32-bit), Balanced (16-bit) or Compact
   (DXT compressed, 4-8 bits per pixel). Auto picks Compact on a 64 MB console. It applies to the next level that loads
   (`gl_xbox_16bit`: -1 auto, 0 32-bit, 1 16-bit, 2 DXT). Lightmaps, fonts, menu and HUD art stay uncompressed. Compact
   freed about 5.6 MB per map on average compared with 16-bit, and the difference is hard to see.
+- **Blue Shift:** its maps load (the engine reads its BSP files, whose lumps are in a different order), the map list and
+  the memory tour can use a `maplist.txt`, and the game library has a spawn table for the entities Blue Shift adds.
 - **Storage:** the game folder is only read. Settings (`config.cfg`, `video.cfg`, `opengl.cfg`) go to `T:` and saves go
   to a "Half-LifeX saves" container in `U:`, so the dashboard shows and can delete them. Title ID `0x5641484C`. If `T:`
   or `U:` can't be set up everything stays in the game folder. A `config.cfg` or `save` folder in the game folder is
@@ -97,6 +141,17 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   Game, Update, Video modes, the sound interpolation / DSP options, "simple sky" and "allow materials" are hidden.
   New game and Hazard Course are not offered over a running game. Any controller button without a binding gets the
   default action above, so a PC `config.cfg` can't leave the pad dead.
+- **720p:** Video options, Resolution (480p / 720p), applied the next time the game starts. Needs an HDTV cable and 720p
+  enabled in the dashboard, otherwise it starts at 480p. At 720p the anti-aliasing is off. It costs a steady 4.6-4.8 MB
+  of memory on Half-Life and 4.4-4.5 MB on Blue Shift; both tours pass every map, with 2.5 MB free at the lowest on
+  Half-Life (`c5a1`, loading) and 1.7 MB on Blue Shift (`ba_power1`).
+- **Lock On** (right stick click by default, listed in Controls as "Lock on to enemy (tap)"): the view turns smoothly
+  onto the closest visible enemy in front of you and follows it until you tap again, it dies, or it stays out of sight
+  for 1.5 s. Friends are not targeted. The game's bullet aim assist is unchanged.
+- **Settings are saved straight away** when you leave Video options (the console never quits, so the engine's save on
+  exit never ran).
+- **Loading screens are silent:** the sound output is stopped while a level loads and restarted afterwards. Before, the
+  old audio looped for a few seconds in the middle of a load.
 - **Saves that don't fit in memory** are refused with a message instead of stopping the game.
 - **Weapon prediction is off** (`cl_lw` is read-only and 0): this client can't play predicted weapon events, so with
   the engine default there was no gun sound or muzzle flash.
@@ -104,8 +159,13 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
 
 ## Known issues
 
-- Free memory is tightest on `c5a1`, `c4a3` and `c2a5f` (about 7 MB while loading with Compact textures; with Balanced
-  textures they went below 1 MB). Combat may need more than the tour's idle 15 seconds show.
+- Free memory is tightest on `c5a1`, `c4a3` and `c2a5f` (Half-Life) and `ba_power1` and `ba_power2` (Blue Shift): 6-7 MB
+  while loading at 480p with Compact textures, and 1.7-3 MB at 720p (`ba_power1` is the lowest, 1.7 MB). With Balanced
+  textures several of these went below 1 MB at 480p. Combat may need more than the tour's idle 15 seconds show; use 480p
+  if a map runs out. Dying and reloading on `ba_power1` at 720p has not been tested (it ran out of memory there with
+  16-bit textures at 480p).
+- Blue Shift: `env_warpball`, `trigger_playerfreeze` and `monster_rosenberg` are not in the game library this build
+  links (the log says `No spawn function for ...`), so the warp effects and the scenes that use them are missing.
 - Saves from the older Xbox builds (save format 0.65) can't be loaded (this engine uses 0.71, like PC Steam saves); they
   are ignored and left alone. Loading PC saves has not been tested.
 - A save made with under 1 MB free has no thumbnail.

@@ -221,15 +221,12 @@ typedef struct mextrasurf_s
 	struct mextrasurf_s	*lumachain;	// draw fullbrights
 	struct cl_entity_s	*parent;		// upcast to owner entity
 
-	int		mirrortexturenum;	// gl texnum
-	float		mirrormatrix[4][4];
-
+	// Xbox: mirrortexturenum, mirrormatrix[4][4] and reserved[32] were removed (196 bytes per surface; nothing used them).
+	// A map with 8730 surfaces (Blue Shift ba_power1) spent 1.7 MB on them.
 	struct grasshdr_s	*grass;		// grass that linked by this surface
 	unsigned short	grasscount;	// number of bushes per polygon (used to determine total VBO size)
 	unsigned short	numverts;		// world->vertexes[]
 	int		firstvertex;	// fisrt look up in tr.tbn_vectors[], then acess to world->vertexes[]
-
-	int		reserved[32];	// just for future expansions or mod-makers
 } mextrasurf_t;
 
 typedef struct msurface_s

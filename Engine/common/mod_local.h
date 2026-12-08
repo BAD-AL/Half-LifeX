@@ -185,6 +185,7 @@ void Mod_FreeUnused( void );
 //
 void Mod_LoadBrushModel( model_t *mod, const void *buffer, qboolean *loaded );
 qboolean Mod_TestBmodelLumps( const char *name, const byte *mod_base, qboolean silent );
+void Mod_FixSwappedHeader( file_t *f, byte *header_buf );	// Blue Shift: entities and planes lumps swapped
 qboolean Mod_HeadnodeVisible( mnode_t *node, const byte *visbits, int *lastleaf );
 int Mod_FatPVS( const vec3_t org, float radius, byte *visbuffer, int visbytes, qboolean merge, qboolean fullvis );
 qboolean Mod_BoxVisible( const vec3_t mins, const vec3_t maxs, const byte *visbits );

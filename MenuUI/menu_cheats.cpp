@@ -126,10 +126,89 @@ static int UI_Cheats_CompareMaps( const void *a, const void *b )
 	return strcmp(( const char * )a, ( const char * )b );
 }
 
+// maplist.txt (optional, in the game folder): "Chapter name | map map map" per line, "//" for comments.
+// Gives the list in that order with those chapter names (the memory tour reads it too, see sv_cmds.c).
+// Returns the number of maps, 0 if there is no file.
+static int UI_Cheats_ReadMapFile( void )
+{
+	char	*buf = (char *)LOAD_FILE( "maplist.txt", NULL );
+	char	*p;
+	int	n = 0;
+
+	if( !buf ) return 0;
+
+	for( p = buf; *p && n < CHEAT_MAXMAPS; )
+	{
+		char	*line = p, *bar, *end;
+		char	chapter[48];
+		int	len;
+
+		while( *p && *p != '\n' ) p++;
+		if( *p ) *p++ = 0;
+
+		if( line[0] == '/' && line[1] == '/' ) continue;
+		bar = strchr( line, '|' );
+		if( !bar ) continue;
+
+		// the chapter name is the text in front of the bar
+		while( *line == ' ' || *line == '\t' ) line++;
+		end = bar;
+		while( end > line && ( end[-1] == ' ' || end[-1] == '\t' )) end--;
+		len = (int)( end - line );
+		if( len > (int)sizeof( chapter ) - 1 ) len = sizeof( chapter ) - 1;
+		memcpy( chapter, line, len );
+		chapter[len] = 0;
+
+		line = bar + 1;
+		while( *line && n < CHEAT_MAXMAPS )
+		{
+			char	name[CHEAT_MAPLEN];
+			char	path[CHEAT_MAPLEN + 16];
+			int	i, j;
+
+			while( *line == ' ' || *line == '\t' || *line == '\r' ) line++;
+			for( i = 0; *line && *line != ' ' && *line != '\t' && *line != '\r' && i < CHEAT_MAPLEN - 1; line++ )
+				name[i++] = *line;
+			name[i] = 0;
+			while( *line && *line != ' ' && *line != '\t' && *line != '\r' ) line++;
+			if( !name[0] ) break;
+
+			sprintf( path, "maps/%s.bsp", name );
+			if( !FILE_EXISTS( path )) continue;
+
+			for( j = 0; j < n; j++ )
+				if( !stricmp( uiCheats.mapName[j], name ))
+					break;
+			if( j < n ) continue;
+
+			strcpy( uiCheats.mapName[n], name );
+			if( chapter[0] )
+				_snprintf( uiCheats.mapLabel[n], sizeof( uiCheats.mapLabel[n] ), "%s - %s", name, chapter );
+			else strcpy( uiCheats.mapLabel[n], name );
+			uiCheats.mapLabel[n][sizeof( uiCheats.mapLabel[n] ) - 1] = 0;
+			n++;
+		}
+	}
+
+	FREE_FILE( buf );
+	return n;
+}
+
 static void UI_Cheats_GetMapList( void )
 {
 	char	**filenames;
 	int	i, n = 0, numFiles;
+
+	n = UI_Cheats_ReadMapFile();
+	if( n > 0 )
+	{
+		for( i = 0; i < n; i++ )
+			uiCheats.mapPtr[i] = uiCheats.mapLabel[i];
+		uiCheats.mapPtr[n] = NULL;
+		uiCheats.mapList.itemNames = uiCheats.mapPtr;
+		return;
+	}
+	n = 0;
 
 	filenames = FS_SEARCH( "maps/*.bsp", &numFiles, FALSE );
 

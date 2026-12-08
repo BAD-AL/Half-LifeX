@@ -2717,6 +2717,72 @@ static void Mod_LoadLighting( dbspmodel_t *bmod )
 
 /*
 =================
+Mod_FixSwappedLumps
+
+Blue Shift maps (Gearbox's compiler) have the entities and the planes lumps swapped in the header.
+The entity lump always starts with '{', so when the entity slot doesn't and the planes slot does,
+swap the two header entries in the memory copy of the file.
+=================
+*/
+static void Mod_FixSwappedLumps( byte *mod_base )
+{
+	dheader_t	*header = (dheader_t *)mod_base;
+	dlump_t		*ent = &header->lumps[LUMP_ENTITIES];
+	dlump_t		*pln = &header->lumps[LUMP_PLANES];
+	dlump_t		tmp;
+
+	if( header->version != HLBSP_VERSION )
+		return;
+
+	if( ent->filelen <= 0 || pln->filelen <= 0 || ent->fileofs <= 0 || pln->fileofs <= 0 )
+		return;
+
+	if( mod_base[ent->fileofs] == '{' || mod_base[pln->fileofs] != '{' )
+		return;
+
+	tmp = *ent;
+	*ent = *pln;
+	*pln = tmp;
+	Con_DPrintf( "Mod_FixSwappedLumps: entities and planes were swapped (Blue Shift map)\n" );
+}
+
+/*
+=================
+Mod_FixSwappedHeader
+
+Same as Mod_FixSwappedLumps, for the code that reads only the file header and then seeks
+to the entity lump itself (map validity check, map lists). Call it right after the header is read.
+=================
+*/
+void Mod_FixSwappedHeader( file_t *f, byte *header_buf )
+{
+	dheader_t	*header = (dheader_t *)header_buf;
+	dlump_t		*ent = &header->lumps[LUMP_ENTITIES];
+	dlump_t		*pln = &header->lumps[LUMP_PLANES];
+	dlump_t		tmp;
+	byte		c1 = 0, c2 = 0;
+
+	if( !f || header->version != HLBSP_VERSION )
+		return;
+
+	if( ent->filelen <= 0 || pln->filelen <= 0 || ent->fileofs <= 0 || pln->fileofs <= 0 )
+		return;
+
+	FS_Seek( f, ent->fileofs, SEEK_SET );
+	FS_Read( f, &c1, 1 );
+	FS_Seek( f, pln->fileofs, SEEK_SET );
+	FS_Read( f, &c2, 1 );
+
+	if( c1 == '{' || c2 != '{' )
+		return;
+
+	tmp = *ent;
+	*ent = *pln;
+	*pln = tmp;
+}
+
+/*
+=================
 Mod_LoadBmodelLumps
 
 loading and processing bmodel
@@ -2756,6 +2822,8 @@ qboolean Mod_LoadBmodelLumps( const byte *mod_base, qboolean isworld )
 		loadstat.numerrors++;
 		return false;
 	}
+
+	Mod_FixSwappedLumps(( byte * )mod_base );
 
 	bmod->version = header->version;	// share up global
 	if( isworld ) world.flags = 0;	// clear world settings

@@ -277,6 +277,94 @@ BEGIN_DATADESC( CItemBattery )
 
 END_DATADESC()
 
+//=================== Blue Shift: the security guard uniform (helmet and vest)
+
+class CItemHelmet : public CItem
+{
+	DECLARE_DATADESC();
+
+	void Spawn( void )
+	{
+		Precache( );
+		SET_MODEL(ENT(pev), "models/barney_helmet.mdl");
+		CItem::Spawn( );
+	}
+	void Precache( void )
+	{
+		PRECACHE_MODEL ("models/barney_helmet.mdl");
+		PRECACHE_SOUND( "items/gunpickup2.wav" );
+	}
+	BOOL MyTouch( CBasePlayer *pPlayer )
+	{
+		if ( pPlayer->pev->deadflag != DEAD_NO )
+			return FALSE;
+
+		if ( pPlayer->pev->armorvalue >= MAX_NORMAL_BATTERY )
+			return FALSE;
+
+		pPlayer->pev->armorvalue += gSkillData.batteryCapacity;
+		pPlayer->pev->armorvalue = min(pPlayer->pev->armorvalue, MAX_NORMAL_BATTERY);
+
+		EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
+
+		MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
+			WRITE_STRING( STRING(pev->classname) );
+		MESSAGE_END();
+		return TRUE;
+	}
+};
+
+LINK_ENTITY_TO_CLASS(item_helmet, CItemHelmet);
+
+BEGIN_DATADESC( CItemHelmet )
+
+	DEFINE_ENTITYFUNC( ItemTouch )
+
+END_DATADESC()
+
+class CItemArmorVest : public CItem
+{
+	DECLARE_DATADESC();
+
+	void Spawn( void )
+	{
+		Precache( );
+		SET_MODEL(ENT(pev), "models/barney_vest.mdl");
+		CItem::Spawn( );
+	}
+	void Precache( void )
+	{
+		PRECACHE_MODEL ("models/barney_vest.mdl");
+		PRECACHE_SOUND( "items/gunpickup2.wav" );
+	}
+	BOOL MyTouch( CBasePlayer *pPlayer )
+	{
+		if ( pPlayer->pev->deadflag != DEAD_NO )
+			return FALSE;
+
+		if ( pPlayer->pev->armorvalue >= MAX_NORMAL_BATTERY )
+			return FALSE;
+
+		pPlayer->pev->armorvalue += gSkillData.batteryCapacity * 2;
+		pPlayer->pev->armorvalue = min(pPlayer->pev->armorvalue, MAX_NORMAL_BATTERY);
+
+		EMIT_SOUND( pPlayer->edict(), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
+
+		MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
+			WRITE_STRING( STRING(pev->classname) );
+		MESSAGE_END();
+		return TRUE;
+	}
+};
+
+LINK_ENTITY_TO_CLASS(item_armorvest, CItemArmorVest);
+
+BEGIN_DATADESC( CItemArmorVest )
+
+	DEFINE_ENTITYFUNC( ItemTouch )
+
+END_DATADESC()
+
 //===================
 
 class CItemAntidote : public CItem

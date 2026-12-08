@@ -80,6 +80,7 @@ qboolean Cmd_GetMapList( const char *s, char *completedname, int length )
 
 			memset( buf, 0, sizeof( buf ));
 			FS_Read( f, buf, sizeof( buf ));
+			Mod_FixSwappedHeader( f, buf );
 			header = (dheader_t *)buf;
 			ver = header->version;
 
@@ -719,6 +720,7 @@ qboolean Cmd_CheckMapsList_R( qboolean fRefresh, qboolean onlyingamedir )
 
 			memset( buf, 0, MAX_SYSPATH );
 			FS_Read( f, buf, MAX_SYSPATH );
+			Mod_FixSwappedHeader( f, buf );
 			header = (dheader_t *)buf;
 
 			// check all the lumps and some other errors

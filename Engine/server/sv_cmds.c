@@ -520,11 +520,67 @@ static qboolean Tour_IsCampaignMap( const char *n )
 	return true;
 }
 
+// maplist.txt (optional, in the game folder): one line per chapter, "Chapter name | map map map", "//" for comments.
+// It gives the tour its maps in the order to visit them (the Cheats menu reads the same file for its labels).
+// Without it the campaign maps c<n>a<n> of Half-Life are used, in alphabetical order.
+static qboolean Tour_ReadMapFile( void )
+{
+	char	*buf = (char *)FS_LoadFile( "maplist.txt", NULL, false );
+	char	*p;
+	int	i, j;
+
+	if( !buf ) return false;
+
+	tour.count = 0;
+
+	for( p = buf; *p && tour.count < TOUR_MAXMAPS; )
+	{
+		char	*line = p, *bar;
+
+		while( *p && *p != '\n' ) p++;
+		if( *p ) *p++ = 0;
+
+		if( line[0] == '/' && line[1] == '/' ) continue;
+		bar = Q_strchr( line, '|' );
+		if( !bar ) continue;
+
+		line = bar + 1;
+		while( *line && tour.count < TOUR_MAXMAPS )
+		{
+			char	name[32];
+
+			while( *line == ' ' || *line == '\t' || *line == '\r' ) line++;
+			for( i = 0; *line && *line != ' ' && *line != '\t' && *line != '\r' && i < (int)sizeof( name ) - 1; line++ )
+				name[i++] = *line;
+			name[i] = 0;
+			while( *line && *line != ' ' && *line != '\t' && *line != '\r' ) line++;	// skip the rest of a too long name
+			if( !name[0] ) break;
+
+			if( !FS_FileExists( va( "maps/%s.bsp", name ), false ))
+				continue;
+
+			for( j = 0; j < tour.count; j++ )
+				if( !Q_stricmp( tour.maps[j], name ))
+					break;
+			if( j < tour.count ) continue;
+
+			Q_strncpy( tour.maps[tour.count++], name, 32 );
+		}
+	}
+
+	Mem_Free( buf );
+	return tour.count > 0;
+}
+
 static void Tour_BuildList( void )
 {
-	search_t	*t = FS_Search( "maps/*.bsp", true, false );
+	search_t	*t;
 	int		i, j;
 
+	if( Tour_ReadMapFile( ))
+		return;
+
+	t = FS_Search( "maps/*.bsp", true, false );
 	tour.count = 0;
 	if( !t ) return;
 
@@ -650,6 +706,11 @@ void SV_MapTourFrame( void )
 		if( now - tour.phaseStart >= 3.0 )
 		{
 			tour.saveOk = !sv_save_failed;
+
+			// the save has served its purpose. Left behind, the newest save is what the game loads when the
+			// player dies, so a tour that stops early (a crash) would send the player to the wrong map.
+			FS_Delete( "save/tour.sav" );
+			FS_Delete( "save/tour.bmp" );
 			Key_Event( K_XBOX_START, true );	// open the pause menu
 			Key_Event( K_XBOX_START, false );
 			tour.phase = TOUR_MENU_OPEN;
@@ -702,6 +763,10 @@ static void SV_MapTour_f( void )
 		CL_CenterPrint( "Memory tour needs D:\\enable_log.txt", 0.25f );
 		return;
 	}
+
+	// a save left over from an earlier tour that did not finish
+	FS_Delete( "save/tour.sav" );
+	FS_Delete( "save/tour.bmp" );
 
 	Tour_BuildList();
 	if( !tour.count )

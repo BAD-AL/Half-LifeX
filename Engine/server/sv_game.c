@@ -225,6 +225,52 @@ void xen_hull(entvars_t *pev);
 void env_blood(entvars_t *pev);
 void DelayedUse(entvars_t *pev);
 void monster_nihilanth(entvars_t *pev);
+// entities that were missing from the static spawn table (Blue Shift needs several of them; saves need all)
+void ammo_9mmbox(entvars_t *pev);
+void ammo_egonclip(entvars_t *pev);
+void bmortar(entvars_t *pev);
+void button_target(entvars_t *pev);
+void cine_blood(entvars_t *pev);
+void cycler_prdroid(entvars_t *pev);
+void cycler_weapon(entvars_t *pev);
+void env_debris(entvars_t *pev);
+void env_lightning(entvars_t *pev);
+void func_plat(entvars_t *pev);
+void game_counter(entvars_t *pev);
+void game_counter_set(entvars_t *pev);
+void game_end(entvars_t *pev);
+void game_player_equip(entvars_t *pev);
+void game_player_hurt(entvars_t *pev);
+void game_player_team(entvars_t *pev);
+void game_score(entvars_t *pev);
+void game_team_master(entvars_t *pev);
+void game_team_set(entvars_t *pev);
+void game_text(entvars_t *pev);
+void game_zone_player(entvars_t *pev);
+void garg_stomp(entvars_t *pev);
+void info_null(entvars_t *pev);
+void item_airtank(entvars_t *pev);
+void monster_bloater(entvars_t *pev);
+void monster_cine2_hvyweapons(entvars_t *pev);
+void monster_cine2_scientist(entvars_t *pev);
+void monster_cine2_slave(entvars_t *pev);
+void monster_cine3_barney(entvars_t *pev);
+void monster_cine3_scientist(entvars_t *pev);
+void monster_cine_barney(entvars_t *pev);
+void monster_cine_panther(entvars_t *pev);
+void monster_cine_scientist(entvars_t *pev);
+void monster_flyer(entvars_t *pev);
+void monster_grunt_repel(entvars_t *pev);
+void monster_tentaclemaw(entvars_t *pev);
+void monster_vortigaunt(entvars_t *pev);
+void squidspit(entvars_t *pev);
+void streak_spiral(entvars_t *pev);
+void trigger(entvars_t *pev);
+void trigger_changetarget(entvars_t *pev);
+void trigger_counter(entvars_t *pev);
+void weapon_python(entvars_t *pev);
+void item_helmet(entvars_t *pev);
+void item_armorvest(entvars_t *pev);
 void nihilanth_energy_ball(entvars_t *pev);
 
 #endif //_HARDLINKED
@@ -968,6 +1014,7 @@ void SV_WriteEntityPatch( const char *filename )
 
 	memset( buf, 0, MAX_TOKEN );
 	FS_Read( f, buf, MAX_TOKEN );
+	Mod_FixSwappedHeader( f, buf );
 	header = (dheader_t *)buf;
 
 	// check all the lumps and some other errors
@@ -1021,6 +1068,7 @@ static char *SV_ReadEntityScript( const char *filename, int *flags )
 	SetBits( *flags, MAP_IS_EXIST );
 	memset( buf, 0, MAX_TOKEN );
 	FS_Read( f, buf, MAX_TOKEN );
+	Mod_FixSwappedHeader( f, buf );
 	header = (dheader_t *)buf;
 
 	// check all the lumps and some other errors
@@ -2097,6 +2145,186 @@ edict_t* SV_AllocPrivateData( edict_t *ent, string_t className )
 	else if(!Q_strcmp( pszClassName, "nihilanth_energy_ball" ))
 	{
 		nihilanth_energy_ball(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "ammo_9mmbox" ))
+	{
+		ammo_9mmbox(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "ammo_egonclip" ))
+	{
+		ammo_egonclip(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "bmortar" ))
+	{
+		bmortar(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "button_target" ))
+	{
+		button_target(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "cine_blood" ))
+	{
+		cine_blood(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "cycler_prdroid" ))
+	{
+		cycler_prdroid(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "cycler_weapon" ))
+	{
+		cycler_weapon(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "env_debris" ))
+	{
+		env_debris(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "env_lightning" ))
+	{
+		env_lightning(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "func_plat" ))
+	{
+		func_plat(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_counter" ))
+	{
+		game_counter(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_counter_set" ))
+	{
+		game_counter_set(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_end" ))
+	{
+		game_end(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_player_equip" ))
+	{
+		game_player_equip(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_player_hurt" ))
+	{
+		game_player_hurt(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_player_team" ))
+	{
+		game_player_team(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_score" ))
+	{
+		game_score(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_team_master" ))
+	{
+		game_team_master(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_team_set" ))
+	{
+		game_team_set(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_text" ))
+	{
+		game_text(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "game_zone_player" ))
+	{
+		game_zone_player(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "garg_stomp" ))
+	{
+		garg_stomp(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "info_null" ))
+	{
+		info_null(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "item_airtank" ))
+	{
+		item_airtank(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_bloater" ))
+	{
+		monster_bloater(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_cine2_hvyweapons" ))
+	{
+		monster_cine2_hvyweapons(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_cine2_scientist" ))
+	{
+		monster_cine2_scientist(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_cine2_slave" ))
+	{
+		monster_cine2_slave(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_cine3_barney" ))
+	{
+		monster_cine3_barney(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_cine3_scientist" ))
+	{
+		monster_cine3_scientist(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_cine_barney" ))
+	{
+		monster_cine_barney(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_cine_panther" ))
+	{
+		monster_cine_panther(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_cine_scientist" ))
+	{
+		monster_cine_scientist(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_flyer" ))
+	{
+		monster_flyer(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_grunt_repel" ))
+	{
+		monster_grunt_repel(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_tentaclemaw" ))
+	{
+		monster_tentaclemaw(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "monster_vortigaunt" ))
+	{
+		monster_vortigaunt(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "squidspit" ))
+	{
+		squidspit(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "streak_spiral" ))
+	{
+		streak_spiral(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "trigger" ))
+	{
+		trigger(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "trigger_changetarget" ))
+	{
+		trigger_changetarget(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "trigger_counter" ))
+	{
+		trigger_counter(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "weapon_python" ))
+	{
+		weapon_python(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "item_helmet" ))
+	{
+		item_helmet(&ent->v);
+	}
+	else if(!Q_strcmp( pszClassName, "item_armorvest" ))
+	{
+		item_armorvest(&ent->v);
 	}
 	else
 	{

@@ -1442,12 +1442,12 @@ private:
 		//use progressive mode if possible
 		if(XGetAVPack() == XC_AV_PACK_HDTV && gVideoMode > 0)
 		{
-			/*if(videoFlags & XC_VIDEO_FLAGS_HDTV_1080i && gWidth == 1920 && gHeight == 1080)
+			if(videoFlags & XC_VIDEO_FLAGS_HDTV_1080i && gWidth == 1920 && gHeight == 1080)
 			{
-				//Out of memory very likely!
+				// about 21 MB of screen buffers: the engine only asks for it on a 128 MB console
 				params.Flags = D3DPRESENTFLAG_INTERLACED | D3DPRESENTFLAG_WIDESCREEN;
 			} 
-			else*/if(videoFlags & XC_VIDEO_FLAGS_HDTV_720p && gWidth == 1280 && gHeight == 720)
+			else if(videoFlags & XC_VIDEO_FLAGS_HDTV_720p && gWidth == 1280 && gHeight == 720)
 			{
 				params.Flags = D3DPRESENTFLAG_PROGRESSIVE | D3DPRESENTFLAG_WIDESCREEN;
 			}
@@ -4076,7 +4076,12 @@ int d3dSetMode(int width, int height/*, int bpp, int zbpp*/, int vmode)
 	gVideoMode = vmode;
 
 	// Check if HD is possible if selected
-	if(gWidth >= 1280 && gHeight >= 720) 
+	if(gWidth >= 1920 && gHeight >= 1080)
+	{
+		if(!(XGetAVPack() == XC_AV_PACK_HDTV) || !(XGetVideoFlags() & XC_VIDEO_FLAGS_HDTV_1080i))
+			return DISP_CHANGE_FAILED;
+	}
+	else if(gWidth >= 1280 && gHeight >= 720) 
 	{
 		if(!(XGetAVPack() == XC_AV_PACK_HDTV) || !(XGetVideoFlags() & XC_VIDEO_FLAGS_HDTV_720p))
 			return DISP_CHANGE_FAILED;

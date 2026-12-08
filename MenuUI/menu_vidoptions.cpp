@@ -66,14 +66,14 @@ static uiVidOptions_t	uiVidOptions;
 // gl_xbox_16bit: -1 auto, 0 32-bit, 1 16-bit, 2 DXT compressed; the spin control shows 0..3 in that order
 static const char *uiTextureNames[] = { "Textures: Auto", "Textures: Best", "Textures: Balanced", "Textures: Compact" };
 
-static const char *uiResolutionNames[] = { "Resolution: 480p", "Resolution: 720p" };
+static const char *uiResolutionNames[] = { "Resolution: 480p", "Resolution: 720p", "Resolution: 1080i" };
 
 static void UI_VidOptions_ResolutionText( void )
 {
 	int	i = (int)( uiVidOptions.resolution.curValue + 0.5f );
 
 	if( i < 0 ) i = 0;
-	if( i > 1 ) i = 1;
+	if( i > 2 ) i = 2;
 	uiVidOptions.resolution.generic.name = uiResolutionNames[i];
 }
 
@@ -116,7 +116,7 @@ static void UI_VidOptions_GetConfig( void )
 	uiVidOptions.textures.curValue = (float)( (int)CVAR_GET_FLOAT( "gl_xbox_16bit" ) + 1 );
 	UI_VidOptions_TextureText();
 
-	uiVidOptions.resolution.curValue = CVAR_GET_FLOAT( "vid_hd" ) ? 1.0f : 0.0f;
+	uiVidOptions.resolution.curValue = (float)bound( 0, (int)( CVAR_GET_FLOAT( "vid_hd" ) + 0.5f ), 2 );
 	UI_VidOptions_ResolutionText();
 
 	uiVidOptions.outlineWidth = 2;
@@ -373,9 +373,9 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.resolution.generic.width = 330;
 	uiVidOptions.resolution.generic.height = 26;
 	uiVidOptions.resolution.generic.callback = UI_VidOptions_Callback;
-	uiVidOptions.resolution.generic.statusText = "720p needs an HDTV cable and 720p turned on in the dashboard. It has no anti-aliasing and uses about 4 MB more memory. Applies the next time the game starts.";
+	uiVidOptions.resolution.generic.statusText = "720p and 1080i need an HDTV cable and that mode turned on in the dashboard. No anti-aliasing. 720p uses about 4 MB more memory, 1080i about 16 MB more (experimental on a 64 MB console). Applies the next time the game starts.";
 	uiVidOptions.resolution.minValue = 0.0f;
-	uiVidOptions.resolution.maxValue = 1.0f;
+	uiVidOptions.resolution.maxValue = 2.0f;
 	uiVidOptions.resolution.range = 1.0f;
 
 	uiVidOptions.textures.minValue = 0.0f;

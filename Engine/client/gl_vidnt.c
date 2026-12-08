@@ -117,6 +117,7 @@ vidmode_t vidmode[] =
 #ifdef _XBOX // Let's only load Xbox friendly resolutions
 { "640 x 480",		640,	480,	false	},
 { "1280 x 720",	    1280,	720,	true	},
+{ "1920 x 1080",	1920,	1080,	true	},	// 1080i, 128 MB consoles only
 #else
 { "640 x 480",		640,	480,	false	},
 { "800 x 600",		800,	600,	false	},
@@ -1528,8 +1529,19 @@ qboolean VID_SetMode( void )
 
 		if( xboxMode < 0 )
 		{
-			xboxMode = ( vid_hd && vid_hd->value ) ? 1 : 0;
-			Con_Printf( "Video: starting at %s (vid_hd %i)\n", xboxMode ? "1280x720" : "640x480", xboxMode );
+			MEMORYSTATUS	ms;
+
+			xboxMode = vid_hd ? (int)vid_hd->value : 0;
+			xboxMode = bound( 0, xboxMode, 2 );
+
+			// 1080i needs about 21 MB of screen buffers: that is a lot on a 64 MB console. It is tried anyway,
+			// the log line shows what was asked for if it fails.
+			ms.dwLength = sizeof( ms );
+			GlobalMemoryStatus( &ms );
+			if( xboxMode == 2 )
+				Con_Printf( "Video: 1080i asked for, %u KB physical memory, %u KB free\n", ms.dwTotalPhys / 1024, ms.dwAvailPhys / 1024 );
+
+			Con_Printf( "Video: starting at %s (vid_hd %i)\n", vidmode[xboxMode].desc, xboxMode );
 		}
 		err = R_ChangeDisplaySettings( xboxMode, fullscreen );
 	}
@@ -1814,7 +1826,7 @@ void GL_InitCommands( void )
 	vid_gamma = Cvar_Get( "gamma", "2.5", FCVAR_ARCHIVE, "gamma amount" );
 	vid_brightness = Cvar_Get( "brightness", "0.0", FCVAR_ARCHIVE, "brighntess factor" );
 	vid_mode = Cvar_Get( "vid_mode", 0, FCVAR_RENDERINFO|FCVAR_VIDRESTART, "display resolution mode" );
-	vid_hd = Cvar_Get( "vid_hd", "0", FCVAR_RENDERINFO, "Xbox: 1 = 720p on the next start, 0 = 480p" );
+	vid_hd = Cvar_Get( "vid_hd", "0", FCVAR_RENDERINFO, "Xbox: resolution on the next start, 0 = 480p, 1 = 720p, 2 = 1080i" );
 #ifndef _XBOX
 	vid_fullscreen = Cvar_Get( "fullscreen", "0", FCVAR_RENDERINFO|FCVAR_VIDRESTART, "enable fullscreen mode" );
 #endif

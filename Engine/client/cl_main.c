@@ -2578,6 +2578,14 @@ void CL_Escape_f( void )
 CL_InitLocal
 =================
 */
+static void CL_SaveSettings_f( void )
+{
+	// A console has no "quit": write the settings now so they survive a power off
+	Host_WriteOpenGLConfig();
+	Host_WriteVideoConfig();
+	Host_WriteConfig();
+}
+
 void CL_InitLocal( void )
 {
 	cls.state = ca_disconnected;
@@ -2651,6 +2659,7 @@ void CL_InitLocal( void )
 	Cvar_Get( "direct", "1", FCVAR_ARCHIVE, "direct lighting level (legacy, unused)" );
 
 	// server commands
+	Cmd_AddCommand( "savesettings", CL_SaveSettings_f, "write config.cfg, opengl.cfg and video.cfg now" );
 	Cmd_AddCommand ("noclip", NULL, "enable or disable no clipping mode" );
 	Cmd_AddCommand ("notarget", NULL, "notarget mode (monsters do not see you)" );
 	Cmd_AddCommand ("fullupdate", NULL, "re-init HUD on start demo recording" );

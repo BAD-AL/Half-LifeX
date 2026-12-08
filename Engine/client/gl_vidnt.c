@@ -81,6 +81,7 @@ convar_t	*vid_fullscreen;
 convar_t	*vid_brightness;
 convar_t	*vid_gamma;
 convar_t	*vid_mode;
+convar_t	*vid_hd;		// Xbox: 1 = 720p on the next start (needs an HDTV cable and 720p in the dashboard)
 
 byte		*r_temppool;
 
@@ -1519,10 +1520,29 @@ qboolean VID_SetMode( void )
 #endif
 	SetBits( gl_vsync->flags, FCVAR_CHANGED );
 
+#ifdef _XBOX
+	// The Direct3D device is created once, so the resolution is chosen at the first start
+	// and kept: vid_hd only takes effect the next time the game starts.
+	{
+		static int	xboxMode = -1;
+
+		if( xboxMode < 0 )
+		{
+			xboxMode = ( vid_hd && vid_hd->value ) ? 1 : 0;
+			Con_Printf( "Video: starting at %s (vid_hd %i)\n", xboxMode ? "1280x720" : "640x480", xboxMode );
+		}
+		err = R_ChangeDisplaySettings( xboxMode, fullscreen );
+	}
+	if( err == rserr_ok )
+	{
+		glConfig.prev_mode = vid_mode->value;
+	}
+#else
 	if(( err = R_ChangeDisplaySettings( vid_mode->value, fullscreen )) == rserr_ok )
 	{
 		glConfig.prev_mode = vid_mode->value;
 	}
+#endif
 #ifdef _XBOX
 	else
 	{
@@ -1794,6 +1814,7 @@ void GL_InitCommands( void )
 	vid_gamma = Cvar_Get( "gamma", "2.5", FCVAR_ARCHIVE, "gamma amount" );
 	vid_brightness = Cvar_Get( "brightness", "0.0", FCVAR_ARCHIVE, "brighntess factor" );
 	vid_mode = Cvar_Get( "vid_mode", 0, FCVAR_RENDERINFO|FCVAR_VIDRESTART, "display resolution mode" );
+	vid_hd = Cvar_Get( "vid_hd", "0", FCVAR_RENDERINFO, "Xbox: 1 = 720p on the next start, 0 = 480p" );
 #ifndef _XBOX
 	vid_fullscreen = Cvar_Get( "fullscreen", "0", FCVAR_RENDERINFO|FCVAR_VIDRESTART, "enable fullscreen mode" );
 #endif

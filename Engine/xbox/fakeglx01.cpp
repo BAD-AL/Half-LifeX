@@ -1458,8 +1458,8 @@ private:
 			else if(videoFlags & XC_VIDEO_FLAGS_HDTV_480p)
 			{
 				//Force valid resolution and at least try progressive mode
-				gWidth = 640;
-				gHeight = 480;
+				params.BackBufferWidth = gWidth = 640;
+				params.BackBufferHeight = gHeight = 480;
 				params.Flags = D3DPRESENTFLAG_PROGRESSIVE;
 			}
 			else
@@ -1475,6 +1475,11 @@ private:
 			params.BackBufferHeight = gHeight = 480;
 			params.Flags = D3DPRESENTFLAG_INTERLACED;
 		}
+
+		// 2x multisampling doubles the colour and depth buffers: about 14.7 MB at 720p against
+		// 4.9 MB at 480p. Without it 720p needs about 9.2 MB.
+		if( params.BackBufferWidth >= 1280 )
+			params.MultiSampleType = D3DMULTISAMPLE_NONE;
 
 		// Create the Direct3D device.
 		hr =  m_pD3D->CreateDevice( 0, D3DDEVTYPE_HAL, NULL, D3DCREATE_HARDWARE_VERTEXPROCESSING, &params, &m_pD3DDev );

@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_ALLOW_MATERIALS	7
 #define ID_SHOW_INFO	8
 #define ID_TEXTURES	9
+#define ID_RESOLUTION	10
 
 typedef struct
 {
@@ -55,6 +56,7 @@ typedef struct
 	menuCheckBox_s	hiTextures;
 	menuCheckBox_s	showInfo;
 	menuSpinControl_s	textures;
+	menuSpinControl_s	resolution;
 
 	HIMAGE		hTestImage;
 } uiVidOptions_t;
@@ -63,6 +65,17 @@ static uiVidOptions_t	uiVidOptions;
 
 // gl_xbox_16bit: -1 auto, 0 32-bit, 1 16-bit, 2 DXT compressed; the spin control shows 0..3 in that order
 static const char *uiTextureNames[] = { "Textures: Auto", "Textures: Best", "Textures: Balanced", "Textures: Compact" };
+
+static const char *uiResolutionNames[] = { "Resolution: 480p", "Resolution: 720p" };
+
+static void UI_VidOptions_ResolutionText( void )
+{
+	int	i = (int)( uiVidOptions.resolution.curValue + 0.5f );
+
+	if( i < 0 ) i = 0;
+	if( i > 1 ) i = 1;
+	uiVidOptions.resolution.generic.name = uiResolutionNames[i];
+}
 
 static void UI_VidOptions_TextureText( void )
 {
@@ -103,6 +116,9 @@ static void UI_VidOptions_GetConfig( void )
 	uiVidOptions.textures.curValue = (float)( (int)CVAR_GET_FLOAT( "gl_xbox_16bit" ) + 1 );
 	UI_VidOptions_TextureText();
 
+	uiVidOptions.resolution.curValue = CVAR_GET_FLOAT( "vid_hd" ) ? 1.0f : 0.0f;
+	UI_VidOptions_ResolutionText();
+
 	uiVidOptions.outlineWidth = 2;
 	UI_ScaleCoords( NULL, NULL, &uiVidOptions.outlineWidth, NULL );
 }
@@ -121,6 +137,8 @@ static void UI_VidOptions_UpdateConfig( void )
 	CVAR_SET_FLOAT( "host_allow_materials", uiVidOptions.hiTextures.enabled );
 	CVAR_SET_FLOAT( "gl_xbox_16bit", uiVidOptions.textures.curValue - 1.0f );
 	UI_VidOptions_TextureText();
+	CVAR_SET_FLOAT( "vid_hd", uiVidOptions.resolution.curValue );
+	UI_VidOptions_ResolutionText();
 
 	if( CVAR_GET_FLOAT( "gl_ignorehwgamma" ))
 		PIC_SetGamma( uiVidOptions.hTestImage, RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 1.8f, 3.0f ));
@@ -136,6 +154,8 @@ static void UI_VidOptions_SetConfig( void )
 	CVAR_SET_FLOAT( "host_allow_materials", uiVidOptions.hiTextures.enabled );
 	CVAR_SET_FLOAT( "gl_xbox_16bit", uiVidOptions.textures.curValue - 1.0f );
 	UI_VidOptions_TextureText();
+	CVAR_SET_FLOAT( "vid_hd", uiVidOptions.resolution.curValue );
+	UI_VidOptions_ResolutionText();
 
 	if( CVAR_GET_FLOAT( "gl_ignorehwgamma" ))
 		CVAR_SET_FLOAT( "gamma", RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 1.8f, 3.0f ));
@@ -215,6 +235,7 @@ static void UI_VidOptions_Callback( void *self, int event )
 	{
 	case ID_DONE:
 		UI_VidOptions_SetConfig();
+		CLIENT_COMMAND( FALSE, "savesettings\n" );	// no quit on a console: write the settings now
 		UI_PopMenu();
 		break;
 	}
@@ -344,6 +365,19 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.textures.generic.height = 26;
 	uiVidOptions.textures.generic.callback = UI_VidOptions_Callback;
 	uiVidOptions.textures.generic.statusText = "Best: most memory. Balanced: 16-bit. Compact: smallest, fits big maps. Applies to the next level you load.";
+	uiVidOptions.resolution.generic.id = ID_RESOLUTION;
+	uiVidOptions.resolution.generic.type = QMTYPE_SPINCONTROL;
+	uiVidOptions.resolution.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
+	uiVidOptions.resolution.generic.x = 135;
+	uiVidOptions.resolution.generic.y = 705;
+	uiVidOptions.resolution.generic.width = 330;
+	uiVidOptions.resolution.generic.height = 26;
+	uiVidOptions.resolution.generic.callback = UI_VidOptions_Callback;
+	uiVidOptions.resolution.generic.statusText = "720p needs an HDTV cable and 720p turned on in the dashboard. It has no anti-aliasing and uses about 4 MB more memory. Applies the next time the game starts.";
+	uiVidOptions.resolution.minValue = 0.0f;
+	uiVidOptions.resolution.maxValue = 1.0f;
+	uiVidOptions.resolution.range = 1.0f;
+
 	uiVidOptions.textures.minValue = 0.0f;
 	uiVidOptions.textures.maxValue = 3.0f;
 	uiVidOptions.textures.range = 1.0f;
@@ -368,6 +402,7 @@ static void UI_VidOptions_Init( void )
 #ifdef _XBOX
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.showInfo );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.textures );
+	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.resolution );
 #endif
 }
 

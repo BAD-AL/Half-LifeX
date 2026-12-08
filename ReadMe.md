@@ -187,6 +187,11 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   enabled in the dashboard, otherwise it starts at 480p. At 720p the anti-aliasing is off. It costs a steady 4.6-4.8 MB
   of memory on Half-Life and 4.4-4.5 MB on Blue Shift; both tours pass every map, with 2.5 MB free at the lowest on
   Half-Life (`c5a1`, loading) and 1.7 MB on Blue Shift (`ba_power1`).
+- **1080i** (Resolution, third setting) is there for fun and is not guarded. It needs an HDTV cable and 1080i enabled in the
+  dashboard. It costs about 17 MB more memory than 480p (13 MB more than 720p), so it fits a 128 MB console (30-50 MB
+  free in xemu with 128 MB) but not a 64 MB one: on real 64 MB hardware it reaches the menu and loads a level with
+  1.4 MB free, runs at about 20 fps and runs out of memory on the next level change. It doesn't look better than 720p,
+  and 720p runs much better. Use 720p.
 - **Lock On** (right stick click by default, listed in Controls as "Lock on to enemy (tap)"): the view turns smoothly
   onto the closest visible enemy in front of you and follows it until you tap again, it dies, or it stays out of sight
   for 1.5 s. Friends are not targeted. The game's bullet aim assist is unchanged.

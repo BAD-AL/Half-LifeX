@@ -15,12 +15,14 @@ original Half-Life data (the campaign in `pak0.pak`). The data of the newer Stea
 ## What works
 
 - **Campaign:** all 95 campaign maps (Black Mesa Inbound to Conclusion) load, save and open the pause menu on a 64 MB
-  console. A scripted visit of every map ran without a crash. Free memory is thin on a few maps (`c2a5e`, `c2a5f`,
-  `c4a3`, `c5a1`), so play there is the most likely place to still run out. The Hazard Course works.
+  console. A scripted visit of every map ran without a crash, and with the default Compact textures the lowest free
+  memory on any map while loading was about 7 MB (median 12 MB). The Hazard Course works.
 - **Saving and loading:** quick save, named saves, load, delete. Saves show up in the Xbox dashboard.
 - **Menus:** every menu can be used with the pad (see below). Mouse-only things are hidden.
 - **128 MB consoles** are unaffected, but only the 64 MB settings have been tuned.
-- Not tested: Blue Shift, Opposing Force, loading PC saves, multiplayer (hidden from the menu).
+- **Blue Shift** (your own copy of its files, put in the `valve` folder with a `maplist.txt`) passed the memory tour on
+  all 37 maps with Compact textures. It has only been played through the tour, not start to finish.
+- Not tested: Opposing Force (not supported), loading PC saves, multiplayer (hidden from the menu).
 
 ## Screenshots
 
@@ -83,8 +85,10 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
 - **Memory:** about 30 MB of waste was removed (buffers sized for a PC, menu art, 32-bit textures, save buffers, the old
   level kept in memory during a level change, and more) so that the campaign fits. Details and measurements:
   [notes/memory_savings.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/memory_savings.html), which also lists the ideas not done yet.
-- **Textures** are uploaded as 16-bit on consoles with 64 MB or less (`gl_xbox_16bit`: -1 auto (default), 0 off, 1 on).
-  Lightmaps stay 32-bit.
+- **Textures** can be set in Video options, **Textures**: Auto (default), Best (32-bit), Balanced (16-bit) or Compact
+  (DXT compressed, 4-8 bits per pixel). Auto picks Compact on a 64 MB console. It applies to the next level that loads
+  (`gl_xbox_16bit`: -1 auto, 0 32-bit, 1 16-bit, 2 DXT). Lightmaps, fonts, menu and HUD art stay uncompressed. Compact
+  freed about 5.6 MB per map on average compared with 16-bit, and the difference is hard to see.
 - **Storage:** the game folder is only read. Settings (`config.cfg`, `video.cfg`, `opengl.cfg`) go to `T:` and saves go
   to a "Half-LifeX saves" container in `U:`, so the dashboard shows and can delete them. Title ID `0x5641484C`. If `T:`
   or `U:` can't be set up everything stays in the game folder. A `config.cfg` or `save` folder in the game folder is
@@ -100,8 +104,8 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
 
 ## Known issues
 
-- Free memory is under 1 MB at its lowest while loading `c2a5e`, `c2a5f`, `c4a3` and `c5a1` (and while playing
-  `c2a5e`). Combat may need more than the tour's idle 15 seconds show.
+- Free memory is tightest on `c5a1`, `c4a3` and `c2a5f` (about 7 MB while loading with Compact textures; with Balanced
+  textures they went below 1 MB). Combat may need more than the tour's idle 15 seconds show.
 - Saves from the older Xbox builds (save format 0.65) can't be loaded (this engine uses 0.71, like PC Steam saves); they
   are ignored and left alone. Loading PC saves has not been tested.
 - A save made with under 1 MB free has no thumbnail.

@@ -157,3 +157,27 @@ td.warn { background: var(--hl-warn); }
 
 .hl-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--hl-amber-dim); color: var(--hl-text-dim); font-size: .8rem; }
 .hl-footer a { letter-spacing: 0; text-transform: none; }
+
+/* ---- unit switch (KB / MB) above the memory tables ---- */
+.units { text-align: right; margin: .6rem 0 .3rem; color: var(--hl-text-dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; }
+.units button {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--hl-amber);
+  background: var(--hl-panel);
+  border: 1px solid var(--hl-amber-dim);
+  padding: .15rem .8rem;
+  margin-left: .25rem;
+  cursor: pointer;
+  transition: text-shadow .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.units button:hover { border-color: var(--hl-amber); text-shadow: 0 0 10px var(--hl-amber); }
+.units button.on {
+  color: #111;
+  background: var(--hl-amber);
+  border-color: var(--hl-amber-hot);
+  box-shadow: 0 0 10px rgba(255, 154, 0, .45);
+  text-shadow: none;
+}
+.units button:focus-visible { outline: 1px solid var(--hl-amber-hot); outline-offset: 2px; }

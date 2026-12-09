@@ -400,6 +400,12 @@ private:
 	int m_fOn;
 	float m_fFade;
 	int m_iWidth; // width of the battery innards
+
+	// Opposing Force: the flashlight key is the night vision goggles, drawn as a green noise overlay
+	void DrawNightVision( void );
+	HSPRITE m_nvSprite;
+	int m_nvTried;
+	int m_nvLastFrame;
 };
 
 //

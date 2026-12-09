@@ -29,6 +29,9 @@ int CHudFlashlight::Init( void)
 {
 	m_fFade = 0;
 	m_fOn = 0;
+	m_nvSprite = 0;
+	m_nvTried = 0;
+	m_nvLastFrame = 0;
 
 	HOOK_MESSAGE( Flashlight );
 	HOOK_MESSAGE( FlashBat );
@@ -44,6 +47,59 @@ void CHudFlashlight::Reset( void )
 {
 	m_fFade = 0;
 	m_fOn = 0;
+}
+
+// Opposing Force draws the night vision as tiles of a noise sprite over the whole screen, in green, with a random
+// frame each time. The sprite is only loaded (once) for that game, so Half-Life and Blue Shift never touch it.
+void CHudFlashlight::DrawNightVision( void )
+{
+	int frames, frame, width, height, x, y;
+	wrect_t rc;
+
+	if( !m_nvTried )
+	{
+		const char *gamedir = gEngfuncs.pfnGetGameDirectory();
+
+		m_nvTried = 1;
+		// the engine returns the whole path (root and game folder), so look at the end of it
+		int len = gamedir ? (int)strlen( gamedir ) : 0;
+
+		if( len >= 7 && !stricmp( gamedir + len - 7, "gearbox" ))
+			m_nvSprite = SPR_Load( "sprites/of_nv_b.spr" );
+		gEngfuncs.Con_Printf( "night vision: game dir \"%s\", sprite %d\n", gamedir ? gamedir : "?", m_nvSprite );
+	}
+
+	if( !m_nvSprite )
+		return;
+
+	frames = gEngfuncs.pfnSPR_Frames( m_nvSprite );
+	if( frames <= 0 )
+		return;
+
+	frame = rand() % frames;
+	if( frame == m_nvLastFrame && frames > 1 )
+		frame = ( frame + 1 ) % frames;
+	m_nvLastFrame = frame;
+
+	width = gEngfuncs.pfnSPR_Width( m_nvSprite, 0 );
+	height = gEngfuncs.pfnSPR_Height( m_nvSprite, 0 );
+	if( width <= 0 || height <= 0 )
+		return;
+
+	gEngfuncs.pfnSPR_Set( m_nvSprite, 0, 170, 0 );
+
+	for( x = 0; x < ScreenWidth; x += width )
+	{
+		rc.left = 0;
+		rc.right = ( x + width >= ScreenWidth ) ? ScreenWidth - x : width;
+
+		for( y = 0; y < ScreenHeight; y += height )
+		{
+			rc.top = 0;
+			rc.bottom = ( y + height >= ScreenHeight ) ? ScreenHeight - y : height;
+			gEngfuncs.pfnSPR_DrawAdditive( frame, x, y, &rc );
+		}
+	}
 }
 
 int CHudFlashlight::VidInit( void )
@@ -122,6 +178,8 @@ int CHudFlashlight::Draw( float flTime )
 
 		SPR_Set( m_hBeam, r, g, b );
 		SPR_DrawAdditive( 0, x, y, m_prcBeam );
+
+		DrawNightVision();
 	}
 
 	// draw the flashlight energy level

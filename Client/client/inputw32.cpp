@@ -57,6 +57,7 @@ extern cvar_t	*cl_movespeedkey;
 #ifdef _XBOX //MARTY
 extern cvar_t	*cl_invert_look;
 extern cvar_t	*cl_rthumb_sensitivity;
+extern cvar_t	*cl_rthumb_walkscale;
 #endif
 
 // mouse variables
@@ -251,16 +252,12 @@ void IN_UpdateThumbStickAxes(float frametime, usercmd_t *cmd, float rawvalue, in
 	value = (rawvalue / 128.0);
 	svalue = value * cl_rthumb_sensitivity->value; //3.5;
 
-	// Handle +speed
+	// Handle +speed (walk): holding it slows the right stick down for fine aiming. aspeed used to be set
+	// only without +speed, so with it held the look speed was whatever was left on the stack.
+	speed = 1;
 	if (in_speed.state & 1)
-	{
-		speed = cl_movespeedkey->value; //2.0;
-	}
-	else
-	{
-		speed = 1;
-		aspeed = speed * frametime;
-	}
+		speed = cl_rthumb_walkscale->value;
+	aspeed = speed * frametime;
 
 	if(fabs(value) > 0.15)
 	{

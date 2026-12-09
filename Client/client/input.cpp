@@ -56,6 +56,7 @@ cvar_t	*cl_anglespeedkey;
 #ifdef _XBOX //MARTY
 cvar_t	*cl_invert_look;
 cvar_t	*cl_rthumb_sensitivity;
+cvar_t	*cl_rthumb_walkscale;
 #endif
 
 /*
@@ -860,6 +861,7 @@ void InitInput( void )
 #ifdef _XBOX
 	cl_invert_look	= CVAR_REGISTER ( "cl_invert_look", "0", FCVAR_ARCHIVE );
 	cl_rthumb_sensitivity = CVAR_REGISTER ( "cl_rthumb_sensitivity", "3.5", FCVAR_ARCHIVE );
+	cl_rthumb_walkscale = CVAR_REGISTER ( "cl_rthumb_walkscale", "0.4", FCVAR_ARCHIVE );	// right stick speed while walk is held
 #endif
 
 	// initialize inputs

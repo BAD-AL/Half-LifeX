@@ -1,4 +1,4 @@
-# Half-LifeX - Beta 0.91 (64 MB branch)
+# Half-LifeX - Beta 0.99 (64 MB branch)
 
 Half-Life 1 and Half-Life: Blue Shift on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Direct3D 8).
 

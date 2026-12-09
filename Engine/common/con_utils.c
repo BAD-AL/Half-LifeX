@@ -918,13 +918,15 @@ Host_WriteConfig
 Writes key bindings and archived cvars to config.cfg
 ===============
 */
+qboolean Host_SettingsCleared = false;	// after "clearsettings": nothing may write them again
+
 void Host_WriteConfig( void )
 {
 	kbutton_t	*mlook = NULL;
 	kbutton_t	*jlook = NULL;
 	file_t	*f;
 
-	if( !clgame.hInstance ) return;
+	if( !clgame.hInstance || Host_SettingsCleared ) return;
 
 	f = FS_Open( "config.cfg", "w", false );
 	if( f )
@@ -999,6 +1001,8 @@ void Host_WriteOpenGLConfig( void )
 {
 	file_t	*f;
 
+	if( Host_SettingsCleared ) return;
+
 	f = FS_Open( "opengl.cfg", "w", false );
 	if( f )
 	{
@@ -1024,6 +1028,8 @@ save render variables into video.cfg
 void Host_WriteVideoConfig( void )
 {
 	file_t	*f;
+
+	if( Host_SettingsCleared ) return;
 
 	f = FS_Open( "video.cfg", "w", false );
 	if( f )

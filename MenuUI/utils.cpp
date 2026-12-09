@@ -2309,6 +2309,8 @@ static const char *s_xboxBannerTitles[][2] =
 {
 	{ "head_advanced",		"Advanced" },
 	{ "head_advoptions",	"Advanced options" },
+	{ "head_padcontrols",	"Controller options" },
+	{ "head_fonttest",	"Font Select" },
 	{ "head_audio",		"Audio" },
 	{ "head_cheats",		"Cheats" },
 	{ "head_config",		"Configuration" },

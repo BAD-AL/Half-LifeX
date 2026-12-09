@@ -2586,6 +2586,19 @@ static void CL_SaveSettings_f( void )
 	Host_WriteConfig();
 }
 
+extern qboolean Host_SettingsCleared;
+
+static void CL_ClearSettings_f( void )
+{
+	// wipe what the game saved, make sure the shutdown doesn't write it again, and go back to the dashboard
+	FS_Delete( "config.cfg" );
+	FS_Delete( "video.cfg" );
+	FS_Delete( "opengl.cfg" );
+	Host_SettingsCleared = true;
+	Con_Printf( "Settings cleared: config.cfg, video.cfg and opengl.cfg deleted\n" );
+	Sys_Quit();
+}
+
 void CL_InitLocal( void )
 {
 	cls.state = ca_disconnected;
@@ -2659,6 +2672,7 @@ void CL_InitLocal( void )
 	Cvar_Get( "direct", "1", FCVAR_ARCHIVE, "direct lighting level (legacy, unused)" );
 
 	// server commands
+	Cmd_AddCommand( "clearsettings", CL_ClearSettings_f, "delete config.cfg, opengl.cfg and video.cfg and quit" );
 	Cmd_AddCommand( "savesettings", CL_SaveSettings_f, "write config.cfg, opengl.cfg and video.cfg now" );
 	Cmd_AddCommand ("noclip", NULL, "enable or disable no clipping mode" );
 	Cmd_AddCommand ("notarget", NULL, "notarget mode (monsters do not see you)" );

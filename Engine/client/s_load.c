@@ -124,11 +124,74 @@ static wavdata_t *S_CreateDefaultSound( void )
 S_LoadSound
 =================
 */
+#ifdef _XBOX
+static int s_loadClock;
+int s_perfReads, s_perfReleased;	// for the PERF line in the log (Host_Frame)
+
+/*
+=================
+S_MakeRoom
+
+Sounds are read when they first play (s_lazyload), and with ~1 MB free on the biggest levels they would use it
+all up during a fight. Low on memory, give back the sounds that were asked for longest ago and are not playing.
+=================
+*/
+static void S_MakeRoom( void )
+{
+	MEMORYSTATUS	ms;
+	size_t		freed = 0;
+	int		evicted = 0;
+
+	ms.dwLength = sizeof( ms );
+	GlobalMemoryStatus( &ms );
+	if( ms.dwAvailPhys >= 1536 * 1024 )
+		return;
+
+	while( freed < 600 * 1024 )
+	{
+		sfx_t	*sfx, *oldest = NULL;
+		int	i, j;
+
+		for( i = 0, sfx = s_knownSfx; i < s_numSfx; i++, sfx++ )
+		{
+			if( !sfx->name[0] || !sfx->cache )
+				continue;
+
+			if( oldest && sfx->lastused >= oldest->lastused )
+				continue;
+
+			// in use by a channel (playing, looping or ambient): the mixer reads its data directly
+			for( j = 0; j < total_channels; j++ )
+				if( channels[j].sfx == sfx ) break;
+			if( j < total_channels )
+				continue;
+
+			oldest = sfx;
+		}
+
+		if( !oldest ) break;
+
+		s_perfReleased++;
+		freed += oldest->cache->size;
+		FS_FreeSound( oldest->cache );
+		oldest->cache = NULL;
+		evicted++;
+	}
+
+	if( evicted )
+		Con_Printf( "sound cache: %i sounds released (%i KB) with %i KB free\n", evicted, (int)( freed / 1024 ), (int)( ms.dwAvailPhys / 1024 ));
+}
+#endif
+
 wavdata_t *S_LoadSound( sfx_t *sfx )
 {
 	wavdata_t	*sc = NULL;
 
 	if( !sfx ) return NULL;
+
+#ifdef _XBOX
+	sfx->lastused = ++s_loadClock;
+#endif
 
 	// see if still in memory
 	if( sfx->cache )
@@ -136,6 +199,11 @@ wavdata_t *S_LoadSound( sfx_t *sfx )
 
 	if( !COM_CheckString( sfx->name ))
 		return NULL;
+
+#ifdef _XBOX
+	S_MakeRoom();
+	s_perfReads++;
+#endif
 
 	// load it from disk
 	if( Q_stricmp( sfx->name, "*default" ))
@@ -309,6 +377,17 @@ void S_EndRegistration( void )
 		if( sfx->servercount != s_registration_sequence )
 			S_FreeSound( sfx ); // don't need this sound
 	}
+
+#ifdef _XBOX
+	// a 64 MB console: a sound is read the first time it plays (S_LoadSound is called by the play code), not
+	// all of them at level load. Opposing Force precaches many sounds that a level never plays: ~2.7 MB.
+	// s_lazyload 0 loads everything in again.
+	if( Cvar_Get( "s_lazyload", "1", FCVAR_ARCHIVE, "Xbox: load sounds when they first play, not at level load" )->value )
+	{
+		s_registering = false;
+		return;
+	}
+#endif
 
 	// load everything in
 	for( i = 0, sfx = s_knownSfx; i < s_numSfx; i++, sfx++ )

@@ -91,7 +91,7 @@ bindings until then):
 | Left trigger | Jump |
 | Right trigger | Fire |
 | White | Alternate fire |
-| Black | Walk (hold: the left stick is scaled to 30%) |
+| Black | Walk (hold: the left stick is scaled to 30% and the right stick slows down, for fine aiming) |
 | D-pad left / right | Previous / next weapon slot |
 | D-pad up / down | Previous / next weapon |
 | Left stick click | Duck (hold) |
@@ -192,11 +192,24 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   free in xemu with 128 MB) but not a 64 MB one: on real 64 MB hardware it reaches the menu and loads a level with
   1.4 MB free, runs at about 20 fps and runs out of memory on the next level change. It doesn't look better than 720p,
   and 720p runs much better. Use 720p.
+- **Controller options** (Controls, **Adv Controller**): Look speed (right stick), Walk aim slow down (how much holding
+  Walk slows the right stick, 40% by default), Invert look, Crosshair and Autoaim. The old **Adv controls** button is the
+  mouse and keyboard screen. Controls has one **Done** button (bindings are saved as you set them, so there is nothing to
+  cancel).
 - **Lock On** (right stick click by default, listed in Controls as "Lock on to enemy (tap)"): the view turns smoothly
   onto the closest visible enemy in front of you and follows it until you tap again, it dies, or it stays out of sight
   for 1.5 s. Friends are not targeted. The game's bullet aim assist is unchanged.
-- **Settings are saved straight away** when you leave Video options (the console never quits, so the engine's save on
-  exit never ran).
+- **Settings are saved when you leave the screen** (Controls after every change, Controller options, Audio and Video
+  options with Done or B), because the console never quits and the engine's save on exit never ran. A **Settings saved**
+  box appears in the top right corner for two seconds.
+- **Clear settings** (Configuration): after a confirmation (A is Ok, B is Cancel) it deletes `config.cfg`, `video.cfg`
+  and `opengl.cfg` from `T:` and returns to the dashboard. The next start uses the defaults. Saved games are not touched.
+- **Font Select** (Configuration): shows the title and button font and the small menu text sizes, with the screen
+  resolution. **White** steps through nine looks (font size 0, 1 or 2, scale, bold, smoothing); the caption names the
+  look, and the one you stop on is kept. It's for judging readability, for example at 720p.
+- **Screen shots:** the Controls list has "Take screen shot". It writes a BMP at the current resolution to
+  `Screenshots` next to the XBE (`D:` when the game runs, so it needs the game on the hard drive, not an ISO), named
+  `<map>_0000.bmp`, `<map>_0001.bmp` and so on. It takes a few seconds, and on a 64 MB console the memory is tight at 720p.
 - **Loading screens are silent:** the sound output is stopped while a level loads and restarted afterwards. Before, the
   old audio looped for a few seconds in the middle of a load.
 - **Saves that don't fit in memory** are refused with a message instead of stopping the game.

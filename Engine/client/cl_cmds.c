@@ -196,7 +196,12 @@ qboolean CL_SnapshotGetName( int lastnum, char *filename )
 	lastnum -= c * 10;
 	d = lastnum;
 
+#ifdef _XBOX
+	// the write folder is the drive root here, where ".." leads nowhere: use D:\Screenshots\ (next to the XBE)
+	Q_sprintf( filename, "./Screenshots/%s_%i%i%i%i.bmp", clgame.mapname, a, b, c, d );
+#else
 	Q_sprintf( filename, "../%s_%i%i%i%i.bmp", clgame.mapname, a, b, c, d );
+#endif
 
 	return true;
 }
@@ -274,13 +279,30 @@ void CL_SnapShot_f( void )
 			if( !CL_SnapshotGetName( i, checkname ))
 				return;	// no namespace
 
+#ifdef _XBOX
+			{
+				// the picture is written straight to D:, where the game's file system can't see it: ask the drive
+				char	drivepath[MAX_SYSPATH];
+				char	*s;
+
+				Q_snprintf( drivepath, sizeof( drivepath ), "D:\\%s", checkname + 2 );
+
+				for( s = drivepath; *s; s++ )
+					if( *s == '/' ) *s = '\\';
+
+				if( GetFileAttributes( drivepath ) == 0xFFFFFFFF )
+					break;
+			}
+#else
 			if( !FS_FileExists( checkname, false ))
 				break;
+#endif
 		}
 
 		FS_AllowDirectPaths( false );
 		Q_strncpy( cls.shotname, checkname, sizeof( cls.shotname ));
 		cls.scrshot_action = scrshot_snapshot; // build new frame for screenshot
+		Con_Printf( "Snapshot: requested, will write %s\n", cls.shotname );
 	}
 
 	cls.envshot_vieworg = NULL; // no custom view

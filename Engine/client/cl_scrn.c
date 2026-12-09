@@ -337,9 +337,10 @@ void SCR_MakeScreenShot( void )
 	// report
 	if( iRet )
 	{
-		// snapshots don't writes message about image		
-		if( cls.scrshot_action != scrshot_snapshot )
-			Con_Reportf( "Write %s\n", cls.shotname );
+		// snapshots used to be silent: say where it went, a console has no other way to tell
+		if( cls.scrshot_action == scrshot_snapshot )
+			Con_Printf( "Snapshot: wrote %s (%ix%i)\n", cls.shotname, glState.width, glState.height );
+		else Con_Reportf( "Write %s\n", cls.shotname );
 	}
 	else Con_Printf( S_ERROR "Unable to write %s\n", cls.shotname );
 

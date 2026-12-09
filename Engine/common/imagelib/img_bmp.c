@@ -370,6 +370,9 @@ qboolean Image_SaveBMP( const char *name, rgbdata_t *pix )
 	int x, y;
 	int pixel_size = 3;
 	int dst_pixel_size = 4;
+	int dx;
+	// a snapshot ("./name") comes out mirrored left to right with the loop below: write each row the other way round
+	qboolean snapshot = ( name[0] == '.' && ( name[1] == '/' || name[1] == '\\' ) );
 
 	pD3dDevice = d3dGetDevice();
 
@@ -425,7 +428,8 @@ qboolean Image_SaveBMP( const char *name, rgbdata_t *pix )
 				else
 					pixel.a = 0; // no alpha
 			
-				memcpy(&dstdata[lockrect.Pitch * y + dst_pixel_size * x], &pixel, dst_pixel_size);
+				dx = snapshot ? ( pix->width - 1 - x ) : x;
+				memcpy(&dstdata[lockrect.Pitch * y + dst_pixel_size * dx], &pixel, dst_pixel_size);
 
 				srcdata -= pixel_size;
 			}
@@ -434,14 +438,28 @@ qboolean Image_SaveBMP( const char *name, rgbdata_t *pix )
 
 	IDirect3DSurface8_UnlockRect(locksurf);
 
-	Q_snprintf( strPath, sizeof( strPath ), "%s%s", FS_XboxWriteRoot( name ), name );
+	if( snapshot )
+	{
+		// a snapshot: it goes next to the XBE (D:), where the player can find it. The settings drive T: that other
+		// files use is no place for 2.7 MB pictures, and writing there failed.
+		Q_snprintf( strPath, sizeof( strPath ), "D:\\%s", name + 2 );
+	}
+	else Q_snprintf( strPath, sizeof( strPath ), "%s%s", FS_XboxWriteRoot( name ), name );
+	{
+		char	*s;
+
+		// XGWriteSurfaceToFile doesn't accept a forward slash in the path
+		for( s = strPath; *s; s++ )
+			if( *s == '/' ) *s = '\\';
+	}
 	FS_CreatePath( strPath );
-	XGWriteSurfaceToFile(locksurf, strPath);
+	hr = XGWriteSurfaceToFile(locksurf, strPath);
+	Con_Printf( "Image_SaveBMP: %s (%ix%i): %s, hr=0x%08x\n", strPath, pix->width, pix->height, FAILED( hr ) ? "FAILED" : "ok", (unsigned int)hr );
 
 	if(locksurf)
 		IDirect3DSurface8_Release(locksurf);
 
-	return TRUE; // Pix is freed downstream
+	return !FAILED( hr ); // Pix is freed downstream
 }
 
 #else // #ifndef _XBOX

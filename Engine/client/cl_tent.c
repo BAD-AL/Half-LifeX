@@ -2531,6 +2531,10 @@ void CL_ClearLightStyles( void )
 	memset( cl.lightstyles, 0, sizeof( cl.lightstyles ));
 }
 
+#ifdef _XBOX
+int cl_perfLightstyles;	// for the PERF line in the log (Host_Frame)
+#endif
+
 void CL_SetLightstyle( int style, const char *s, float f )
 {
 	int		i, k;
@@ -2541,6 +2545,9 @@ void CL_SetLightstyle( int style, const char *s, float f )
 	Assert( style >= 0 && style < MAX_LIGHTSTYLES );
 
 	ls = &cl.lightstyles[style];
+#ifdef _XBOX
+	cl_perfLightstyles++;
+#endif
 
 	Q_strncpy( ls->pattern, s, sizeof( ls->pattern ));
 

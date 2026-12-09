@@ -2367,7 +2367,7 @@ void R_InitImages( void )
 R_TextureMemReport
 
 Texture memory by kind, as FakeGLx stores it: mip level 0 only (FakeGLx drops the
-other levels), 2 bytes per pixel for the 16-bit formats, 1 for luminance/alpha, else 4.
+other levels), 4 or 8 bits per pixel for DXT, 16 for the 16-bit formats, 8 for luminance/alpha, else 32.
 Also counts source images kept in system memory (TF_KEEP_SOURCE).
 ===============
 */
@@ -2391,20 +2391,24 @@ void R_TextureMemReport( void )
 	for( i = 1, tex = gl_textures + 1; i < gl_numTextures; i++, tex++ )
 	{
 		size_t	size;
-		int	bpp, kind;
+		int	bits, kind;
 
 		if( !tex->texnum ) continue;
 
 		switch( tex->format )
 		{
+		case GL_COMPRESSED_RGB_S3TC_DXT1_EXT:
+		case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT: bits = 4; break;
+		case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
+		case GL_COMPRESSED_RGBA_S3TC_DXT5_EXT: bits = 8; break;
 		case GL_RGB5:
-		case GL_RGBA4: bpp = 2; break;
+		case GL_RGBA4: bits = 16; break;
 		case GL_LUMINANCE:
 		case GL_LUMINANCE8:
-		case GL_ALPHA: bpp = 1; break;
-		default: bpp = 4; break;
+		case GL_ALPHA: bits = 8; break;
+		default: bits = 32; break;
 		}
-		size = (size_t)tex->width * tex->height * Q_max( 1, tex->depth ) * bpp;
+		size = (size_t)tex->width * tex->height * Q_max( 1, tex->depth ) * bits / 8;
 
 		if( IsLightMap( tex )) kind = TK_LIGHTMAP;
 		else if( FBitSet( tex->flags, TF_SKYSIDE )) kind = TK_SKY;

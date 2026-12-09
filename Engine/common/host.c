@@ -507,6 +507,10 @@ qboolean Host_FilterTime( float time )
 Host_Frame
 =================
 */
+#ifdef _XBOX
+void CL_PerfLine( void );
+#endif
+
 void Host_Frame( float time )
 {
 	Host_CheckSleep();
@@ -523,6 +527,7 @@ void Host_Frame( float time )
 
 #ifdef _XBOX
 	SV_MapTourFrame();
+	CL_PerfLine();
 #endif
 
 	host.framecount++;

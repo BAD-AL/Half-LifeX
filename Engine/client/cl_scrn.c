@@ -112,6 +112,41 @@ void SCR_DrawFPS( int height )
 	Con_DrawString( glState.width - offset - 4, height, fpsstring, color );
 }
 
+#ifdef _XBOX
+extern int s_perfReads, s_perfReleased, cl_perfLightstyles;
+
+// every 10 seconds of play, one line in the log: how long the frames took and what the sound cache and the light styles did
+void CL_PerfLine( void )
+{
+	static double	last = 0.0, windowStart = 0.0;
+	static int	frames = 0, worstMs = 0, reads = 0, released = 0, styles = 0;
+	double		now = Sys_DoubleTime();
+	int		ms;
+
+	if( last > 0.0 && cls.state == ca_active && !cl.background )
+	{
+		ms = (int)(( now - last ) * 1000.0 );
+		if( ms > worstMs ) worstMs = ms;
+		frames++;
+	}
+	last = now;
+
+	if( windowStart <= 0.0 ) windowStart = now;
+	if( now - windowStart < 10.0 )
+		return;
+
+	if( frames > 0 )
+		Con_Printf( "PERF %s: %d fps average, worst frame %d ms, sounds read %d, released %d, light style changes %d\n",
+			clgame.mapname, (int)( frames / ( now - windowStart ) + 0.5 ), worstMs, s_perfReads - reads, s_perfReleased - released, cl_perfLightstyles - styles );
+
+	windowStart = now;
+	frames = worstMs = 0;
+	reads = s_perfReads;
+	released = s_perfReleased;
+	styles = cl_perfLightstyles;
+}
+#endif
+
 /*
 ==============
 SCR_DrawMemory
@@ -145,6 +180,20 @@ void SCR_DrawMemory( void )
     
 	Con_DrawStringLen( strMemory, &offset, NULL );
 	Con_DrawString( glState.width - offset - 3, 20, strMemory, color );
+
+#ifdef _XBOX
+	{
+		// the map that is running ("of1a5b"), under the free memory
+		char	name[MAX_QPATH];
+
+		COM_FileBase( clgame.mapname, name );
+		if( name[0] )
+		{
+			Con_DrawStringLen( name, &offset, NULL );
+			Con_DrawString( glState.width - offset - 3, 36, name, color );
+		}
+	}
+#endif
 }
 #endif
 

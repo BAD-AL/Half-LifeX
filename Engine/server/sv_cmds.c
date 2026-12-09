@@ -617,7 +617,9 @@ static void Tour_GoTo( int index )
 	Sys_MemMinReset();
 	Con_Printf( "TOUR begin %s (%d of %d)\n", tour.maps[index], index + 1, tour.count );
 
-	if( sv.state == ss_active && Q_stricmp( sv.name, tour.maps[index] ))
+	// a level that just loaded (a map that sent the player straight on, like of3a1b) can not take a changelevel:
+	// the engine refuses it as an infinite changelevel, so load the map directly then
+	if( sv.state == ss_active && sv.framecount >= 20 && Q_stricmp( sv.name, tour.maps[index] ))
 		Cbuf_AddText( va( "changelevel %s\n", tour.maps[index] ));
 	else Cbuf_AddText( va( "map %s\n", tour.maps[index] ));
 }

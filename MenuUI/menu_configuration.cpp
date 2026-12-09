@@ -134,7 +134,7 @@ typedef struct
 
 static uiFontTest_t	uiFontTest;
 
-// the looks White cycles through: fonts.wad font 0/1/2 are 14, 16 and 20 pixel rows (drawn enlarged by the scale)
+// the looks the D-pad cycles through (left and right): fonts.wad font 0/1/2 are 14, 16 and 20 pixel rows (drawn enlarged by the scale)
 typedef struct
 {
 	int		font;
@@ -179,11 +179,14 @@ static void UI_FontTest_FindPreset( void )
 	}
 }
 
-static void UI_FontTest_NextPreset( void )
+static void UI_FontTest_StepPreset( int step )
 {
 	const fontPreset_t	*p;
 
-	fontPresetCur = ( fontPresetCur + 1 ) % NUM_FONTPRESETS;
+	if( fontPresetCur < 0 )	// custom settings: right starts at the first look, left at the last
+		fontPresetCur = ( step > 0 ) ? NUM_FONTPRESETS - 1 : 0;
+
+	fontPresetCur = ( fontPresetCur + step + NUM_FONTPRESETS ) % NUM_FONTPRESETS;
 	p = &fontPresets[fontPresetCur];
 
 	CVAR_SET_FLOAT( "ui_xfont", p->font );
@@ -211,11 +214,11 @@ static void UI_FontTest_Ownerdraw( void *self )
 	w = UI_SMALL_CHAR_WIDTH * uiStatic.scaleX;
 	h = UI_SMALL_CHAR_HEIGHT * uiStatic.scaleY;
 
-	sprintf( line, "Screen %i x %i.  White: next look (%i of %i)", (int)ScreenWidth, (int)ScreenHeight, fontPresetCur + 1, NUM_FONTPRESETS );
+	sprintf( line, "Screen %i x %i.  D-pad < > : change the look (%i of %i)", (int)ScreenWidth, (int)ScreenHeight, fontPresetCur + 1, NUM_FONTPRESETS );
 	UI_DrawString( x, y, item->width, h, line, uiColorWhite, true, w, h, 0, true );
 	y += h;
 
-	UI_DrawString( x, y, item->width, h, fontPresetCur >= 0 ? fontPresets[fontPresetCur].name : "Custom settings (White starts the list)", uiColorHelp, true, w, h, 0, true );
+	UI_DrawString( x, y, item->width, h, fontPresetCur >= 0 ? fontPresets[fontPresetCur].name : "Custom settings (press < or > to start the list)", uiColorHelp, true, w, h, 0, true );
 	y += h * 3 / 2;
 
 	// the font of the menu buttons and titles, as the other screens draw it
@@ -241,9 +244,14 @@ static void UI_FontTest_Ownerdraw( void *self )
 
 static const char *UI_FontTest_KeyFunc( int key, int down )
 {
-	if( down && key == K_XBOX_WHITE )
+	if( down && ( key == K_DPAD_LEFT || key == K_LEFTARROW ))
 	{
-		UI_FontTest_NextPreset();
+		UI_FontTest_StepPreset( -1 );
+		return uiSoundMove;
+	}
+	if( down && ( key == K_DPAD_RIGHT || key == K_RIGHTARROW ))
+	{
+		UI_FontTest_StepPreset( 1 );
 		return uiSoundMove;
 	}
 	return UI_DefaultKey( &uiFontTest.menu, key, down );
@@ -287,7 +295,7 @@ static void UI_FontTest_Init( void )
 	uiFontTest.done.generic.x = 72;
 	uiFontTest.done.generic.y = 680;
 	uiFontTest.done.generic.name = "Done";
-	uiFontTest.done.generic.statusText = "This is the small status line at the bottom: can you read it comfortably? White changes the look";
+	uiFontTest.done.generic.statusText = "This is the small status line at the bottom: can you read it comfortably? the D-pad left and right change the look";
 	uiFontTest.done.generic.callback = UI_FontTest_Callback;
 
 	UI_UtilSetupPicButton( &uiFontTest.done, PC_DONE );

@@ -38,6 +38,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_MSGBOX2	 	9
 #define ID_MSGTEXT	 	10
 #define ID_PROMPT	 	11
+#define ID_PADCONTROLS	12
 #define ID_YES	 	130
 #define ID_NO	 	131
 
@@ -60,8 +61,8 @@ typedef struct
 	menuBitmap_s	banner;
 	menuPicButton_s	defaults;
 	menuPicButton_s	advanced;
+	menuPicButton_s	padControls;
 	menuPicButton_s	done;
-	menuPicButton_s	cancel;
 
 	// redefine key wait dialog
 	menuAction_s	msgBox1;	// small msgbox
@@ -87,8 +88,8 @@ static void UI_ResetToDefaultsDialog( void )
 	// show\hide reset to defaults dialog
 	uiControls.defaults.generic.flags ^= QMF_INACTIVE; 
 	uiControls.advanced.generic.flags ^= QMF_INACTIVE;
+	uiControls.padControls.generic.flags ^= QMF_INACTIVE;
 	uiControls.done.generic.flags ^= QMF_INACTIVE;
-	uiControls.cancel.generic.flags ^= QMF_INACTIVE;
 
 	uiControls.keysList.generic.flags ^= QMF_INACTIVE;
 
@@ -261,8 +262,8 @@ static void UI_PromptDialog( void )
 	// show\hide quit dialog
 	uiControls.defaults.generic.flags ^= QMF_INACTIVE; 
 	uiControls.advanced.generic.flags ^= QMF_INACTIVE;
+	uiControls.padControls.generic.flags ^= QMF_INACTIVE;
 	uiControls.done.generic.flags ^= QMF_INACTIVE;
-	uiControls.cancel.generic.flags ^= QMF_INACTIVE;
 
 	uiControls.keysList.generic.flags ^= QMF_INACTIVE;
 
@@ -333,6 +334,7 @@ static void UI_Controls_ResetKeysList( void )
 	}
 
 	FREE_FILE( afile );
+	UI_SaveSettings();
 	UI_Controls_RestartMenu ();
 }
 
@@ -375,6 +377,7 @@ static const char *UI_Controls_KeyFunc( int key, int down )
 			}
 
 			uiControls.bind_grab = false;
+			UI_SaveSettings();
 			UI_Controls_RestartMenu();
 
 			return uiSoundLaunch;
@@ -435,6 +438,7 @@ static const char *UI_Controls_KeyFunc( int key, int down )
 
 			const char *bindName = uiControls.keysBind[uiControls.keysList.curItem];
 			UI_UnbindCommand( bindName );
+			UI_SaveSettings();
 			UI_StartSound( uiSoundRemoveKey );
 			UI_Controls_RestartMenu();
 
@@ -471,7 +475,6 @@ static void UI_Controls_Callback( void *self, int event )
 	switch( item->id )
 	{
 	case ID_DONE:
-	case ID_CANCEL:
 		UI_PopMenu();
 		break;
 	case ID_DEFAULTS:
@@ -483,6 +486,9 @@ static void UI_Controls_Callback( void *self, int event )
 		break;
 	case ID_ADVANCED:
 		UI_AdvControls_Menu();
+		break;
+	case ID_PADCONTROLS:
+		UI_PadControls_Menu();
 		break;
 	}
 }
@@ -546,27 +552,27 @@ static void UI_Controls_Init( void )
 
 	UI_UtilSetupPicButton( &uiControls.advanced, PC_ADV_CONTROLS );
 
+	uiControls.padControls.generic.id = ID_PADCONTROLS;
+	uiControls.padControls.generic.type = QMTYPE_BM_BUTTON;
+	uiControls.padControls.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
+	uiControls.padControls.generic.x = 72;
+	uiControls.padControls.generic.y = 330;
+	uiControls.padControls.generic.name = "Adv Controller";
+	uiControls.padControls.generic.statusText = "Change the right stick speed, how much Walk slows aiming, invert look, crosshair and autoaim";
+	uiControls.padControls.generic.callback = UI_Controls_Callback;
+
+	UI_UtilSetupPicButton( &uiControls.padControls, PC_ADV_CONTROLS );
+
 	uiControls.done.generic.id = ID_DONE;
 	uiControls.done.generic.type = QMTYPE_BM_BUTTON;
 	uiControls.done.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiControls.done.generic.x = 72;
-	uiControls.done.generic.y = 330;
-	uiControls.done.generic.name = UI_LABEL_OK;
-	uiControls.done.generic.statusText = "Save changes and return to configuration menu";
+	uiControls.done.generic.y = 380;
+	uiControls.done.generic.name = "Done";
+	uiControls.done.generic.statusText = "Go back to the configuration menu (changes are saved as you make them)";
 	uiControls.done.generic.callback = UI_Controls_Callback;
 
 	UI_UtilSetupPicButton( &uiControls.done, PC_DONE );
-
-	uiControls.cancel.generic.id = ID_CANCEL;
-	uiControls.cancel.generic.type = QMTYPE_BM_BUTTON;
-	uiControls.cancel.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
-	uiControls.cancel.generic.x = 72;
-	uiControls.cancel.generic.y = 380;
-	uiControls.cancel.generic.name = UI_LABEL_CANCEL;
-	uiControls.cancel.generic.statusText = "Discard changes and return to configuration menu";
-	uiControls.cancel.generic.callback = UI_Controls_Callback;
-
-	UI_UtilSetupPicButton( &uiControls.cancel, PC_CANCEL );
 
 	uiControls.hintMessage.generic.id = ID_TABLEHINT;
 	uiControls.hintMessage.generic.type = QMTYPE_ACTION;
@@ -651,8 +657,8 @@ static void UI_Controls_Init( void )
 	UI_AddItem( &uiControls.menu, (void *)&uiControls.banner );
 	UI_AddItem( &uiControls.menu, (void *)&uiControls.defaults );
 	UI_AddItem( &uiControls.menu, (void *)&uiControls.advanced );
+	UI_AddItem( &uiControls.menu, (void *)&uiControls.padControls );
 	UI_AddItem( &uiControls.menu, (void *)&uiControls.done );
-	UI_AddItem( &uiControls.menu, (void *)&uiControls.cancel );
 	UI_AddItem( &uiControls.menu, (void *)&uiControls.hintMessage );
 	UI_AddItem( &uiControls.menu, (void *)&uiControls.keysList );
 	UI_AddItem( &uiControls.menu, (void *)&uiControls.msgBox1 );

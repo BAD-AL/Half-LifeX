@@ -159,6 +159,7 @@ static void UI_Audio_Init( void )
 	memset( &uiAudio, 0, sizeof( uiAudio_t ));
 
 	uiAudio.menu.vidInitFunc = UI_Audio_Init;
+	uiAudio.menu.closeFunc = UI_SaveSettings;	// Done and B both leave through UI_PopMenu
 	
 	uiAudio.background.generic.id	= ID_BACKGROUND;
 	uiAudio.background.generic.type = QMTYPE_BITMAP;

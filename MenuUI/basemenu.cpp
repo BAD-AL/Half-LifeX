@@ -1269,6 +1269,52 @@ void UI_PushMenu( menuFramework_s *menu )
 
 /*
 =================
+UI_ShowToast
+
+a short message in the top right corner, drawn over any menu for a moment
+=================
+*/
+static char	uiToastText[64];
+static int	uiToastUntil;
+
+void UI_ShowToast( const char *text )
+{
+	strncpy( uiToastText, text, sizeof( uiToastText ) - 1 );
+	uiToastText[sizeof( uiToastText ) - 1] = 0;
+	uiToastUntil = uiStatic.realTime + 2000;
+}
+
+static void UI_DrawToast( void )
+{
+	int	x, y, w, h;
+
+	if( !uiToastText[0] || uiStatic.realTime > uiToastUntil )
+		return;
+
+	w = 330 * uiStatic.scaleX;
+	h = 40 * uiStatic.scaleY;
+	x = ( 1024 - 40 ) * uiStatic.scaleX - w;
+	y = 40 * uiStatic.scaleY;
+
+	UI_FillRect( x, y, w, h, uiPromptBgColor );
+	UI_DrawString( x, y, w, h, uiToastText, uiColorWhite, true, UI_SMALL_CHAR_WIDTH * uiStatic.scaleX, UI_SMALL_CHAR_HEIGHT * uiStatic.scaleY, 1, true );
+}
+
+/*
+=================
+UI_SaveSettings
+
+a console has no quit that writes the settings: write them now and say so
+=================
+*/
+void UI_SaveSettings( void )
+{
+	CLIENT_COMMAND( FALSE, "savesettings\n" );
+	UI_ShowToast( "Settings saved" );
+}
+
+/*
+=================
 UI_PopMenu
 =================
 */
@@ -1362,6 +1408,8 @@ void UI_UpdateMenu( float flTime )
 	//CR
 	UI_DrawTitleAnim();
 	//
+
+	UI_DrawToast();
 
 	// draw cursor
 	UI_DrawMouseCursor();

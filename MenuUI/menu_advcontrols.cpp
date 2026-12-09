@@ -334,3 +334,181 @@ void UI_AdvControls_Menu( void )
 	UI_AdvControls_UpdateConfig();
 	UI_PushMenu( &uiAdvControls.menu );
 }
+
+/*
+=======================================================================
+
+Controller options ("Adv Controller" in Controls): the settings of the right stick and the pad, which this
+screen's mouse and keyboard sibling above doesn't have.
+
+=======================================================================
+*/
+#define ART_PADBANNER		"gfx/shell/head_padcontrols"
+
+#define IDP_BACKGROUND		0
+#define IDP_BANNER			1
+#define IDP_DONE			2
+#define IDP_LOOKSPEED		3
+#define IDP_WALKSLOW		4
+#define IDP_INVERTLOOK		5
+#define IDP_CROSSHAIR		6
+#define IDP_AUTOAIM			7
+
+#define LOOKSPEED_MIN		1.0f	// cl_rthumb_sensitivity, 3.5 is the default
+#define LOOKSPEED_MAX		6.0f
+#define WALKSLOW_MIN		0.1f	// cl_rthumb_walkscale, 0.4 is the default (1.0 = no slow down)
+#define WALKSLOW_MAX		1.0f
+
+typedef struct
+{
+	menuFramework_s	menu;
+
+	menuBitmap_s	background;
+	menuBitmap_s	banner;
+
+	menuPicButton_s	done;
+
+	menuSlider_s	lookSpeed;
+	menuSlider_s	walkSlow;
+	menuCheckBox_s	invertLook;
+	menuCheckBox_s	crosshair;
+	menuCheckBox_s	autoaim;
+} uiPadControls_t;
+
+static uiPadControls_t	uiPadControls;
+
+static void UI_PadControls_UpdateConfig( void )
+{
+	CVAR_SET_FLOAT( "cl_rthumb_sensitivity", LOOKSPEED_MIN + uiPadControls.lookSpeed.curValue * ( LOOKSPEED_MAX - LOOKSPEED_MIN ));
+	CVAR_SET_FLOAT( "cl_rthumb_walkscale", WALKSLOW_MIN + uiPadControls.walkSlow.curValue * ( WALKSLOW_MAX - WALKSLOW_MIN ));
+	CVAR_SET_FLOAT( "cl_invert_look", uiPadControls.invertLook.enabled );
+	CVAR_SET_FLOAT( "crosshair", uiPadControls.crosshair.enabled );
+	CVAR_SET_FLOAT( "sv_aim", uiPadControls.autoaim.enabled );
+}
+
+static void UI_PadControls_GetConfig( void )
+{
+	uiPadControls.lookSpeed.curValue = bound( 0.0f, ( CVAR_GET_FLOAT( "cl_rthumb_sensitivity" ) - LOOKSPEED_MIN ) / ( LOOKSPEED_MAX - LOOKSPEED_MIN ), 1.0f );
+	uiPadControls.walkSlow.curValue = bound( 0.0f, ( CVAR_GET_FLOAT( "cl_rthumb_walkscale" ) - WALKSLOW_MIN ) / ( WALKSLOW_MAX - WALKSLOW_MIN ), 1.0f );
+	uiPadControls.invertLook.enabled = CVAR_GET_FLOAT( "cl_invert_look" ) > 0.0f;
+	uiPadControls.crosshair.enabled = CVAR_GET_FLOAT( "crosshair" ) != 0.0f;
+	uiPadControls.autoaim.enabled = CVAR_GET_FLOAT( "sv_aim" ) != 0.0f;
+}
+
+static void UI_PadControls_Callback( void *self, int event )
+{
+	menuCommon_s	*item = (menuCommon_s *)self;
+
+	switch( item->id )
+	{
+	case IDP_INVERTLOOK:
+	case IDP_CROSSHAIR:
+	case IDP_AUTOAIM:
+		if( event == QM_PRESSED )
+			((menuCheckBox_s *)self)->focusPic = UI_CHECKBOX_PRESSED;
+		else ((menuCheckBox_s *)self)->focusPic = UI_CHECKBOX_FOCUS;
+		break;
+	}
+
+	if( event == QM_CHANGED )
+	{
+		UI_PadControls_UpdateConfig();
+		if( item->id != IDP_LOOKSPEED && item->id != IDP_WALKSLOW )
+			UI_SaveSettings();	// a slider moves a step at a time: it is saved when the screen closes
+		return;
+	}
+
+	if( event != QM_ACTIVATED )
+		return;
+
+	if( item->id == IDP_DONE )
+		UI_PopMenu();
+}
+
+static void UI_PadControls_SetupSlider( menuSlider_s *s, int id, const char *name, int y, const char *status )
+{
+	s->generic.id = id;
+	s->generic.type = QMTYPE_SLIDER;
+	s->generic.flags = QMF_PULSEIFFOCUS|QMF_DROPSHADOW;
+	s->generic.name = name;
+	s->generic.x = 72;
+	s->generic.y = y;
+	s->generic.callback = UI_PadControls_Callback;
+	s->generic.statusText = status;
+	s->minValue = 0.0f;
+	s->maxValue = 1.0f;
+	s->range = 0.05f;
+}
+
+static void UI_PadControls_SetupCheck( menuCheckBox_s *c, int id, const char *name, int y, const char *status )
+{
+	c->generic.id = id;
+	c->generic.type = QMTYPE_CHECKBOX;
+	c->generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_NOTIFY|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
+	c->generic.x = 72;
+	c->generic.y = y;
+	c->generic.name = name;
+	c->generic.callback = UI_PadControls_Callback;
+	c->generic.statusText = status;
+}
+
+static void UI_PadControls_Init( void )
+{
+	memset( &uiPadControls, 0, sizeof( uiPadControls_t ));
+
+	uiPadControls.menu.vidInitFunc = UI_PadControls_Init;
+	uiPadControls.menu.closeFunc = UI_SaveSettings;	// Done and B both leave through UI_PopMenu
+
+	uiPadControls.background.generic.id = IDP_BACKGROUND;
+	uiPadControls.background.generic.type = QMTYPE_BITMAP;
+	uiPadControls.background.generic.flags = QMF_INACTIVE;
+	uiPadControls.background.generic.x = 0;
+	uiPadControls.background.generic.y = 0;
+	uiPadControls.background.generic.width = 1024;
+	uiPadControls.background.generic.height = 768;
+	uiPadControls.background.pic = ART_BACKGROUND;
+
+	uiPadControls.banner.generic.id = IDP_BANNER;
+	uiPadControls.banner.generic.type = QMTYPE_BITMAP;
+	uiPadControls.banner.generic.flags = QMF_INACTIVE|QMF_DRAW_ADDITIVE;
+	uiPadControls.banner.generic.x = UI_BANNER_POSX;
+	uiPadControls.banner.generic.y = UI_BANNER_POSY;
+	uiPadControls.banner.generic.width = UI_BANNER_WIDTH;
+	uiPadControls.banner.generic.height = UI_BANNER_HEIGHT;
+	uiPadControls.banner.pic = ART_PADBANNER;
+
+	uiPadControls.done.generic.id = IDP_DONE;
+	uiPadControls.done.generic.type = QMTYPE_BM_BUTTON;
+	uiPadControls.done.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
+	uiPadControls.done.generic.x = 72;
+	uiPadControls.done.generic.y = 680;
+	uiPadControls.done.generic.name = "Done";
+	uiPadControls.done.generic.statusText = "Save changes and go back to the Controls menu";
+	uiPadControls.done.generic.callback = UI_PadControls_Callback;
+
+	UI_UtilSetupPicButton( &uiPadControls.done, PC_DONE );
+
+	UI_PadControls_SetupSlider( &uiPadControls.lookSpeed, IDP_LOOKSPEED, "Look speed", 260, "How fast the right stick turns the view" );
+	UI_PadControls_SetupSlider( &uiPadControls.walkSlow, IDP_WALKSLOW, "Walk aim slow down", 340, "How much holding Walk slows the right stick down for fine aiming (right is no slow down)" );
+	UI_PadControls_SetupCheck( &uiPadControls.invertLook, IDP_INVERTLOOK, "Invert look", 410, "Push the right stick up to look down" );
+	UI_PadControls_SetupCheck( &uiPadControls.crosshair, IDP_CROSSHAIR, "Crosshair", 460, "Enable the weapon aiming crosshair" );
+	UI_PadControls_SetupCheck( &uiPadControls.autoaim, IDP_AUTOAIM, "Autoaim", 510, "Let the game help you aim at enemies" );
+
+	UI_PadControls_GetConfig();
+
+	UI_AddItem( &uiPadControls.menu, (void *)&uiPadControls.background );
+	UI_AddItem( &uiPadControls.menu, (void *)&uiPadControls.banner );
+	UI_AddItem( &uiPadControls.menu, (void *)&uiPadControls.done );
+	UI_AddItem( &uiPadControls.menu, (void *)&uiPadControls.lookSpeed );
+	UI_AddItem( &uiPadControls.menu, (void *)&uiPadControls.walkSlow );
+	UI_AddItem( &uiPadControls.menu, (void *)&uiPadControls.invertLook );
+	UI_AddItem( &uiPadControls.menu, (void *)&uiPadControls.crosshair );
+	UI_AddItem( &uiPadControls.menu, (void *)&uiPadControls.autoaim );
+}
+
+void UI_PadControls_Menu( void )
+{
+	PIC_Load( ART_BACKGROUND );
+	UI_PadControls_Init();
+	UI_PushMenu( &uiPadControls.menu );
+}

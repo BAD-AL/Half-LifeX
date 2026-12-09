@@ -235,7 +235,6 @@ static void UI_VidOptions_Callback( void *self, int event )
 	{
 	case ID_DONE:
 		UI_VidOptions_SetConfig();
-		CLIENT_COMMAND( FALSE, "savesettings\n" );	// no quit on a console: write the settings now
 		UI_PopMenu();
 		break;
 	}
@@ -253,6 +252,7 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.hTestImage = PIC_Load( ART_GAMMA, PIC_KEEP_RGBDATA );
 
 	uiVidOptions.menu.vidInitFunc = UI_VidOptions_Init;
+	uiVidOptions.menu.closeFunc = UI_SaveSettings;	// Done and B both leave through UI_PopMenu
 
 	uiVidOptions.background.generic.id = ID_BACKGROUND;
 	uiVidOptions.background.generic.type = QMTYPE_BITMAP;

@@ -10,6 +10,8 @@ This branch changes the original port so that the whole single-player campaigns 
 Shift** run on a **stock, unmodded 64 MB Xbox**, with no game assets edited or removed. It also has a pad-friendly menu
 system and a few tools for testing.
 
+The game can be played in 480p and 720p with the HD models. You can try to play in 1080i, but you won't get far and you'll prefer 720p.
+
 The game data is not included. Copy the `valve` folder from your own copy of Half-Life next to the XBE. For Blue Shift,
 see [Setting up Blue Shift](#setting-up-blue-shift) below. Use the original Half-Life data (the campaign in `pak0.pak`). The data of the newer
 Steam release does not work with this build.
@@ -34,8 +36,7 @@ Steam release does not work with this build.
 Blue Shift runs from the same XBE. The game data is not included, so you need your own copy of Blue Shift.
 
 1. Copy the `bshift` folder from your Blue Shift install next to the XBE, **and rename it `valve`**. (The engine always
-   reads the folder called `valve`, so to play Blue Shift use a separate game folder with its own XBE. Just for now; this
-   may get better later.)
+   reads the folder called `valve`, so to play Blue Shift use a separate game folder with its own XBE. this may change later.)
 2. To fill out the levels in the cheats menu, create a text file called **`maplist.txt`** (exactly that name, no
    underscore) **inside that `valve` folder**, next to `pak0.pak`, and copy the list below into it. On the console that is `D:\valve\maplist.txt`.
 3. Optional: for a title screen background, put a **`splashlogo.bmp`** next to the XBE (the same folder as `default.xbe`,
@@ -67,6 +68,20 @@ Hazard Course | ba_hazard1 ba_hazard2 ba_hazard3 ba_hazard4 ba_hazard5 ba_hazard
 ```
 
 The same file format works for any other game folder, for example to reorder or rename Half-Life's chapters.
+
+## HD models (optional)
+
+The PC "Half-Life HD pack" works on the console. Copy its pak files into the game's `valve` folder; the engine loads
+every `.pak` in the folder and a later one replaces files of the same name in an earlier one. The pack also brings new
+weapon icons in the weapon selector (its `640hud` sprites). Both tours below ran at 720p with Compact textures and
+every map passed. See `notes/memory_savings.html` for the numbers.
+
+- **Half-Life:** add the pack's `pak1.pak` (7.8 MB) next to `pak0.pak`, which stays as it is. It adds HD Barney, the
+  scientists, the soldiers and other monsters, and the weapon models. It costs memory: about 0.55 MB less free on every
+  map (median lowest free while loading 7.1 MB, against 7.7 MB). The tightest map (`c4a3`) still keeps about 2 MB.
+- **Blue Shift:** replace `pak2.pak` with the pack's (9.9 MB; keep the original as a backup). It replaces the
+  scientists, guards, zombies and the weapon models too. Here every map has more free memory than with the original,
+  about 0.7 MB on average, because the HD first-person weapon models are smaller.
 
 ## Screenshots
 
@@ -192,20 +207,27 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   free in xemu with 128 MB) but not a 64 MB one: on real 64 MB hardware it reaches the menu and loads a level with
   1.4 MB free, runs at about 20 fps and runs out of memory on the next level change. It doesn't look better than 720p,
   and 720p runs much better. Use 720p.
-- **Controller options** (Controls, **Adv Controller**): Look speed (right stick), Walk aim slow down (how much holding
-  Walk slows the right stick, 40% by default), Invert look, Crosshair and Autoaim. The old **Adv controls** button is the
-  mouse and keyboard screen. Controls has one **Done** button (bindings are saved as you set them, so there is nothing to
-  cancel).
+- **Controller options** (Controls, **Adv Controller**) sets how the pad plays:
+  - **Look speed:** how fast the right stick turns the view (1 to 6).
+  - **Walk aim slow down:** how much holding Walk (Black) slows the right stick, for fine aiming (10% to 100%; 40% by
+    default, so the stick runs at 40% of its speed).
+  - **Invert look:** pushing the right stick up looks down.
+  - **Crosshair:** shows or hides the crosshair.
+  - **Autoaim:** the game's bullet aim assist (`sv_aim`) on or off.
+
+  The old **Adv controls** button is the mouse and keyboard screen, kept for when those are supported. Controls has
+  one **Done** button (bindings are saved as you set them, so there is nothing to cancel).
 - **Lock On** (right stick click by default, listed in Controls as "Lock on to enemy (tap)"): the view turns smoothly
   onto the closest visible enemy in front of you and follows it until you tap again, it dies, or it stays out of sight
-  for 1.5 s. Friends are not targeted. The game's bullet aim assist is unchanged.
+  for 1.5 s. Friends are not targeted. The game's bullet aim assist is unchanged. The PS2 version of Half-Life also had
+  a lock-on feature, but this is not the same implementation: it is our own, written for this port.
 - **Settings are saved when you leave the screen** (Controls after every change, Controller options, Audio and Video
   options with Done or B), because the console never quits and the engine's save on exit never ran. A **Settings saved**
   box appears in the top right corner for two seconds.
 - **Clear settings** (Configuration): after a confirmation (A is Ok, B is Cancel) it deletes `config.cfg`, `video.cfg`
   and `opengl.cfg` from `T:` and returns to the dashboard. The next start uses the defaults. Saved games are not touched.
 - **Font Select** (Configuration): shows the title and button font and the small menu text sizes, with the screen
-  resolution. **White** steps through nine looks (font size 0, 1 or 2, scale, bold, smoothing); the caption names the
+  resolution. The **D-pad** (left and right) steps through nine looks (font size 0, 1 or 2, scale, bold, smoothing); the caption names the
   look, and the one you stop on is kept. It's for judging readability, for example at 720p.
 - **Screen shots:** the Controls list has "Take screen shot". It writes a BMP at the current resolution to
   `Screenshots` next to the XBE (`D:` when the game runs, so it needs the game on the hard drive, not an ISO), named

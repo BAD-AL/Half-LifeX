@@ -196,6 +196,24 @@
 <tr><td>37</td><td class=id>ba_hazard6</td><td>Hazard Course</td><td class='n ' data-v=15932>15,932</td><td class='n ' data-v=17464>17,464</td><td class='n ' data-v=17440>17,440</td><td class='n ' data-v=10464>10,464</td><td class=n data-v=5468>+5,468</td><td class='n ' data-v=11416>11,416</td><td class=n data-v=4516>4,516</td><td>ok</td><td>ok</td></tr>
 </tbody></table>
 
+<h2>Blue Shift with the HD pack's models</h2>
+<p>The HD pack for Blue Shift changes only <code>pak2.pak</code> (9.9 MB, against 7.6 MB): 59 models are replaced (Barney, the scientists, the guards, the zombies, <code>houndeye</code>, the first-person weapon models and a few more) and 55 models and 10 other files are added (third-person and pickup weapon models, <code>gman</code>, <code>agrunt</code>, <code>bullsquid</code>, <code>islave</code>, 8 sounds, 2 sprites). The two other paks are identical to the original ones, and so is <code>barney.wad</code> (it holds map textures, not the model). The pak was swapped in whole, with the original kept as <code>pak2.pak.bak</code>.</p>
+<p>The memory tour ran to the end on the real console: all 37 maps load, save and open the menu, at 720p with Compact textures and no out-of-memory messages. Against the earlier 720p tour on the same textures (a build one day older, so the comparison is not exact) every one of the 37 maps has <b>more</b> free memory with the HD pak, 746 KB on average:</p>
+<table><tr><th>Measure</th><th>Original pak2 (KB)</th><th>HD pak2 (KB)</th></tr>
+<tr><td>Median lowest free while loading</td><td class=n>7,744</td><td class=n>8,448</td></tr>
+<tr><td>Lowest free while loading (<code>ba_power1</code>)</td><td class=n>1,740</td><td class=n>2,628</td></tr>
+<tr><td>Median lowest free while playing</td><td class=n>9,508</td><td class=n>10,192</td></tr>
+<tr><td>Lowest free while playing (<code>ba_power1</code>)</td><td class=n>2,640</td><td class=n>3,512</td></tr></table>
+<p>That is the opposite of what the larger pak suggests, and the reason is probably the first-person weapon models: the HD ones add up to 2.0 MB against 3.2 MB for the originals (<code>v_crowbar</code> is 43 KB against 164 KB), and they are loaded in every map. The HD characters are larger (<code>scientist</code> 456 KB against 398 KB, <code>zombie</code> 291 KB against 177 KB), which shows in the maps that have many of them. This is an explanation from file sizes, not a measurement of each model. In game the HD models look right (checked in screenshots at 720p), and the pack's <code>640hud</code> sprites give the weapon selector new icons. Not checked: the HD <code>hgrunt</code> (it has no <code>hgruntt.mdl</code> beside it, as the original pak2 has), and whether play, as against the tour's 15 seconds in each map, uses more memory.</p>
+<h2>Half-Life with the HD pack's models</h2>
+<p>The Half-Life HD pack leaves <code>pak0.pak</code> alone and adds a new <code>pak1.pak</code> (7.8 MB, 99 files: 88 models, 8 sounds, 3 sprites). The engine loads every pak in the folder and a later pak overrides an earlier one, so copying that one file beside <code>pak0.pak</code> is all it takes.</p>
+<p>The tour ran to the end on the real console: all 95 maps load, save and open the menu, at 720p with Compact textures and no out-of-memory messages. Unlike Blue Shift, the HD models cost memory here: every one of the 95 maps has <b>less</b> free memory than in the earlier 720p tour, 549 KB less on average (range 364 to 796 KB). The comparison is not exact, as the earlier tour was a build older.</p>
+<table><tr><th>Measure</th><th>Original (KB)</th><th>With HD pak1 (KB)</th></tr>
+<tr><td>Median lowest free while loading</td><td class=n>7,656</td><td class=n>7,076</td></tr>
+<tr><td>Lowest free while loading</td><td class=n>2,528 (<code>c5a1</code>)</td><td class=n>1,968 (<code>c4a3</code>)</td></tr>
+<tr><td>Median lowest free while playing</td><td class=n>9,796</td><td class=n>9,172</td></tr>
+<tr><td>Lowest free while playing</td><td class=n>2,740 (<code>c4a3</code>)</td><td class=n>2,160 (<code>c4a3</code>)</td></tr></table>
+<p>The tightest map still keeps about 2 MB free, so Half-Life with the HD models fits on a 64 MB console, with less margin than before. A likely reason for the difference from Blue Shift is that Half-Life's pack replaces the weapon models too, but its characters (Barney, the scientists, the soldiers) are larger; this is a guess from the file list, not measured model by model. In game the HD models look right (checked in screenshots at 720p), and the pack's <code>640hud1</code> and <code>640hud4</code> sprites give the weapon selector new icons. Not checked: play with combat, against the tour's 15 idle seconds.</p>
 <h2>Ideas not done yet</h2>
 <p>Measured or sized from the source, in the order I'd try them. The first group is small and safe; the second is bigger and riskier. The sizes marked <i>estimate</i> were not measured.</p>
 <h3>Small</h3>

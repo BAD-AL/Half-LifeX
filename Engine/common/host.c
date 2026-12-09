@@ -159,6 +159,11 @@ void Host_CheckSleep( void )
 
 void Host_NewInstance( const char *name, const char *finalmsg )
 {
+#ifdef _XBOX
+	// no restart inside the process here: the XBE is started again with the new game folder
+	Sys_XboxChangeGame(( name[0] == '#' ) ? name + 1 : name );
+	return;
+#endif
 	if( !pChangeGame ) return;
 
 	host.change_game = true;
@@ -183,6 +188,13 @@ void Host_ChangeGame_f( void )
 		return;
 	}
 
+#ifdef _XBOX
+	// the game selector: say what was asked and what is there
+	Con_Printf( "game command: '%s', running '%s', folders:", Cmd_Argv( 1 ), GI->gamefolder );
+	for( i = 0; i < SI.numgames; i++ )
+		Con_Printf( " '%s'", SI.games[i]->gamefolder );
+	Con_Printf( "\n" );
+#endif
 	// validate gamedir
 	for( i = 0; i < SI.numgames; i++ )
 	{
@@ -910,7 +922,11 @@ int EXPORT Host_Main( const char *progname, int bChangeGame, pfnChangeGame func 
 	Netchan_Init();
 
 	// allow to change game from the console
+#ifdef _XBOX
+	if( true )
+#else
 	if( pChangeGame != NULL )
+#endif
 	{
 		Cmd_AddCommand( "game", Host_ChangeGame_f, "change game" );
 		Cvar_Get( "host_allow_changegame", "1", FCVAR_READ_ONLY, "allows to change games" );

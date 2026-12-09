@@ -102,6 +102,11 @@ static void UI_MsgBox_Ownerdraw( void *self )
 UI_Background_Ownerdraw
 =================
 */
+#ifdef _XBOX
+static char uiMainGameLine[96];	// "Playing: Half-Life: Opposing Force", empty when there is no choice of games
+static char uiMainSelectHint[96];
+#endif
+
 static void UI_Background_Ownerdraw( void *self )
 {
 	menuCommon_s	*item = (menuCommon_s *)self;
@@ -111,6 +116,16 @@ static void UI_Background_Ownerdraw( void *self )
 		return;
 
 	UI_DrawBackground_Callback( self );
+
+#ifdef _XBOX
+	// which game this is, above the buttons (only when there is more than one to choose from)
+	if( uiMainGameLine[0] )
+	{
+		int	w = UI_SMALL_CHAR_WIDTH * uiStatic.scaleX, h = UI_SMALL_CHAR_HEIGHT * uiStatic.scaleY;
+
+		UI_DrawString( 72 * uiStatic.scaleX, 185 * uiStatic.scaleY, 800 * uiStatic.scaleX, h, uiMainGameLine, uiColorHelp, true, w, h, 0, true );
+	}
+#endif
 
 	if (uiStatic.m_fHaveSteamBackground || uiStatic.m_fDisableLogo)
 		return; // no logos for steam background
@@ -618,8 +633,10 @@ static void UI_Main_Init( void )
 	{
 		// Xbox: no network or mod support, and no new game over a running one. The rest is stacked with no gaps.
 		menuPicButton_s	*order[] = { &uiMain.resumeGame, &uiMain.newGame, &uiMain.hazardCourse, &uiMain.saveRestore,
-				&uiMain.cheats, &uiMain.configuration, &uiMain.credits, &uiMain.quit };
-		int		n, y = 230;
+				&uiMain.customGame, &uiMain.cheats, &uiMain.configuration, &uiMain.credits, &uiMain.quit };
+		int		n, y = 230, numGames = 0;
+
+		GET_GAMES_LIST( &numGames );
 
 		uiMain.console.generic.flags |= QMF_HIDDEN;
 		uiMain.multiPlayer.generic.flags |= QMF_HIDDEN;
@@ -633,7 +650,22 @@ static void UI_Main_Init( void )
 			uiMain.quitMessage.generic.name = "Quit to the main menu?";
 		}
 		else uiMain.quit.generic.flags |= QMF_HIDDEN;
-		uiMain.customGame.generic.flags |= QMF_HIDDEN;
+
+		// the game selector: only on the main menu (choosing a game starts the XBE again), and only when there is a choice
+		uiMain.customGame.generic.name = "Select game";
+		if( numGames >= 2 && gMenu.m_gameinfo.title[0] )
+		{
+			sprintf( uiMainGameLine, "Playing: %s", gMenu.m_gameinfo.title );
+			sprintf( uiMainSelectHint, "Playing %s. Choose another game", gMenu.m_gameinfo.title );
+			uiMain.customGame.generic.statusText = uiMainSelectHint;
+		}
+		else
+		{
+			uiMainGameLine[0] = 0;
+			uiMain.customGame.generic.statusText = "Choose which game to play";
+		}
+		if( CL_IsActive( ) || numGames < 2 )
+			uiMain.customGame.generic.flags |= QMF_HIDDEN;
 
 		if( CL_IsActive( ))
 		{

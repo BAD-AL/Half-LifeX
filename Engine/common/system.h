@@ -122,6 +122,10 @@ void R_TextureMemReport( void );		// gl_image.c
 #define XBOX_MEMCHECK( name )
 #endif
 void Sys_Quit( void );
+#ifdef _XBOX
+qboolean Sys_XboxChosenGame( char *out, int size );	// game folder picked in the game selector (launch data, then T:\lastgame.txt)
+void Sys_XboxChangeGame( const char *game );		// start the XBE again with another game folder
+#endif
 
 //
 // sys_con.c

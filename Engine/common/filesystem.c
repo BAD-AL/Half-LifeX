@@ -390,7 +390,19 @@ static void FS_XboxInitStorage( void )
 	if( GetFileAttributes( "T:\\" ) != (DWORD)-1 || CreateDirectory( "T:\\", NULL ))
 		Q_strncpy( fs_xboxSettingsDir, "T:\\", sizeof( fs_xboxSettingsDir ));
 
-	if( XCreateSaveGame( "U:\\", L"Half-LifeX saves", OPEN_ALWAYS, 0, path, sizeof( path )) == ERROR_SUCCESS )
+	// one save game container per game, so the saves of Half-Life and Opposing Force never mix
+	{
+		wchar_t	title[64] = L"Half-LifeX saves";
+		int	n = 16, k;
+
+		if( Q_stricmp( fs_gamedir, fs_basedir ))
+		{
+			title[n++] = L' '; title[n++] = L'-'; title[n++] = L' ';
+			for( k = 0; fs_gamedir[k] && n < 40; k++ ) title[n++] = (wchar_t)(unsigned char)fs_gamedir[k];
+			title[n] = 0;
+		}
+
+	if( XCreateSaveGame( "U:\\", title, OPEN_ALWAYS, 0, path, sizeof( path )) == ERROR_SUCCESS )
 	{
 		Q_strncpy( fs_xboxSaveDir, path, sizeof( fs_xboxSaveDir ));
 		len = Q_strlen( fs_xboxSaveDir );
@@ -400,6 +412,7 @@ static void FS_XboxInitStorage( void )
 			fs_xboxSaveDir[len++] = '\\';
 			fs_xboxSaveDir[len] = 0;
 		}
+	}
 	}
 
 	Con_Printf( "Xbox storage: settings in \"%s\", saves in \"%s\"\n",
@@ -1520,6 +1533,16 @@ void FS_Init( void )
 	
 	if( !Sys_GetParmFromCmdLine( "-game", fs_gamedir ))
 		Q_strncpy( fs_gamedir, fs_basedir, sizeof( fs_gamedir )); // gamedir == basedir
+#ifdef _XBOX
+	// no command line on the console: the game selector's choice (launch data, or the one saved last time)
+	if( !Q_stricmp( fs_gamedir, fs_basedir ))
+	{
+		char	chosen[64];
+
+		if( Sys_XboxChosenGame( chosen, sizeof( chosen )))
+			Q_strncpy( fs_gamedir, chosen, sizeof( fs_gamedir ));
+	}
+#endif
 
 	if( FS_CheckNastyPath( fs_basedir, true ))
 	{
@@ -1670,11 +1693,13 @@ static file_t *FS_SysOpen( const char *filepath, const char *mode )
 
 #if 1 // HACK: Very nasty hack fixme
 	strTmp = strstr(filepath, "gameinfo.txt");
-	if(strTmp)
+	// other games (gearbox) have their own gameinfo.txt; valve's is only the fallback for a missing one
+	file->handle = open( filepath, mod|opt, 0666 );
+	if( file->handle < 0 && strTmp && mod == O_RDONLY )
 		file->handle = open( "D:\\valve\\gameinfo.txt", mod|opt, 0666 );
-	else
-#endif	
+#else
 		file->handle = open( filepath, mod|opt, 0666 );
+#endif
 
 	if( file->handle < 0 )
 	{

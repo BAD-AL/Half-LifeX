@@ -204,6 +204,14 @@ static void UI_CustomGame_Callback( void *self, int event )
 		if( strlen( uiCustomGame.modsWebSites[uiCustomGame.modList.curItem] ))
 			SHELL_EXECUTE( uiCustomGame.modsWebSites[uiCustomGame.modList.curItem], NULL, false );
 		break;
+	case ID_MODLIST:
+#ifdef _XBOX
+		// A on a game in the list starts it (the running game stays as it is)
+		if( !stricmp( gMenu.m_gameinfo.gamefolder, uiCustomGame.modsDir[uiCustomGame.modList.curItem] ))
+			break;
+#else
+		break;
+#endif
 	case ID_ACTIVATE:
 	case ID_NO:
 		if ( CL_IsActive( ))

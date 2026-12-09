@@ -638,6 +638,141 @@ void Sys_Quit( void )
 #ifdef _XBOX
 /*
 ================
+The game selector
+
+The Xbox has no command line, and the engine can not be restarted inside the running XBE, so choosing another game
+starts the XBE again: the game folder travels as launch data and is also kept in T:\lastgame.txt, so the next
+power on starts the same game. The launch data wins, then the saved name, then valve.
+================
+*/
+#define XBOX_GAME_MAGIC	0x58484C47	// "GLHX"
+
+typedef struct
+{
+	DWORD	magic;
+	char	game[64];
+} xbox_gamelaunch_t;
+
+static qboolean Sys_XboxGameNameOk( const char *s )
+{
+	int	i, len = Q_strlen( s );
+
+	if( len < 1 || len > 40 ) return false;
+	for( i = 0; i < len; i++ )
+		if( !( isalnum(( unsigned char )s[i] ) || s[i] == '_' || s[i] == '-' || s[i] == ' ' || s[i] == '.' ))
+			return false;
+	return true;
+}
+
+static void Sys_XboxSaveLastGame( const char *game )
+{
+	FILE	*f = fopen( "T:\\lastgame.txt", "wb" );
+
+	if( !f ) { Con_Printf( "game selector: can't write T:\\lastgame.txt\n" ); return; }
+	fwrite( game, 1, Q_strlen( game ), f );
+	fclose( f );
+}
+
+qboolean Sys_XboxChosenGame( char *out, int size )
+{
+	static qboolean	checked = false;
+	static char	chosen[64], source[24];
+
+	if( !checked )
+	{
+		LAUNCH_DATA	ld;
+		DWORD		type = 0;
+
+		checked = true;
+		chosen[0] = source[0] = 0;
+
+		if( XGetLaunchInfo( &type, &ld ) == ERROR_SUCCESS )
+		{
+			const xbox_gamelaunch_t	*g = (const xbox_gamelaunch_t *)&ld;
+
+			if( g->magic == XBOX_GAME_MAGIC && memchr( g->game, 0, sizeof( g->game )) && Sys_XboxGameNameOk( g->game ))
+			{
+				Q_strncpy( chosen, g->game, sizeof( chosen ));
+				Q_strncpy( source, "launch data", sizeof( source ));
+			}
+		}
+
+		if( !chosen[0] )
+		{
+			FILE	*f = fopen( "T:\\lastgame.txt", "rb" );
+
+			if( f )
+			{
+				char	line[64] = { 0 };
+				int	n = (int)fread( line, 1, sizeof( line ) - 1, f ), j;
+
+				fclose( f );
+				for( j = 0; j < n; j++ )
+					if( line[j] == 13 || line[j] == 10 ) { line[j] = 0; break; }
+				if( Sys_XboxGameNameOk( line ))
+				{
+					Q_strncpy( chosen, line, sizeof( chosen ));
+					Q_strncpy( source, "last game", sizeof( source ));
+				}
+			}
+		}
+	}
+
+	if( !chosen[0] ) return false;
+	Q_strncpy( out, chosen, size );
+	Con_Printf( "game selector: starting game folder \"%s\" (%s)\n", chosen, source );
+	return true;
+}
+
+void Sys_XboxChangeGame( const char *game )
+{
+	LAUNCH_DATA	ld;
+	xbox_gamelaunch_t	*g = (xbox_gamelaunch_t *)&ld;
+	char		image[MAX_PATH];
+	WIN32_FIND_DATA	fd;
+	HANDLE		h;
+
+	if( !game || !Sys_XboxGameNameOk( game ))
+	{
+		Con_Printf( S_ERROR "game selector: bad game folder name\n" );
+		return;
+	}
+
+	memset( &ld, 0, sizeof( ld ));
+	g->magic = XBOX_GAME_MAGIC;
+	Q_strncpy( g->game, game, sizeof( g->game ));
+	Sys_XboxSaveLastGame( game );
+
+	// this XBE again: default.xbe, or the one XBE in the folder
+	Q_strncpy( image, "D:\\default.xbe", sizeof( image ));
+	if( GetFileAttributes( image ) == (DWORD)-1 )
+	{
+		h = FindFirstFile( "D:\\*.xbe", &fd );
+		if( h != INVALID_HANDLE_VALUE )
+		{
+			Q_snprintf( image, sizeof( image ), "D:\\%s", fd.cFileName );
+			FindClose( h );
+		}
+	}
+
+	Con_Printf( "game selector: starting %s again with game folder \"%s\"\n", image, game );
+	// no Host_Shutdown: this runs from inside the menu code, which a shutdown would unload while it is still running,
+	// and the launch replaces the whole process anyway. The settings are written, the log is closed.
+	Host_WriteConfig();
+	Sys_CloseLog();
+	XLaunchNewImage( image, &ld );
+
+	// still here: the launch did not work. The choice is saved, so go to the dashboard and start again from there
+	{
+		LD_LAUNCH_DASHBOARD	dash = { XLD_LAUNCH_DASHBOARD_MAIN_MENU };
+		XLaunchNewImage( NULL, (LAUNCH_DATA *)&dash );
+	}
+}
+#endif
+
+#ifdef _XBOX
+/*
+================
 Xbox log file
 
 Two ways to start it:

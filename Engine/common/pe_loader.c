@@ -108,9 +108,12 @@ static word PE_RD16( const byte *p )
 	return *(const word *)p;
 }
 
-// D:\enable_dll.txt next to the XBE: use the retail game DLL from the game folder instead of the linked library
+// Another game than valve (Opposing Force, a mod) always uses its own DLL from its game folder: the linked library is Half-Life's.
+// For Half-Life itself, D:\enable_dll.txt next to the XBE asks for the retail DLL instead of the linked library (testing).
 qboolean PE_GameDllRequested( void )
 {
+	if( Q_stricmp( GI->gamefolder, "valve" ))
+		return true;
 	return GetFileAttributes( "D:\\enable_dll.txt" ) != (DWORD)-1;
 }
 
@@ -185,6 +188,19 @@ static void PE_LogException( EXCEPTION_POINTERS *ep )
 				}
 			}
 		}
+	}
+	// memory around the frame (the C runtime heap code keeps its list entries there) for the analysis
+	if( c && er->ExceptionCode == 0xC0000005 && !IsBadReadPtr(( dword * )c->Ebp - 8, 64 ))
+	{
+		dword	*fp = (dword *)c->Ebp;
+		dword	*entry = (dword *)fp[-2];
+
+		PE_PrintRaw( "PE: frame: [ebp-14]=%08X [ebp-10]=%08X [ebp-C]=%08X [ebp-8]=%08X [ebp-4]=%08X [ebp+8]=%08X [ebp+C]=%08X\n",
+			fp[-5], fp[-4], fp[-3], fp[-2], fp[-1], fp[2], fp[3] );
+		if( !IsBadReadPtr( entry, 32 ))
+			PE_PrintRaw( "PE: [ebp-8] points to %08X %08X %08X %08X %08X %08X %08X %08X\n", entry[0], entry[1], entry[2], entry[3], entry[4], entry[5], entry[6], entry[7] );
+		else
+			PE_PrintRaw( "PE: [ebp-8] = %08X is not readable\n", (dword)entry );
 	}
 	PE_Report( "at exception" );
 }
@@ -328,6 +344,44 @@ static qboolean PE_BuildImports( pe_module_t *m, const byte *img, dword impRVA, 
 
 	PE_Log( "%d DLLs, %d imports, %d replaced, %d without replacement", numDlls, total, shimmed, missing );
 	return true;
+}
+
+// The C runtime inside opfor.dll always sets up Microsoft's "small block heap" (V6): malloc requests up to
+// __sbh_threshold bytes are carved out of 1 MB regions it reserves with VirtualAlloc. On the Xbox that heap fell over
+// during startup (a list entry in the region was found zeroed). hl.dll's runtime uses the system heap and works, and
+// the system heap also avoids reserving a 1 MB region. __set_sbh_threshold(size) is a fixed piece of code
+//	mov eax,[esp+4] / cmp eax,3F8h / jbe +3 / xor eax,eax / ret / push 1 / mov [threshold],eax / pop eax / ret
+// that names the threshold variable; setting that to 0 sends every allocation to HeapAlloc, and free() then finds
+// nothing in the (empty) region table and calls HeapFree.
+static qboolean PE_DisableSmallBlockHeap( pe_module_t *m, byte *base, dword size )
+{
+	static const byte	pattern[] = { 0x8B, 0x44, 0x24, 0x04, 0x3D, 0xF8, 0x03, 0x00, 0x00, 0x76, 0x03, 0x33, 0xC0, 0xC3, 0x6A, 0x01, 0xA3 };
+	dword		i;
+
+	if( size < sizeof( pattern ) + 4 )
+		return false;
+
+	for( i = 0; i + sizeof( pattern ) + 4 <= size; i++ )
+	{
+		if( base[i] != pattern[0] || memcmp( base + i, pattern, sizeof( pattern )))
+			continue;
+
+		{
+			dword	*threshold = *(dword **)( base + i + sizeof( pattern ));
+
+			if( (byte *)threshold < base || (byte *)threshold + 4 > base + size )
+			{
+				PE_Log( "small block heap: found __set_sbh_threshold at %s but the variable address %08X is outside the image", PE_Where( (dword)( base + i )), (dword)threshold );
+				return false;
+			}
+			PE_Log( "small block heap: __set_sbh_threshold at %s, threshold %s was %u, set to 0 (malloc uses the system heap)",
+				PE_Where( (dword)( base + i )), PE_Where( (dword)threshold ), *threshold );
+			*threshold = 0;
+			return true;
+		}
+	}
+	PE_Log( "small block heap: no __set_sbh_threshold found in %s (left as it is)", m->tag );
+	return false;
 }
 
 static void PE_ParseExports( pe_module_t *m, dword expRVA, dword expSize )
@@ -558,6 +612,7 @@ void *PE_LoadLibrary( const char *path, const char *tag )
 
 	// 5. the entry point: starts the C runtime in the DLL
 	PE_TrapInstall();
+	PE_DisableSmallBlockHeap( m, base, imageSize );
 	if( entry )
 	{
 		typedef BOOL (WINAPI *dllmain_t)( HINSTANCE, DWORD, LPVOID );
@@ -835,8 +890,43 @@ static void SHIM shim_Sleep( DWORD ms ) { HIT( "Sleep" ); Sleep( ms ); }
 static DWORD SHIM shim_WaitForSingleObject( HANDLE h, DWORD ms ) { HIT( "WaitForSingleObject" ); return WaitForSingleObject( h, ms ); }
 static LONG SHIM shim_InterlockedIncrement( LONG volatile *p ) { return InterlockedIncrement( (LONG *)p ); }
 static LONG SHIM shim_InterlockedDecrement( LONG volatile *p ) { return InterlockedDecrement( (LONG *)p ); }
-static int SHIM shim_MultiByteToWideChar( UINT cp, DWORD fl, LPCSTR s, int n, LPWSTR d, int dn ) { return MultiByteToWideChar( cp, fl, s, n, d, dn ); }
-static int SHIM shim_WideCharToMultiByte( UINT cp, DWORD fl, LPCWSTR s, int n, LPSTR d, int dn, LPCSTR dc, LPBOOL ud ) { return WideCharToMultiByte( cp, fl, s, n, d, dn, dc, ud ); }
+// the C runtime of the game DLLs uses these to convert the (empty) environment block and a few names. Own versions
+// with the documented contract (n == -1: up to and including the terminator; no buffer: only the size is returned),
+// treating the text as Latin-1, so what the C runtime then allocates always matches what is written.
+static int PE_ConvCount( int n, int len ) { return ( n < 0 ) ? len + 1 : n; }
+
+static int SHIM shim_MultiByteToWideChar( UINT cp, DWORD fl, LPCSTR s, int n, LPWSTR d, int dn )
+{
+	static int logged = 0;
+	int	len, count, i;
+
+	if( !s ) return 0;
+	for( len = 0; ( n < 0 ) ? s[len] : ( len < n ); len++ ) { }
+	count = PE_ConvCount( n, len );
+	if( logged++ < 8 ) PE_Log( "MultiByteToWideChar( cp %u, flags %X, n %d, dest %s %d ) = %d", cp, fl, n, d ? "yes" : "no", dn, count );
+	if( dn == 0 || !d ) return count;
+	if( dn < count ) return 0;
+	for( i = 0; i < count; i++ ) d[i] = (wchar_t)(byte)s[i];
+	if( n < 0 ) d[len] = 0;
+	return count;
+}
+
+static int SHIM shim_WideCharToMultiByte( UINT cp, DWORD fl, LPCWSTR s, int n, LPSTR d, int dn, LPCSTR dc, LPBOOL ud )
+{
+	static int logged = 0;
+	int	len, count, i;
+
+	if( ud ) *ud = FALSE;
+	if( !s ) return 0;
+	for( len = 0; ( n < 0 ) ? s[len] : ( len < n ); len++ ) { }
+	count = PE_ConvCount( n, len );
+	if( logged++ < 8 ) PE_Log( "WideCharToMultiByte( cp %u, flags %X, n %d, dest %s %d ) = %d", cp, fl, n, d ? "yes" : "no", dn, count );
+	if( dn == 0 || !d ) return count;
+	if( dn < count ) return 0;
+	for( i = 0; i < count; i++ ) d[i] = ( s[i] < 256 ) ? (char)s[i] : '?';
+	if( n < 0 ) d[len] = 0;
+	return count;
+}
 static void SHIM shim_RaiseException( DWORD code, DWORD flags, DWORD n, const ULONG_PTR *args ) { HIT( "RaiseException" ); RaiseException( code, flags, n, args ); }
 
 void __stdcall RtlUnwind( void *targetFrame, void *targetIp, void *record, void *value );	// xboxkrnl.lib

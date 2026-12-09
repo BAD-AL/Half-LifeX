@@ -6145,12 +6145,12 @@ qboolean SV_LoadProgs( const char *name )
 	sv_dynamicDll = false;
 	if( PE_GameDllRequested( ))
 	{
-		Con_Printf( "SV_LoadProgs: D:\\enable_dll.txt found, loading the retail game DLL %s\n", name );
+		Con_Printf( "SV_LoadProgs: loading the retail game DLL %s\n", name );
 		svgame.hInstance = COM_LoadGameDll( name );
 		if( svgame.hInstance ) sv_dynamicDll = true;
 		else Con_Printf( S_ERROR "SV_LoadProgs: the retail game DLL did not load, using the linked game library\n" );
 	}
-	else Con_Printf( "SV_LoadProgs: using the linked game library (no D:\\enable_dll.txt)\n" );
+	else Con_Printf( "SV_LoadProgs: using the linked game library (valve, no D:\\enable_dll.txt)\n" );
 
 	if( !svgame.hInstance )
 #endif

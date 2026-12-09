@@ -383,6 +383,9 @@
 					RelativePath=".\common\library.c">
 				</File>
 				<File
+					RelativePath=".\common\pe_loader.c">
+				</File>
+				<File
 					RelativePath=".\common\mathlib.c">
 				</File>
 				<File

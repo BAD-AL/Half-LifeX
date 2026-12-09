@@ -152,10 +152,12 @@ typedef struct dll_user_s
 	char	*names[MAX_LIBRARY_EXPORTS];	// max 4096 exports supported
 	int	num_ordinals;		// actual exports count
 	dword	funcBase;			// base offset
+	qboolean	xbox_pe;			// the hard linked build loaded a retail DLL with pe_loader.c: hInstance is its module
 } dll_user_t;
 
 dll_user_t *FS_FindLibrary( const char *dllname, qboolean directpath );
 void *COM_LoadLibrary( const char *dllname, int build_ordinals_table, qboolean directpath );
+void *COM_LoadGameDll( const char *dllname );	// hard linked build: the retail DLL through pe_loader.c
 void *COM_GetProcAddress( void *hInstance, const char *name );
 const char *COM_NameForFunction( void *hInstance, dword function );
 dword COM_FunctionFromName( void *hInstance, const char *pName );

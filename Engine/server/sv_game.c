@@ -18,6 +18,9 @@ GNU General Public License for more details.
 #include "net_encode.h"
 #include "event_flags.h"
 #include "library.h"
+#ifdef _XBOX
+#include "pe_loader.h"
+#endif
 #include "pm_defs.h"
 #include "studio.h"
 #include "const.h"
@@ -25,6 +28,10 @@ GNU General Public License for more details.
 
 #define ENTVARS_COUNT	ARRAYSIZE( gEntvarsDescription )
 #ifdef _HARDLINKED
+
+// D:\enable_dll.txt: the retail game DLL (dlls\hl.dll, dlls\opfor.dll in the game folder) runs instead of the
+// linked library. Everything below that spawns entities or finds functions by name checks this.
+static qboolean sv_dynamicDll = false;
 
 void StaticGiveFnptrsToDll(	enginefuncs_t* pengfuncsFromEngine, globalvars_t *pGlobals );
 int StaticGetEntityAPI( DLL_FUNCTIONS *pFunctionTable, int interfaceVersion );
@@ -1316,9 +1323,7 @@ allocate private data for a given edict
 edict_t* SV_AllocPrivateData( edict_t *ent, string_t className )
 {
 	const char	*pszClassName;
-#ifndef _HARDLINKED
 	LINK_ENTITY_FUNC	SpawnEdict;
-#endif
 
 	pszClassName = STRING( className );
 
@@ -1335,33 +1340,38 @@ edict_t* SV_AllocPrivateData( edict_t *ent, string_t className )
 	ent->v.classname = className;
 	ent->v.pContainingEntity = ent; // re-link
 	
-#ifndef _HARDLINKED
-	// allocate edict private memory (passed by dlls)
-	SpawnEdict = SV_GetEntityClass( pszClassName );
-
-	if( !SpawnEdict )
+#ifdef _HARDLINKED
+	if( sv_dynamicDll )
+#endif
 	{
-		// attempt to create custom entity (Xash3D extension)
-		if( svgame.physFuncs.SV_CreateEntity && svgame.physFuncs.SV_CreateEntity( ent, pszClassName ) != -1 )
-			return ent;
-
-		SpawnEdict = SV_GetEntityClass( "custom" );
+		// allocate edict private memory (passed by dlls)
+		SpawnEdict = SV_GetEntityClass( pszClassName );
 
 		if( !SpawnEdict )
 		{
-			Con_Printf( S_ERROR "No spawn function for %s\n", STRING( className ));
+			// attempt to create custom entity (Xash3D extension)
+			if( svgame.physFuncs.SV_CreateEntity && svgame.physFuncs.SV_CreateEntity( ent, pszClassName ) != -1 )
+				return ent;
 
-			// free entity immediately
-			SV_FreeEdict( ent );
+			SpawnEdict = SV_GetEntityClass( "custom" );
 
-			return NULL;
+			if( !SpawnEdict )
+			{
+				Con_Printf( S_ERROR "No spawn function for %s\n", STRING( className ));
+
+				// free entity immediately
+				SV_FreeEdict( ent );
+
+				return NULL;
+			}
+
+			SetBits( ent->v.flags, FL_CUSTOMENTITY ); // it's a custom entity but not a beam!
 		}
 
-		SetBits( ent->v.flags, FL_CUSTOMENTITY ); // it's a custom entity but not a beam!
+		SpawnEdict( &ent->v );
 	}
-
-	SpawnEdict( &ent->v );
-#else // Spawn using static linked function
+#ifdef _HARDLINKED
+	else
 	if(!Q_strcmp( pszClassName, "worldspawn" ))
 	{
 		worldspawn(&ent->v);
@@ -4488,6 +4498,7 @@ pfnFunctionFromName
 dword pfnFunctionFromName( const char *pName )
 {
 #if defined(_XBOX) && defined(_HARDLINKED) // MARTY - Unused, done in the server lib on Xbox
+	if( sv_dynamicDll ) return COM_FunctionFromName( svgame.hInstance, pName );	// the retail DLL has no such code
 	return (dword)NULL;
 #else
 	return COM_FunctionFromName( svgame.hInstance, pName );
@@ -4503,6 +4514,7 @@ pfnNameForFunction
 const char *pfnNameForFunction( dword function )
 {
 #if defined(_XBOX) && defined(_HARDLINKED) // MARTY - Unused, done in the server lib on Xbox
+	if( sv_dynamicDll ) return COM_NameForFunction( svgame.hInstance, function );
 	return NULL;
 #else
 	return COM_NameForFunction( svgame.hInstance, function );
@@ -6026,6 +6038,84 @@ void SV_UnloadProgs( void )
 static int iProgsLoaded = 0;
 #endif
 
+#if defined(_XBOX) && defined(_HARDLINKED)
+/*
+==================
+SV_InitDllInterfaces
+
+the retail game DLL (loaded by pe_loader.c): hand it the engine functions and fetch its entity API,
+the same way the PC engine does. Every step is logged.
+==================
+*/
+static qboolean SV_InitDllInterfaces( enginefuncs_t *engfuncs )
+{
+	APIFUNCTION		GetEntityAPI = (APIFUNCTION)COM_GetProcAddress( svgame.hInstance, "GetEntityAPI" );
+	APIFUNCTION2		GetEntityAPI2 = (APIFUNCTION2)COM_GetProcAddress( svgame.hInstance, "GetEntityAPI2" );
+	NEW_DLL_FUNCTIONS_FN	GiveNewDllFuncs = (NEW_DLL_FUNCTIONS_FN)COM_GetProcAddress( svgame.hInstance, "GetNewDLLFunctions" );
+	GIVEFNPTRSTODLL		GiveFnptrsToDll = (GIVEFNPTRSTODLL)COM_GetProcAddress( svgame.hInstance, "GiveFnptrsToDll" );
+	int			version, failed = 0, ok;
+
+	Con_Printf( "SV_LoadProgs: DLL exports: GiveFnptrsToDll %s, GetEntityAPI %s, GetEntityAPI2 %s, GetNewDLLFunctions %s\n",
+		GiveFnptrsToDll ? "yes" : "NO", GetEntityAPI ? "yes" : "no", GetEntityAPI2 ? "yes" : "no", GiveNewDllFuncs ? "yes" : "no" );
+
+	if( !GiveFnptrsToDll )
+	{
+		Con_Printf( S_ERROR "SV_LoadProgs: failed to get address of GiveFnptrsToDll proc\n" );
+		return false;
+	}
+
+	if( !GetEntityAPI && !GetEntityAPI2 )
+	{
+		Con_Printf( S_ERROR "SV_LoadProgs: failed to get address of GetEntityAPI proc\n" );
+		return false;
+	}
+
+	if( PE_CallGiveFnptrs( GiveFnptrsToDll, engfuncs, svgame.globals ))
+	{
+		Con_Printf( S_ERROR "SV_LoadProgs: GiveFnptrsToDll raised an exception\n" );
+		return false;
+	}
+	Con_Printf( "SV_LoadProgs: GiveFnptrsToDll returned\n" );
+
+	// get extended callbacks (Gearbox DLLs have them, stock hl.dll does not)
+	if( GiveNewDllFuncs )
+	{
+		version = NEW_DLL_FUNCTIONS_VERSION;
+
+		if( !GiveNewDllFuncs( &svgame.dllFuncs2, &version ))
+		{
+			if( version != NEW_DLL_FUNCTIONS_VERSION )
+				Con_Printf( S_WARN "SV_LoadProgs: new interface version %i should be %i\n", NEW_DLL_FUNCTIONS_VERSION, version );
+			memset( &svgame.dllFuncs2, 0, sizeof( svgame.dllFuncs2 ));
+		}
+		else Con_Printf( "SV_LoadProgs: GetNewDLLFunctions ok\n" );
+	}
+
+	version = INTERFACE_VERSION;
+	ok = false;
+
+	if( GetEntityAPI )
+		ok = PE_CallGetAPI( GetEntityAPI, &svgame.dllFuncs, version, &failed );
+
+	if( !ok && !failed && GetEntityAPI2 )
+	{
+		ok = PE_CallGetAPI2( GetEntityAPI2, &svgame.dllFuncs, &version, &failed );
+		if( ok ) Con_Printf( "SV_LoadProgs: initialized extended EntityAPI ver. %i\n", version );
+	}
+
+	if( !ok )
+	{
+		Con_Printf( S_ERROR "SV_LoadProgs: couldn't get entity API%s (interface version %i, DLL says %i)\n",
+			failed ? " (exception)" : "", INTERFACE_VERSION, version );
+		return false;
+	}
+
+	Con_Printf( "SV_LoadProgs: entity API ok\n" );
+	PE_Report( "after the entity API" );
+	return true;
+}
+#endif
+
 qboolean SV_LoadProgs( const char *name )
 {
 	int			i, version;
@@ -6050,6 +6140,20 @@ qboolean SV_LoadProgs( const char *name )
 	svgame.pmove = &gpMove;
 	svgame.globals = &gpGlobals;
 	svgame.mempool = Mem_AllocPool( "Server Edicts Zone" );
+#if defined(_XBOX) && defined(_HARDLINKED)
+	// D:\enable_dll.txt: run the retail game DLL instead of the linked library
+	sv_dynamicDll = false;
+	if( PE_GameDllRequested( ))
+	{
+		Con_Printf( "SV_LoadProgs: D:\\enable_dll.txt found, loading the retail game DLL %s\n", name );
+		svgame.hInstance = COM_LoadGameDll( name );
+		if( svgame.hInstance ) sv_dynamicDll = true;
+		else Con_Printf( S_ERROR "SV_LoadProgs: the retail game DLL did not load, using the linked game library\n" );
+	}
+	else Con_Printf( "SV_LoadProgs: using the linked game library (no D:\\enable_dll.txt)\n" );
+
+	if( !svgame.hInstance )
+#endif
 	svgame.hInstance = COM_LoadLibrary( name, true, false );
 	if( !svgame.hInstance ) return false;
 
@@ -6062,6 +6166,18 @@ qboolean SV_LoadProgs( const char *name )
 	// make local copy of engfuncs to prevent overwrite it with bots.dll
 	memcpy( &gpEngfuncs, &gEngfuncs, sizeof( gpEngfuncs ));
 
+#if defined(_XBOX) && defined(_HARDLINKED)
+	if( sv_dynamicDll )
+	{
+		if( !SV_InitDllInterfaces( &gpEngfuncs ))
+		{
+			svgame.hInstance = NULL;
+			return false;
+		}
+	}
+	else
+	{
+#endif
 #ifndef _HARDLINKED
 	GetEntityAPI = (APIFUNCTION)COM_GetProcAddress( svgame.hInstance, "GetEntityAPI" );
 	GetEntityAPI2 = (APIFUNCTION2)COM_GetProcAddress( svgame.hInstance, "GetEntityAPI2" );
@@ -6135,6 +6251,9 @@ qboolean SV_LoadProgs( const char *name )
 		Con_Printf( S_ERROR "SV_LoadProgs: couldn't get entity API\n" );
 		svgame.hInstance = NULL;
 		return false;
+	}
+#endif
+#if defined(_XBOX) && defined(_HARDLINKED)
 	}
 #endif
 

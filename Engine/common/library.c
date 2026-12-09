@@ -15,6 +15,9 @@ GNU General Public License for more details.
 
 #include "common.h"
 #include "library.h"
+#ifdef _XBOX
+#include "pe_loader.h"
+#endif
 
 #ifdef _HARDLINKED
 static dll_user_t FakeDLL = {NULL, TRUE, FALSE, "FAKEDLL", "unknowen", 0, 0, "", 0, 0};
@@ -837,6 +840,9 @@ void *COM_GetProcAddress( void *hInstance, const char *name )
 	if( hInst->custom_loader )
 		return (void *)MemoryGetProcAddress( hInst->hInstance, name );
 	return (void *)GetProcAddress( hInst->hInstance, name );
+#else
+	if( hInst->xbox_pe )
+		return PE_GetProcAddress( hInst->hInstance, name );
 #endif
 
 	return NULL;
@@ -868,11 +874,63 @@ void COM_FreeLibrary( void *hInstance )
 		FreeNameFuncGlobals( hInst );
 	Mem_Free( hInst );	// done
 #else
+	if( hInst && hInst->xbox_pe )
+	{
+		PE_FreeLibrary( hInst->hInstance );
+		hInst->hInstance = NULL;
+		Mem_Free( hInst );
+		return;
+	}
 	hInst = &FakeDLL;
 	hInst->hInstance = NULL;
 	hInst = NULL;
 #endif
 }
+
+#ifdef _HARDLINKED
+/*
+================
+COM_LoadGameDll
+
+the hard linked build can still run a retail game DLL: pe_loader.c maps it into memory.
+The result works with COM_GetProcAddress, COM_FunctionFromName and COM_NameForFunction.
+================
+*/
+void *COM_LoadGameDll( const char *dllname )
+{
+	dll_user_t	*hInst;
+	void		*module;
+
+	module = PE_LoadLibrary( dllname, "server" );
+	if( !module ) return NULL;
+
+	hInst = (dll_user_t *)Mem_Calloc( host.mempool, sizeof( dll_user_t ));
+	hInst->hInstance = module;
+	hInst->xbox_pe = true;
+	hInst->custom_loader = true;
+	Q_strncpy( hInst->dllName, dllname, sizeof( hInst->dllName ));
+	Q_strncpy( hInst->fullPath, dllname, sizeof( hInst->fullPath ));
+	return hInst;
+}
+
+dword COM_FunctionFromName( void *hInstance, const char *pName )
+{
+	dll_user_t	*hInst = (dll_user_t *)hInstance;
+
+	if( !hInst || !hInst->hInstance || !hInst->xbox_pe )
+		return 0;
+	return PE_FunctionFromName( hInst->hInstance, pName );
+}
+
+const char *COM_NameForFunction( void *hInstance, dword function )
+{
+	dll_user_t	*hInst = (dll_user_t *)hInstance;
+
+	if( !hInst || !hInst->hInstance || !hInst->xbox_pe )
+		return NULL;
+	return PE_NameForFunction( hInst->hInstance, function );
+}
+#endif
 
 #ifndef _HARDLINKED // MARTY - Not used, done in the dll for HLx
 dword COM_FunctionFromName( void *hInstance, const char *pName )

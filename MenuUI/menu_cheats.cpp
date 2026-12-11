@@ -300,7 +300,11 @@ static void UI_Cheats_GetMapList( void )
 	}
 	n = 0;
 
-	filenames = FS_SEARCH( "maps/*.bsp", &numFiles, FALSE );
+	// the maps of the game that is running: the game folder first; Half-Life's maps (the base game folder is on the
+	// search path too) only when the game has none of its own
+	filenames = FS_SEARCH( "maps/*.bsp", &numFiles, TRUE );
+	if( numFiles == 0 )
+		filenames = FS_SEARCH( "maps/*.bsp", &numFiles, FALSE );
 
 	for( i = 0; i < numFiles && n < CHEAT_MAXMAPS; i++ )
 	{
@@ -324,10 +328,14 @@ static void UI_Cheats_GetMapList( void )
 
 	for( i = 0; i < n; i++ )
 	{
-		const char *chapter = UI_Cheats_ChapterOf( uiCheats.mapName[i] );
+		// the title the map carries itself (worldspawn "message"), so the list names the maps of any game without a
+		// maplist.txt; Half-Life's own chapter table is the fallback for maps without one
+		const char *title = GET_MAP_TITLE( uiCheats.mapName[i] );
+		const char *chapter = ( title && title[0] ) ? title : UI_Cheats_ChapterOf( uiCheats.mapName[i] );
 
+		memset( uiCheats.mapLabel[i], 0, sizeof( uiCheats.mapLabel[i] ));
 		if( chapter )
-			sprintf( uiCheats.mapLabel[i], "%s - %s", uiCheats.mapName[i], chapter );
+			_snprintf( uiCheats.mapLabel[i], sizeof( uiCheats.mapLabel[i] ) - 1, "%s - %s", uiCheats.mapName[i], chapter );
 		else strncpy( uiCheats.mapLabel[i], uiCheats.mapName[i], sizeof( uiCheats.mapLabel[i] ) - 1 );
 
 		uiCheats.mapPtr[i] = uiCheats.mapLabel[i];

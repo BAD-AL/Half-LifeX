@@ -19,6 +19,7 @@ GNU General Public License for more details.
 #include "gl_local.h"
 #include "library.h"
 #include "input.h"
+#include "mod_local.h"
 
 #ifdef _HARDLINKED
 int StaticGetMenuAPI( UI_FUNCTIONS *pFunctionTable, ui_enginefuncs_t* pEngfuncsFromEngine, ui_globalvars_t *pGlobals );
@@ -859,6 +860,64 @@ static char **pfnGetFilesList( const char *pattern, int *numFiles, int gamediron
 
 /*
 =========
+pfnGetMapTitle
+
+the title of a map: the "message" of its worldspawn, read from the entity lump (a few KB of the file)
+=========
+*/
+static const char *pfnGetMapTitle( const char *mapname )
+{
+	static char	title[64];
+	byte		buf[MAX_SYSPATH];
+	char		path[MAX_QPATH], key[MAX_TOKEN], value[MAX_TOKEN], ents[8192];
+	dheader_t		*header;
+	file_t		*f;
+	char		*pfile;
+	int		lumpofs, lumplen, size;
+
+	title[0] = 0;
+	Q_snprintf( path, sizeof( path ), "maps/%s.bsp", mapname );
+	f = FS_Open( path, "rb", false );
+	if( !f ) return title;
+
+	memset( buf, 0, sizeof( buf ));
+	FS_Read( f, buf, sizeof( buf ));
+	Mod_FixSwappedHeader( f, buf );
+	header = (dheader_t *)buf;
+
+	lumpofs = header->lumps[LUMP_ENTITIES].fileofs;
+	lumplen = header->lumps[LUMP_ENTITIES].filelen;
+
+	if( header->version == 30 && lumpofs > 0 && lumplen >= 10 && lumplen < ( 8 * 1024 * 1024 ))
+	{
+		// worldspawn is the first entity; its keys fit in the first 8 KB
+		size = lumplen < (int)sizeof( ents ) - 1 ? lumplen : (int)sizeof( ents ) - 1;
+		FS_Seek( f, lumpofs, SEEK_SET );
+		size = FS_Read( f, ents, size );
+		ents[size > 0 ? size : 0] = 0;
+		pfile = ents;
+
+		if(( pfile = COM_ParseFile( pfile, key )) != NULL && key[0] == '{' )
+		{
+			while(( pfile = COM_ParseFile( pfile, key )) != NULL && key[0] != '}' )
+			{
+				if(( pfile = COM_ParseFile( pfile, value )) == NULL )
+					break;
+				if( !Q_strcmp( key, "message" ))
+				{
+					Q_strncpy( title, value, sizeof( title ));
+					break;
+				}
+			}
+		}
+	}
+
+	FS_Close( f );
+	return title;
+}
+
+/*
+=========
 pfnGetClipboardData
 
 pointer must be released in call place
@@ -1012,6 +1071,7 @@ static ui_enginefuncs_t gEngfuncs =
 	VID_GetModeString,
 	COM_SaveFile,
 	FS_Delete,
+	pfnGetMapTitle,
 };
 
 void UI_UnloadProgs( void )

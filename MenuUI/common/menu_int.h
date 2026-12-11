@@ -161,6 +161,11 @@ typedef struct ui_enginefuncs_s
 	int	(*pfnIsMapValid)( char *filename );
 	void	(*pfnProcessImage)( int texnum, float gamma, int topColor, int bottomColor );
 	int	(*pfnCompareFileTime)( char *filename1, char *filename2, int *iCompare );
+
+	const char *(*pfnGetModeString)( int vid_mode );
+	int	(*COM_SaveFile)( const char *filename, const void *data, long len );
+	/*int*/int	(*COM_RemoveFile)( const char *filepath );
+	const char *(*pfnGetMapTitle)( const char *mapname );	// Half-LifeX: the title (worldspawn message) of maps/<mapname>.bsp, "" if none
 } ui_enginefuncs_t;
 
 typedef struct

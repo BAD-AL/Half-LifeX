@@ -426,10 +426,6 @@ void ClientCommand( edict_t *pEntity )
 	{
 		GetClassPtr((CBasePlayer *)pev)->SelectItem(pcmd);
 	}
-	else if ( FStrEq(pcmd, "lockon" ) )
-	{
-		GetClassPtr((CBasePlayer *)pev)->ToggleLockOn();
-	}
 	else if (FStrEq(pcmd, "lastinv" ))
 	{
 		GetClassPtr((CBasePlayer *)pev)->SelectLastItem();

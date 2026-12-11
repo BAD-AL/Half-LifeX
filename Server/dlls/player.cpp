@@ -1785,8 +1785,6 @@ void CBasePlayer::PreThink(void)
 	if ( g_fGameOver )
 		return;         // intermission or finale
 
-	UpdateLockOn( );
-
 	UTIL_MakeVectors(pev->v_angle);             // is this still used?
 	
 	ItemPreFrame( );
@@ -2774,8 +2772,6 @@ void CBasePlayer::Spawn( void )
 	pev->health			= 100;
 	pev->armorvalue		= 0;
 	pev->takedamage		= DAMAGE_AIM;
-	m_fLockOn		= FALSE;
-	m_hLockOn		= NULL;
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_WALK;
 	pev->max_health		= pev->health;
@@ -4376,164 +4372,6 @@ Vector CBasePlayer :: AutoaimDeflection( Vector &vecSrc, float flDist, float flD
 	return Vector( 0, 0, 0 );
 }
 
-
-// ----------------------------------------------------------------------------
-// Lock-On (like the PS2 version): tap the button to lock the view onto the closest
-// visible enemy in front of you, tap again to let go. The lock also ends when the target
-// dies or stays out of sight for a while.
-// ----------------------------------------------------------------------------
-#define LOCKON_RANGE		2048.0f		// how far a target can be to lock on
-#define LOCKON_KEEP_RANGE	3072.0f		// how far it may get before the lock is lost
-#define LOCKON_CONE		0.64f		// dot product: about 50 degrees each side of the view
-#define LOCKON_LOST_TIME	1.5f		// seconds out of sight before the lock is lost
-#define LOCKON_TURN_SPEED	8.0f		// fraction of the remaining angle turned per second
-#define LOCKON_MAX_YAW		330.0f		// degrees per second
-#define LOCKON_MAX_PITCH	220.0f
-
-void CBasePlayer :: ReleaseLockOn( BOOL fSound )
-{
-	if ( m_fLockOn && fSound )
-		EMIT_SOUND( ENT(pev), CHAN_ITEM, "common/wpn_hudoff.wav", 0.4, ATTN_NORM );
-
-	m_fLockOn = FALSE;
-	m_hLockOn = NULL;
-	m_flLockLost = 0;
-}
-
-void CBasePlayer :: ToggleLockOn( void )
-{
-	if ( m_fLockOn )
-	{
-		ReleaseLockOn( TRUE );
-		return;
-	}
-
-	if ( !IsAlive() || g_fGameOver )
-		return;
-
-	UTIL_MakeVectors( pev->v_angle );
-
-	Vector vecSrc = GetGunPosition( );
-	CBaseEntity *pBest = NULL;
-	float flBest = LOCKON_RANGE;
-	CBaseEntity *pEntity = NULL;
-
-	while ( ( pEntity = UTIL_FindEntityInSphere( pEntity, vecSrc, LOCKON_RANGE ) ) != NULL )
-	{
-		if ( pEntity == this || pEntity->IsPlayer() )
-			continue;
-		if ( pEntity->pev->takedamage != DAMAGE_AIM || !pEntity->IsAlive() )
-			continue;
-		// no lock-on to friends (scientists, security guards)
-		if ( IRelationship( pEntity ) < 0 )
-			continue;
-
-		Vector vecTarget = pEntity->BodyTarget( vecSrc );
-		Vector vecDir = vecTarget - vecSrc;
-		float flDist = vecDir.Length( );
-		if ( flDist < 1.0f )
-			continue;
-		vecDir = vecDir * ( 1.0f / flDist );
-
-		// in front of the player
-		if ( DotProduct( vecDir, gpGlobals->v_forward ) < LOCKON_CONE )
-			continue;
-
-		// not through walls
-		TraceResult tr;
-		UTIL_TraceLine( vecSrc, vecTarget, dont_ignore_monsters, edict(), &tr );
-		if ( tr.flFraction != 1.0 && tr.pHit != pEntity->edict() )
-			continue;
-
-		if ( flDist < flBest )
-		{
-			flBest = flDist;
-			pBest = pEntity;
-		}
-	}
-
-	if ( !pBest )
-	{
-		EMIT_SOUND( ENT(pev), CHAN_ITEM, "common/wpn_denyselect.wav", 0.4, ATTN_NORM );
-		return;
-	}
-
-	m_hLockOn = pBest;
-	m_fLockOn = TRUE;
-	m_flLockLost = 0;
-	EMIT_SOUND( ENT(pev), CHAN_ITEM, "common/wpn_hudon.wav", 1, ATTN_NORM );
-}
-
-// runs every frame from PreThink
-void CBasePlayer :: UpdateLockOn( void )
-{
-	if ( !m_fLockOn )
-		return;
-
-	CBaseEntity *pTarget = m_hLockOn;
-
-	if ( !pTarget || !IsAlive() || !pTarget->IsAlive() || pTarget->pev->takedamage == DAMAGE_NO )
-	{
-		ReleaseLockOn( pTarget != NULL && IsAlive() );
-		return;
-	}
-
-	Vector vecSrc = GetGunPosition( );
-	Vector vecTarget = pTarget->BodyTarget( vecSrc );
-	Vector vecDir = vecTarget - vecSrc;
-
-	if ( vecDir.Length( ) > LOCKON_KEEP_RANGE )
-	{
-		ReleaseLockOn( TRUE );
-		return;
-	}
-
-	TraceResult tr;
-	UTIL_TraceLine( vecSrc, vecTarget, dont_ignore_monsters, edict(), &tr );
-	if ( tr.flFraction != 1.0 && tr.pHit != pTarget->edict() )
-	{
-		// behind something: keep the view where it is for a moment, then let go
-		m_flLockLost += gpGlobals->frametime;
-		if ( m_flLockLost > LOCKON_LOST_TIME )
-			ReleaseLockOn( TRUE );
-		return;
-	}
-	m_flLockLost = 0;
-
-	// the angles to the target in the same convention as pev->v_angle (pitch positive is down)
-	Vector vecAngles = UTIL_VecToAngles( vecDir );
-	vecAngles.x = -vecAngles.x;
-
-	float dyaw = UTIL_AngleDiff( vecAngles.y, pev->v_angle.y );
-	float dpitch = UTIL_AngleDiff( vecAngles.x, pev->v_angle.x );
-	float dt = gpGlobals->frametime;
-	float f = LOCKON_TURN_SPEED * dt;
-	if ( f > 1.0f ) f = 1.0f;
-
-	float stepYaw = dyaw * f;
-	float stepPitch = dpitch * f;
-	float maxYaw = LOCKON_MAX_YAW * dt;
-	float maxPitch = LOCKON_MAX_PITCH * dt;
-
-	if ( stepYaw > maxYaw ) stepYaw = maxYaw;
-	if ( stepYaw < -maxYaw ) stepYaw = -maxYaw;
-	if ( stepPitch > maxPitch ) stepPitch = maxPitch;
-	if ( stepPitch < -maxPitch ) stepPitch = -maxPitch;
-
-	// already looking at it
-	if ( fabs( dyaw ) < 0.05f && fabs( dpitch ) < 0.05f )
-		return;
-
-	Vector vecNew = pev->v_angle;
-	vecNew.x += stepPitch;
-	vecNew.y += stepYaw;
-	if ( vecNew.x > 80 ) vecNew.x = 80;
-	if ( vecNew.x < -80 ) vecNew.x = -80;
-
-	pev->v_angle = vecNew;
-	pev->angles = vecNew;
-	pev->fixangle = 1;	// the engine sends the new view angles to the client
-}
 
 void CBasePlayer :: ResetAutoaim( )
 {

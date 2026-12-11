@@ -31,7 +31,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_DONE	  	2
 #define ID_SCREEN_SIZE	3
 #define ID_GAMMA		4
-#define ID_GLARE_REDUCTION	5 
 #define ID_SIMPLE_SKY	6
 #define ID_ALLOW_MATERIALS	7
 #define ID_SHOW_INFO	8
@@ -51,7 +50,6 @@ typedef struct
 
 	menuSlider_s	screenSize;
 	menuSlider_s	gammaIntensity;
-	menuSlider_s	glareReduction;
 	menuCheckBox_s	fastSky;
 	menuCheckBox_s	hiTextures;
 	menuCheckBox_s	showInfo;
@@ -95,7 +93,6 @@ UI_VidOptions_GetConfig
 static void UI_VidOptions_GetConfig( void )
 {
 	uiVidOptions.screenSize.curValue = RemapVal( CVAR_GET_FLOAT( "viewsize" ), 30.0f, 120.0f, 0.0f, 1.0f );
-	uiVidOptions.glareReduction.curValue = (CVAR_GET_FLOAT( "r_flaresize" ) - 100.0f ) / 200.0f;
 
 	if( CVAR_GET_FLOAT( "gl_ignorehwgamma" ))
 	{
@@ -132,7 +129,6 @@ static void UI_VidOptions_UpdateConfig( void )
 {
 	CVAR_SET_FLOAT( "cl_showfps", uiVidOptions.showInfo.enabled );
 	CVAR_SET_FLOAT( "viewsize", RemapVal( uiVidOptions.screenSize.curValue, 0.0f, 1.0f, 30.0f, 120.0f ));
-	CVAR_SET_FLOAT( "r_flaresize", (uiVidOptions.glareReduction.curValue * 200.0f ) + 100.0f );
 	CVAR_SET_FLOAT( "r_fastsky", uiVidOptions.fastSky.enabled );
 	CVAR_SET_FLOAT( "host_allow_materials", uiVidOptions.hiTextures.enabled );
 	CVAR_SET_FLOAT( "gl_xbox_16bit", uiVidOptions.textures.curValue - 1.0f );
@@ -149,7 +145,6 @@ static void UI_VidOptions_SetConfig( void )
 {
 	CVAR_SET_FLOAT( "cl_showfps", uiVidOptions.showInfo.enabled );
 	CVAR_SET_FLOAT( "viewsize", RemapVal( uiVidOptions.screenSize.curValue, 0.0f, 1.0f, 30.0f, 120.0f ));
-	CVAR_SET_FLOAT( "r_flaresize", (uiVidOptions.glareReduction.curValue * 200.0f ) + 100.0f );
 	CVAR_SET_FLOAT( "r_fastsky", uiVidOptions.fastSky.enabled );
 	CVAR_SET_FLOAT( "host_allow_materials", uiVidOptions.hiTextures.enabled );
 	CVAR_SET_FLOAT( "gl_xbox_16bit", uiVidOptions.textures.curValue - 1.0f );
@@ -198,7 +193,12 @@ static void UI_VidOptions_Ownerdraw( void *self )
 	viewport[0] = (item->width - viewport[2]) / 2;
 	viewport[1] = (item->height - sb_lines - viewport[3]) / 2;
 
-	UI_DrawPic( item->x + viewport[0], item->y + viewport[1], viewport[2], viewport[3], uiColorWhite, ((menuBitmap_s *)self)->pic );
+	// the picture is a plain texture that the engine's gamma does not touch, so show the gamma setting by dimming it:
+	// the top of the slider (3.0) is the picture as stored, the bottom (1.8) is 60% of it
+	int		level = (int)( 255.0f * RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 0.6f, 1.0f ));
+	int		tint = 0xFF000000 | ( level << 16 ) | ( level << 8 ) | level;
+
+	UI_DrawPic( item->x + viewport[0], item->y + viewport[1], viewport[2], viewport[3], tint, ((menuBitmap_s *)self)->pic );
 	UI_DrawRectangleExt( item->x, item->y, item->width, item->height, color, uiVidOptions.outlineWidth );
 }
 
@@ -275,10 +275,10 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.testImage.generic.id = ID_BANNER;
 	uiVidOptions.testImage.generic.type = QMTYPE_BITMAP;
 	uiVidOptions.testImage.generic.flags = QMF_INACTIVE;
-	uiVidOptions.testImage.generic.x = 390;
+	uiVidOptions.testImage.generic.x = 520;
 	uiVidOptions.testImage.generic.y = 225;
-	uiVidOptions.testImage.generic.width = 480;
-	uiVidOptions.testImage.generic.height = 450;
+	uiVidOptions.testImage.generic.width = 440;
+	uiVidOptions.testImage.generic.height = 412;
 	uiVidOptions.testImage.pic = ART_GAMMA;
 	uiVidOptions.testImage.generic.ownerdraw = UI_VidOptions_Ownerdraw;
 
@@ -286,7 +286,7 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.done.generic.type = QMTYPE_BM_BUTTON;
 	uiVidOptions.done.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiVidOptions.done.generic.x = 72;
-	uiVidOptions.done.generic.y = 435;
+	uiVidOptions.done.generic.y = 640;
 	uiVidOptions.done.generic.name = "Done";
 	uiVidOptions.done.generic.statusText = "Go back to the Video Menu";
 	uiVidOptions.done.generic.callback = UI_VidOptions_Callback;
@@ -298,7 +298,7 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.screenSize.generic.flags = QMF_PULSEIFFOCUS|QMF_DROPSHADOW;
 	uiVidOptions.screenSize.generic.name = "Screen size";
 	uiVidOptions.screenSize.generic.x = 72;
-	uiVidOptions.screenSize.generic.y = 280;
+	uiVidOptions.screenSize.generic.y = 250;
 	uiVidOptions.screenSize.generic.callback = UI_VidOptions_Callback;
 	uiVidOptions.screenSize.generic.statusText = "Set the screen size";
 	uiVidOptions.screenSize.minValue = 0.0;
@@ -310,24 +310,12 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.gammaIntensity.generic.flags = QMF_PULSEIFFOCUS|QMF_DROPSHADOW;
 	uiVidOptions.gammaIntensity.generic.name = "Gamma";
 	uiVidOptions.gammaIntensity.generic.x = 72;
-	uiVidOptions.gammaIntensity.generic.y = 340;
+	uiVidOptions.gammaIntensity.generic.y = 335;
 	uiVidOptions.gammaIntensity.generic.callback = UI_VidOptions_Callback;
 	uiVidOptions.gammaIntensity.generic.statusText = "Set gamma value (1.8 - 3.0, the default is 2.5): higher is brighter";
 	uiVidOptions.gammaIntensity.minValue = 0.0;
 	uiVidOptions.gammaIntensity.maxValue = 1.0;
 	uiVidOptions.gammaIntensity.range = 0.05f;
-
-	uiVidOptions.glareReduction.generic.id = ID_GLARE_REDUCTION;
-	uiVidOptions.glareReduction.generic.type = QMTYPE_SLIDER;
-	uiVidOptions.glareReduction.generic.flags = QMF_PULSEIFFOCUS|QMF_DROPSHADOW;
-	uiVidOptions.glareReduction.generic.name = "Glare reduction";
-	uiVidOptions.glareReduction.generic.x = 72;
-	uiVidOptions.glareReduction.generic.y = 400;
-	uiVidOptions.glareReduction.generic.callback = UI_VidOptions_Callback;
-	uiVidOptions.glareReduction.generic.statusText = "Set glare reduction level";
-	uiVidOptions.glareReduction.minValue = 0.0;
-	uiVidOptions.glareReduction.maxValue = 1.0;
-	uiVidOptions.glareReduction.range = 0.05f;
 
 	uiVidOptions.fastSky.generic.id = ID_SIMPLE_SKY;
 	uiVidOptions.fastSky.generic.type = QMTYPE_CHECKBOX;
@@ -352,15 +340,15 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.showInfo.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
 	uiVidOptions.showInfo.generic.name = "Show debug info";
 	uiVidOptions.showInfo.generic.x = 72;
-	uiVidOptions.showInfo.generic.y = 615;
+	uiVidOptions.showInfo.generic.y = 545;
 	uiVidOptions.showInfo.generic.callback = UI_VidOptions_Callback;
 	uiVidOptions.showInfo.generic.statusText = "show the frame rate, resolution and free memory at the top of the screen";
 
 	uiVidOptions.textures.generic.id = ID_TEXTURES;
 	uiVidOptions.textures.generic.type = QMTYPE_SPINCONTROL;
 	uiVidOptions.textures.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
-	uiVidOptions.textures.generic.x = 135;
-	uiVidOptions.textures.generic.y = 665;
+	uiVidOptions.textures.generic.x = 100;	// the arrows are drawn 39 to the left of this; 100 puts their edge on the slider track (the track outline sticks out to the left of the slider x)
+	uiVidOptions.textures.generic.y = 430;
 	uiVidOptions.textures.generic.width = 330;
 	uiVidOptions.textures.generic.height = 26;
 	uiVidOptions.textures.generic.callback = UI_VidOptions_Callback;
@@ -368,8 +356,8 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.resolution.generic.id = ID_RESOLUTION;
 	uiVidOptions.resolution.generic.type = QMTYPE_SPINCONTROL;
 	uiVidOptions.resolution.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
-	uiVidOptions.resolution.generic.x = 135;
-	uiVidOptions.resolution.generic.y = 705;
+	uiVidOptions.resolution.generic.x = 100;	// the arrows are drawn 39 to the left of this; 100 puts their edge on the slider track (the track outline sticks out to the left of the slider x)
+	uiVidOptions.resolution.generic.y = 480;
 	uiVidOptions.resolution.generic.width = 330;
 	uiVidOptions.resolution.generic.height = 26;
 	uiVidOptions.resolution.generic.callback = UI_VidOptions_Callback;
@@ -395,7 +383,6 @@ static void UI_VidOptions_Init( void )
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.done );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.screenSize );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.gammaIntensity );
-	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.glareReduction );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.fastSky );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.hiTextures );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.testImage );

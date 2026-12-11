@@ -2567,6 +2567,26 @@ void UI_XboxDrawGamePic( const char *folder, const char *title, int x, int y, in
 
 	if( title && title[0] )
 		UI_DrawString( px, py, pw, ch, title, uiColorHelp, true, cw, ch, 1, true );
+
+	if( s_gpState != 1 )
+	{
+		// no gamelogo file: say where to put one, in small grey text under the name
+		char	hint[160];
+		int	hw = cw * 4 / 5, hh = ch * 4 / 5;
+
+		py += ch + 6;
+		sprintf( hint, "D:\\%s\\gamelogo.bmp", folder );
+
+		if( (int)strlen( hint ) * hw <= pw )
+			UI_DrawString( px, py, pw, hh, hint, 0xFF909090, true, hw, hh, 1, true );
+		else
+		{
+			// too wide for the box: the folder on one line, the file name on the next
+			sprintf( hint, "D:\\%s\\", folder );
+			UI_DrawString( px, py, pw, hh, hint, 0xFF909090, true, hw, hh, 1, true );
+			UI_DrawString( px, py + hh + 2, pw, hh, "gamelogo.bmp", 0xFF909090, true, hw, hh, 1, true );
+		}
+	}
 }
 #endif // _XBOX
 

@@ -314,6 +314,9 @@
 				<File
 					RelativePath=".\xbox\xbinput.cpp">
 				</File>
+				<File
+					RelativePath=".\xbox\xbkbm.cpp">
+				</File>
 			</Filter>
 		</Filter>
 		<Filter
@@ -505,6 +508,9 @@
 				</File>
 				<File
 					RelativePath=".\xbox\xbinput.h">
+				</File>
+				<File
+					RelativePath=".\xbox\xbkbm.h">
 				</File>
 			</Filter>
 		</Filter>

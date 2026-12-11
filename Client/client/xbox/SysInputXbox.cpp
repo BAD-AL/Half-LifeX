@@ -3,6 +3,7 @@
 
 #include "XBInput.h"
 #include "SysInputXbox.h"
+#include "xbkbm.h"
 
 // Deadzone for the gamepad inputs
 const SHORT XINPUT_DEADZONE = (SHORT)( 0.36f * FLOAT(0x7FFF) );
@@ -34,12 +35,18 @@ cSysInputXbox::cSysInputXbox()
 	static XDEVICE_PREALLOC_TYPE deviceTypes[] =
 	{
 		{ XDEVICE_TYPE_GAMEPAD, 4 },
-		{ XDEVICE_TYPE_MEMORY_UNIT, 1 }
+		{ XDEVICE_TYPE_MEMORY_UNIT, 1 },
+		{ NULL, 1 },	// USB mouse and keyboard (xbkbm.cpp), filled in below
+		{ NULL, 1 }
 	};
+
+	deviceTypes[2].DeviceType = (PXPP_DEVICE_TYPE)XBKbm_MouseType();
+	deviceTypes[3].DeviceType = (PXPP_DEVICE_TYPE)XBKbm_KeyboardType();
 
 	m_InputDeviceTypes = NULL;
 	m_dwNumInputDeviceTypes = 0;
 	XInitDevices( sizeof( deviceTypes ) / sizeof( deviceTypes[0] ), deviceTypes );
+	XBKbm_Init();
 	XBInput_CreateGamepads( &m_Gamepad );
 }
 

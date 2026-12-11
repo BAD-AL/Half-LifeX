@@ -394,6 +394,25 @@ void IN_MoverightDown( void )	{ KeyDown( &in_moveright ); }
 void IN_MoverightUp( void )	{ KeyUp( &in_moveright ); }
 void IN_SpeedDown( void )	{ KeyDown( &in_speed ); }
 void IN_SpeedUp( void )	{ KeyUp( &in_speed ); }
+
+// togglewalk: one press turns walking on, the next turns it off (the controller default is a stick click, which
+// cannot be held while that stick is moving). It uses the same button state as +speed, so the scaling of the left
+// stick and the slower right stick apply as they do for a held walk.
+void IN_ToggleWalk( void )
+{
+	if( in_speed.state & BUTTON_DOWN )
+	{
+		in_speed.down[0] = in_speed.down[1] = 0;
+		in_speed.state = IMPULSE_UP;
+		CenterPrint( "Walk off" );
+	}
+	else
+	{
+		in_speed.down[0] = -1;	// like +speed typed at the console: continuous down
+		in_speed.state |= ( BUTTON_DOWN|IMPULSE_DOWN );
+		CenterPrint( "Walk on" );
+	}
+}
 void IN_StrafeDown( void )	{ KeyDown( &in_strafe ); }
 void IN_StrafeUp( void )	{ KeyUp( &in_strafe ); }
 void IN_Attack2Down( void )	{ KeyDown( &in_attack2 ); }
@@ -812,6 +831,7 @@ void InitInput( void )
 	ADD_COMMAND ("-moveright", IN_MoverightUp);
 	ADD_COMMAND ("+speed", IN_SpeedDown);
 	ADD_COMMAND ("-speed", IN_SpeedUp);
+	ADD_COMMAND ("togglewalk", IN_ToggleWalk);
 	ADD_COMMAND ("+attack", IN_AttackDown);
 	ADD_COMMAND ("-attack", IN_AttackUp);
 	ADD_COMMAND ("+attack2", IN_Attack2Down);

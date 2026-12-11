@@ -1121,6 +1121,8 @@ void Sys_PrintLog( const char *pMsg )
 	if( stat.dwAvailPhys / 1024 < s_minFreeKB )
 		s_minFreeKB = stat.dwAvailPhys / 1024;
 
+static DWORD s_lastLogFlush = 0;
+
 	while( *pMsg && len < (int)sizeof( out ) - 32 )
 	{
 		if( s_logAtLineStart )
@@ -1163,7 +1165,25 @@ void Sys_PrintLog( const char *pMsg )
 		}
 
 		s_logBytes += len;
-		FlushFileBuffers( s_hLogFile );
+
+		// A flush after every line made the game stutter: the hard drive was waited for hundreds of times a second
+		// (a level with flickering lights wrote a line per frame). Flush about once a second, and at once for the
+		// lines that explain a crash: the tour, the loader's exception report, fatal errors and the PERF line.
+		out[len] = 0;
+		{
+			DWORD	now = GetTickCount();
+			static DWORD	firstLog = 0;
+
+			if( !firstLog ) firstLog = now;
+
+			// every line for the first 30 seconds: a crash while the game starts must leave its last lines in the file
+			if( now - firstLog < 30000 || now - s_lastLogFlush >= 1000 || Q_strstr( out, "TOUR" ) || Q_strstr( out, "PE:" ) ||
+				Q_strstr( out, "fatal error" ) || Q_strstr( out, "PERF" ))
+			{
+				FlushFileBuffers( s_hLogFile );
+				s_lastLogFlush = now;
+			}
+		}
 	}
 }
 

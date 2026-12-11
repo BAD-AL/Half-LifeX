@@ -29,7 +29,7 @@ GNU General Public License for more details.
 #define ENTVARS_COUNT	ARRAYSIZE( gEntvarsDescription )
 #ifdef _HARDLINKED
 
-// D:\enable_dll.txt: the retail game DLL (dlls\hl.dll, dlls\opfor.dll in the game folder) runs instead of the
+// Any game folder except valve: the retail game DLL (dlls\opfor.dll in the game folder) runs instead of the
 // linked library. Everything below that spawns entities or finds functions by name checks this.
 static qboolean sv_dynamicDll = false;
 
@@ -6105,6 +6105,21 @@ static qboolean SV_InitDllInterfaces( enginefuncs_t *engfuncs )
 
 	if( !ok )
 	{
+		// the DLLs of the original Half-Life and Blue Shift (Sierra release) speak interface 138, a shorter table
+		// without player movement and the client prediction hooks. Ask for it into a scratch table to say so.
+		if( !failed && GetEntityAPI )
+		{
+			DLL_FUNCTIONS	scratch;
+			int		failed138 = 0;
+
+			memset( &scratch, 0, sizeof( scratch ));
+			if( PE_CallGetAPI( GetEntityAPI, &scratch, 138, &failed138 ) && !failed138 )
+			{
+				Con_Printf( S_ERROR "SV_LoadProgs: this DLL uses the older game interface 138; this engine needs %i\n", INTERFACE_VERSION );
+				return false;
+			}
+		}
+
 		Con_Printf( S_ERROR "SV_LoadProgs: couldn't get entity API%s (interface version %i, DLL says %i)\n",
 			failed ? " (exception)" : "", INTERFACE_VERSION, version );
 		return false;
@@ -6141,7 +6156,7 @@ qboolean SV_LoadProgs( const char *name )
 	svgame.globals = &gpGlobals;
 	svgame.mempool = Mem_AllocPool( "Server Edicts Zone" );
 #if defined(_XBOX) && defined(_HARDLINKED)
-	// D:\enable_dll.txt: run the retail game DLL instead of the linked library
+	// a game folder other than valve: run its retail game DLL instead of the linked library
 	sv_dynamicDll = false;
 	if( PE_GameDllRequested( ))
 	{
@@ -6150,7 +6165,7 @@ qboolean SV_LoadProgs( const char *name )
 		if( svgame.hInstance ) sv_dynamicDll = true;
 		else Con_Printf( S_ERROR "SV_LoadProgs: the retail game DLL did not load, using the linked game library\n" );
 	}
-	else Con_Printf( "SV_LoadProgs: using the linked game library (valve, no D:\\enable_dll.txt)\n" );
+	else Con_Printf( "SV_LoadProgs: using the linked game library (valve)\n" );
 
 	if( !svgame.hInstance )
 #endif
@@ -6167,15 +6182,18 @@ qboolean SV_LoadProgs( const char *name )
 	memcpy( &gpEngfuncs, &gEngfuncs, sizeof( gpEngfuncs ));
 
 #if defined(_XBOX) && defined(_HARDLINKED)
-	if( sv_dynamicDll )
+	if( sv_dynamicDll && !SV_InitDllInterfaces( &gpEngfuncs ))
 	{
-		if( !SV_InitDllInterfaces( &gpEngfuncs ))
-		{
-			svgame.hInstance = NULL;
-			return false;
-		}
+		// not usable (the older interface, or it failed): run the linked game library instead
+		Con_Printf( S_WARN "SV_LoadProgs: the game DLL %s cannot be used, using the linked game library\n", name );
+		COM_FreeLibrary( svgame.hInstance );
+		sv_dynamicDll = false;
+		memset( &svgame.dllFuncs, 0, sizeof( svgame.dllFuncs ));
+		svgame.hInstance = COM_LoadLibrary( name, true, false );
+		if( !svgame.hInstance ) return false;
 	}
-	else
+
+	if( !sv_dynamicDll )
 	{
 #endif
 #ifndef _HARDLINKED

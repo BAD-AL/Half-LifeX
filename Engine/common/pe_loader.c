@@ -17,8 +17,7 @@ Everything is logged (lines starting "PE:") because there is no debugger inside 
 each import that is replaced (the first time it is called), failures with the Windows error code, and, when the DLL
 crashes, the exception, the registers and the return addresses on the stack as "dll+offset".
 
-Switched on by D:\enable_dll.txt (see PE_GameDllRequested); without the file the statically linked game code is used
-exactly as before.
+Used for every game folder except valve (see PE_GameDllRequested); Half-Life itself runs the statically linked game code.
 
 The loader is written for this project. The structures are the documented Portable Executable layout.
 */
@@ -109,12 +108,9 @@ static word PE_RD16( const byte *p )
 }
 
 // Another game than valve (Opposing Force, a mod) always uses its own DLL from its game folder: the linked library is Half-Life's.
-// For Half-Life itself, D:\enable_dll.txt next to the XBE asks for the retail DLL instead of the linked library (testing).
 qboolean PE_GameDllRequested( void )
 {
-	if( Q_stricmp( GI->gamefolder, "valve" ))
-		return true;
-	return GetFileAttributes( "D:\\enable_dll.txt" ) != (DWORD)-1;
+	return Q_stricmp( GI->gamefolder, "valve" ) != 0;
 }
 
 // "dll+0x1234" for an address inside a loaded module, or an empty string
@@ -454,10 +450,11 @@ void *PE_LoadLibrary( const char *path, const char *tag )
 	PE_Init();
 
 	PE_Log( "loading %s as \"%s\"", path, tag );
-	data = FS_LoadFile( path, &filesize, false );
+	// only the game's own folder: another game's DLL (the valve folder is always searched too) must not run in its place
+	data = FS_LoadFile( path, &filesize, true );
 	if( !data )
 	{
-		PE_Log( "%s: file not found in the game file system", path );
+		PE_Log( "%s: file not found in the game folder", path );
 		return NULL;
 	}
 	PE_Log( "%s: %ld bytes read", path, filesize );

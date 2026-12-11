@@ -10,7 +10,7 @@ functions it imports and calls its entry point. See pe_loader.c.
 
 #ifdef _XBOX
 
-qboolean PE_GameDllRequested( void );	// D:\enable_dll.txt exists
+qboolean PE_GameDllRequested( void );	// the game folder is not valve
 void *PE_LoadLibrary( const char *path, const char *tag );	// path inside the game file system; NULL on failure
 void *PE_GetProcAddress( void *module, const char *name );	// exported name, case insensitive
 dword PE_FunctionFromName( void *module, const char *name );	// save games: C++ name without the decoration

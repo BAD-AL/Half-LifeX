@@ -489,7 +489,7 @@ static void UI_PadControls_Init( void )
 	UI_UtilSetupPicButton( &uiPadControls.done, PC_DONE );
 
 	UI_PadControls_SetupSlider( &uiPadControls.lookSpeed, IDP_LOOKSPEED, "Look speed", 260, "How fast the right stick turns the view" );
-	UI_PadControls_SetupSlider( &uiPadControls.walkSlow, IDP_WALKSLOW, "Walk aim slow down", 340, "How much holding Walk slows the right stick down for fine aiming (right is no slow down)" );
+	UI_PadControls_SetupSlider( &uiPadControls.walkSlow, IDP_WALKSLOW, "Walk aim slow down", 340, "How much Walk (a tap on the left stick click) slows the right stick down for fine aiming (right is no slow down)" );
 	UI_PadControls_SetupCheck( &uiPadControls.invertLook, IDP_INVERTLOOK, "Invert look", 410, "Push the right stick up to look down" );
 	UI_PadControls_SetupCheck( &uiPadControls.crosshair, IDP_CROSSHAIR, "Crosshair", 460, "Enable the weapon aiming crosshair" );
 	UI_PadControls_SetupCheck( &uiPadControls.autoaim, IDP_AUTOAIM, "Autoaim", 510, "Let the game help you aim at enemies" );

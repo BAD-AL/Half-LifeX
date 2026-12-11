@@ -367,21 +367,20 @@ static void Key_XboxControllerDefaults( void )
 	static const struct { int key; const char *binding; } defaults[] =
 	{
 		{ K_XBOX_START,	"escape" },
-		{ K_XBOX_A,	"+use" },
-		{ K_XBOX_B,	"slot5" },
+		{ K_XBOX_A,	"+jump" },
+		{ K_XBOX_B,	"lockon" },	// tap: lock the view onto the closest enemy, tap again to let go
 		{ K_XBOX_X,	"+reload" },
-		{ K_XBOX_Y,	"impulse 100" },	// flashlight
-		{ K_XBOX_BLACK,	"+speed" },	// walk
-		{ K_XBOX_LSTICK,	"+duck" },
-		{ K_XBOX_RSTICK,	"lockon" },	// tap: lock the view onto the closest enemy
+		{ K_XBOX_Y,	"+use" },
 		{ K_XBOX_BACK,	"savequick" },
-		{ K_XBOX_WHITE,	"+attack2" },
-		{ K_XBOX_LTRIG,	"+jump" },
+		{ K_XBOX_LSTICK,	"togglewalk" },	// tap: walk on / off (slows the movement and the right stick for fine aiming)
+		{ K_XBOX_RSTICK,	"impulse 100" },	// flashlight
+		{ K_XBOX_LTRIG,	"+duck" },
 		{ K_XBOX_RTRIG,	"+attack" },
-		{ K_DPAD_LEFT,	"slotprev" },	// same as the PS2 version: left / right change slot,
-		{ K_DPAD_RIGHT,	"slotnext" },	// up / down go through the weapons
-		{ K_DPAD_DOWN,	"invnext" },
-		{ K_DPAD_UP,	"invprev" },
+		{ K_XBOX_BLACK,	"+attack2" },
+		{ K_DPAD_UP,	"slot5" },	// hand grenade, satchel, tripmine, snark
+		{ K_DPAD_DOWN,	"lastinv" },
+		{ K_DPAD_LEFT,	"invprev" },
+		{ K_DPAD_RIGHT,	"invnext" },
 	};
 	int	i;
 

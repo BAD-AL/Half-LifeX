@@ -1,0 +1,15 @@
+// Title image of the XBE: 128 x 128, DXT1, one level (10240 bytes with the header, like the XDK samples).
+// Made with: bundler titleimage.rdf
+out_prefix         TitleImage
+out_header         TitleImage.h
+out_packedresource titleimage.xbx
+out_error          titleimage.err
+
+Texture TitleImage
+{
+   Source title128.bmp
+   Format D3DFMT_DXT1
+   Width 128
+   Height 128
+   Levels 1
+}

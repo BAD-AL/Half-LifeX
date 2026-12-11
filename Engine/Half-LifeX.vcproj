@@ -221,7 +221,9 @@
 				DontModifyHD="FALSE"
 				NoLibWarn="TRUE"
 				TitleName="Half-LifeX"
-				TitleID="0x5641484C"/>
+				TitleID="0x5641484C"
+				TitleImage="xbox\icon\titleimage.xbx"
+				AdditionalOptions="/DEFAULTSAVEIMAGE:xbox\icon\saveimage.xbx"/>
 		</Configuration>
 		<Configuration
 			Name="Debug|Xbox"
@@ -275,7 +277,9 @@
 				LimitAvailableMemoryTo64MB="FALSE"
 				NoLibWarn="TRUE"
 				TitleName="Half-LifeX"
-				TitleID="0x5641484C"/>
+				TitleID="0x5641484C"
+				TitleImage="xbox\icon\titleimage.xbx"
+				AdditionalOptions="/DEFAULTSAVEIMAGE:xbox\icon\saveimage.xbx"/>
 		</Configuration>
 	</Configurations>
 	<References>

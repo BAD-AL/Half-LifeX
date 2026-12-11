@@ -630,6 +630,10 @@ public:
 };
 
 extern CHud		gHUD;
+
+// The HUD needs the HEV suit in Half-Life (nothing is drawn and no weapon can be selected before the player
+// picks it up). A mod that never gives the suit (Poke646) would have no HUD at all, so holding any weapon counts too.
+#define HUD_HAS_SUIT()	( gHUD.m_iWeaponBits != 0 )
 extern hud_player_info_t	g_PlayerInfoList[MAX_PLAYERS+1];	// player info from the engine
 extern extra_player_info_t	g_PlayerExtraInfo[MAX_PLAYERS+1];	// additional player info sent directly to the client dll
 extern team_info_t		g_TeamInfo[MAX_TEAMS+1];

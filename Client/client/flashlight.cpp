@@ -149,7 +149,7 @@ int CHudFlashlight::Draw( float flTime )
 	if( gHUD.m_iHideHUDDisplay & ( HIDEHUD_FLASHLIGHT|HIDEHUD_ALL ))
 		return 1;
 
-	if (!(gHUD.m_iWeaponBits & (1<<(WEAPON_SUIT)) ))
+	if( !HUD_HAS_SUIT( ))
 		return 1;
 
 	int r, g, b, x, y, a;

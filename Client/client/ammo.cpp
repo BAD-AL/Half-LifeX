@@ -327,6 +327,7 @@ void CHudAmmo::Think( void )
 	if( gHUD.m_iWeaponBits != gWR.iOldWeaponBits )
 	{
 		gWR.iOldWeaponBits = gHUD.m_iWeaponBits;
+		gEngfuncs.Con_Printf( "Weapons held: bits %08X\n", gHUD.m_iWeaponBits );
 
 		for( int i = MAX_WEAPONS - 1; i > 0; i-- )
 		{
@@ -350,6 +351,7 @@ void CHudAmmo::Think( void )
 	{
 		if( gpActiveSel != (WEAPON *)1 )
 		{
+			gEngfuncs.Con_Printf( "Select weapon %s (id %d)\n", gpActiveSel->szName, gpActiveSel->iId );
 			ServerCmd( gpActiveSel->szName );
 			g_weaponselect = gpActiveSel->iId;
 		}
@@ -401,7 +403,7 @@ void WeaponsResource :: SelectSlot( int iSlot, int fAdvance, int iDirection )
 	if( gHUD.m_fPlayerDead || gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL ))
 		return;
 
-	if (!(gHUD.m_iWeaponBits & (1<<(WEAPON_SUIT)) ))
+	if( !HUD_HAS_SUIT( ))
 		return;
 
 	if ( ! ( gHUD.m_iWeaponBits & ~(1<<(WEAPON_SUIT)) ))
@@ -424,6 +426,7 @@ void WeaponsResource :: SelectSlot( int iSlot, int fAdvance, int iDirection )
 			if( !p2 )
 			{	
 				// only one active item in bucket, so change directly to weapon
+				gEngfuncs.Con_Printf( "Select weapon %s (id %d)\n", p->szName, p->iId );
 				ServerCmd( p->szName );
 				g_weaponselect = p->iId;
 				return;
@@ -464,7 +467,7 @@ int CHudAmmo::MsgFunc_AmmoX( const char *pszName, int iSize, void *pbuf )
 	BEGIN_READ( pszName, pbuf, iSize );
 
 	int iIndex = READ_BYTE();
-	int iCount = READ_BYTE();
+	int iCount = ( iSize >= 3 ) ? READ_SHORT() : READ_BYTE();	// a short in Poke646, whose ammo goes past 255
 
 	gWR.SetAmmo( iIndex, abs( iCount ));
 
@@ -477,7 +480,7 @@ int CHudAmmo::MsgFunc_AmmoPickup( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pszName, pbuf, iSize );
 	int iIndex = READ_BYTE();
-	int iCount = READ_BYTE();
+	int iCount = ( iSize >= 3 ) ? READ_SHORT() : READ_BYTE();	// a short in Poke646
 
 	// Add ammo to the history
 	gHR.AddToHistory( HISTSLOT_AMMO, iIndex, abs( iCount ));
@@ -586,6 +589,14 @@ int CHudAmmo::MsgFunc_CurWeapon(const char *pszName, int iSize, void *pbuf )
 	if( iState == 0 )	// we're not the current weapon, so update no more
 		return 1;
 
+	{
+		static int lastId = -2;
+
+		if( lastId != iId )
+			gEngfuncs.Con_Printf( "Current weapon: %s (id %d)\n", pWeapon->szName, iId );
+		lastId = iId;
+	}
+
 	m_pWeapon = pWeapon;
 
 	if( gHUD.m_iFOV >= 90 )
@@ -621,22 +632,48 @@ int CHudAmmo::MsgFunc_WeaponList( const char *pszName, int iSize, void *pbuf )
 	WEAPON Weapon;
 
 	Q_strcpy( Weapon.szName, READ_STRING() );
+
+	// Half-Life sends the two maximum ammo counts as bytes (8 bytes follow the name). Poke646 sends them as shorts
+	// (10 bytes), because its ammo goes past 255; reading bytes there shifts every field after them.
+	bool wide = ( iSize - ( (int)Q_strlen( Weapon.szName ) + 1 )) >= 10;
+
 	Weapon.iAmmoType = (int)READ_CHAR();	
 	
-	Weapon.iMax1 = READ_BYTE();
-	if( Weapon.iMax1 == 255 )
-		Weapon.iMax1 = -1;
+	if( wide )
+		Weapon.iMax1 = READ_SHORT();
+	else
+	{
+		Weapon.iMax1 = READ_BYTE();
+		if( Weapon.iMax1 == 255 )
+			Weapon.iMax1 = -1;
+	}
 
 	Weapon.iAmmo2Type = READ_CHAR();
-	Weapon.iMax2 = READ_BYTE();
-	if( Weapon.iMax2 == 255 )
-		Weapon.iMax2 = -1;
+
+	if( wide )
+		Weapon.iMax2 = READ_SHORT();
+	else
+	{
+		Weapon.iMax2 = READ_BYTE();
+		if( Weapon.iMax2 == 255 )
+			Weapon.iMax2 = -1;
+	}
 
 	Weapon.iSlot = READ_CHAR();
 	Weapon.iSlotPos = READ_CHAR();
 	Weapon.iId = READ_CHAR();
 	Weapon.iFlags = READ_BYTE();
 	Weapon.iClip = 0;
+
+	// the weapon list of the running game, for finding out why a weapon can't be selected
+	gEngfuncs.Con_Printf( "WeaponList: %s id %d slot %d pos %d flags %d\n", Weapon.szName, Weapon.iId, Weapon.iSlot, Weapon.iSlotPos, Weapon.iFlags );
+
+	if( Weapon.iId < 0 || Weapon.iId >= MAX_WEAPONS || Weapon.iSlot < 0 || Weapon.iSlot >= MAX_WEAPON_SLOTS || Weapon.iSlotPos < 0 || Weapon.iSlotPos >= MAX_WEAPON_POSITIONS )
+	{
+		gEngfuncs.Con_Printf( "WeaponList: %s does not fit the weapon list (slots 0-%d, positions 0-%d, ids 0-%d): ignored\n", Weapon.szName, MAX_WEAPON_SLOTS - 1, MAX_WEAPON_POSITIONS - 1, MAX_WEAPONS - 1 );
+		END_READ();
+		return 1;
+	}
 
 	gWR.AddWeapon( &Weapon );
 
@@ -852,7 +889,7 @@ int CHudAmmo::Draw( float flTime )
 	int a, x, y, r, g, b;
 	int AmmoWidth;
 
-	if (!(gHUD.m_iWeaponBits & (1<<(WEAPON_SUIT)) ))
+	if( !HUD_HAS_SUIT( ))
 		return 1;
 
 	if(( gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL )))

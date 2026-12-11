@@ -38,7 +38,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_YES	 	130
 #define ID_NO	 	131
 
-#define MAX_MODS		512	// engine limit
+#define MAX_MODS		64	// the engine allows 512, but each slot costs 576 bytes of memory that a console cannot spare; this screen is hidden there
 
 #define TYPE_LENGTH		16
 #define NAME_SPACE		4
@@ -128,6 +128,9 @@ static void UI_CustomGame_GetModList( void )
 	GAMEINFO	**games;
 
 	games = GET_GAMES_LIST( &numGames );
+
+	if( numGames > MAX_MODS )
+		numGames = MAX_MODS;
 
 	for( int i = 0; i < numGames; i++ )
 	{

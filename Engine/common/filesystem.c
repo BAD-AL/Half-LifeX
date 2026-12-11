@@ -127,6 +127,44 @@ static char W_TypeFromExt( const char *lumpname );
 static const char *W_ExtFromType( char lumptype );
 static void FS_Purge( file_t* file );
 
+#ifdef _XBOX
+// The Xbox kernel only takes backslashes. Packs do not care, but a loose file in a subfolder is asked for as
+// "maps/ba_tram1.bsp" and never opened. Only the folders of the game data itself are converted: the menu and the
+// engine were tuned with every other loose subfolder file out of sight, and finding them changed what they do
+// (the menu stopped starting).
+static const char *FS_XboxBackslashes( const char *path, char *out, int size )
+{
+	static const char	*folders[] = { "maps", "models", "sound", "sprites", "events", "gfx", "media", NULL };
+	const char	*name = path;
+	int		i, k;
+
+	// the part after the game folder: after the last backslash that is followed by one of the data folders
+	for( k = 0; folders[k]; k++ )
+	{
+		int	len = (int)Q_strlen( folders[k] );
+
+		for( i = 0; path[i]; i++ )
+		{
+			if(( path[i] == '\\' || path[i] == '/' ) && !Q_strnicmp( path + i + 1, folders[k], len ) && ( path[i + len + 1] == '/' || path[i + len + 1] == '\\' ))
+				break;
+		}
+
+		if( path[i] ) break;
+	}
+
+	for( i = 0; path[i] && i < size - 1; i++ )
+		out[i] = path[i];
+	out[i] = 0;
+
+	if( folders[k] )
+	{
+		for( i = 0; out[i]; i++ )
+			if( out[i] == '/' ) out[i] = '\\';
+	}
+	return out;
+}
+#endif
+
 /*
 =============================================================================
 
@@ -267,6 +305,15 @@ static void listdirectory( stringlist_t *list, const char *path, int lower )
 
 	Q_strncpy( pattern, path, sizeof( pattern ));
 	Q_strncat( pattern, "*", sizeof( pattern ));
+#ifdef _XBOX
+	{
+		char	*c;
+
+		// the kernel lists a folder only with backslashes: "maps/" of a loose game folder found nothing
+		for( c = pattern; *c; c++ )
+			if( *c == '/' ) *c = '\\';
+	}
+#endif
 
 	// ask for the directory listing handle
 	hFile = _findfirst( pattern, &n_file );
@@ -1628,7 +1675,12 @@ Internal function used to determine filetime
 static long FS_SysFileTime( const char *filename )
 {
 	struct stat buf;
-	
+#ifdef _XBOX
+	char	fixed[MAX_SYSPATH];
+
+	filename = FS_XboxBackslashes( filename, fixed, sizeof( fixed ));
+#endif
+
 	if( stat( filename, &buf ) == -1 )
 		return -1;
 
@@ -1698,6 +1750,11 @@ static file_t *FS_SysOpen( const char *filepath, const char *mode )
 	if( file->handle < 0 && strTmp && mod == O_RDONLY )
 		file->handle = open( "D:\\valve\\gameinfo.txt", mod|opt, 0666 );
 #else
+#ifdef _XBOX
+	char	fixed[MAX_SYSPATH];
+
+	filepath = FS_XboxBackslashes( filepath, fixed, sizeof( fixed ));
+#endif
 		file->handle = open( filepath, mod|opt, 0666 );
 #endif
 
@@ -1809,6 +1866,11 @@ static searchpath_t *FS_FindFile( const char *name, int *index, qboolean gamedir
 			continue;
 
 		// is the element a pak file?
+#ifdef _XBOX
+	char	fixed[MAX_SYSPATH];
+
+	path = FS_XboxBackslashes( path, fixed, sizeof( fixed ));
+#endif
 		if( search->pack )
 		{
 			int	left, right, middle;

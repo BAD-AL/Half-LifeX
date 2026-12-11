@@ -1837,6 +1837,7 @@ UI_VidInit
 */
 int UI_VidInit( void )
 {
+	Con_Printf( "UI_VidInit: precache\n" );
 	UI_Precache ();
 		
 	uiStatic.scaleX = ScreenWidth / 1024.0f;
@@ -1857,14 +1858,18 @@ int UI_VidInit( void )
 	UI_ScaleCoords( NULL, NULL, &uiStatic.buttons_draw_width, &uiStatic.buttons_draw_height );
 
 	// trying to load colors.lst
+	Con_Printf( "UI_VidInit: colors.lst\n" );
 	UI_ApplyCustomColors ();
 
 	// trying to load chapterbackgrounds.txt
+	Con_Printf( "UI_VidInit: chapterbackgrounds.txt\n" );
 	UI_LoadBackgroundMapList ();
 
 	// register menu font
+	Con_Printf( "UI_VidInit: menu font\n" );
 	uiStatic.hFont = PIC_Load( "#XASH_SYSTEMFONT_001.bmp", menufont_bmp, sizeof( menufont_bmp ));
 
+	Con_Printf( "UI_VidInit: background image\n" );
 	UI_LoadBackgroundImage ();
 #if 0
 	FILE *f;
@@ -1876,7 +1881,9 @@ int UI_VidInit( void )
 #endif
 
 	// reload all menu buttons
+	Con_Printf( "UI_VidInit: buttons\n" );
 	UI_LoadBmpButtons ();
+	Con_Printf( "UI_VidInit: menu stack\n" );
 
 	// now recalc all the menus in stack
 	for( int i = 0; i < uiStatic.menuDepth; i++ )

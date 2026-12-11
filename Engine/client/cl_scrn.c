@@ -817,8 +817,11 @@ void SCR_VidInit( void )
 	CL_ClearSpriteTextures(); // now all hud sprites are invalid
 	
 	// vid_state has changed
+	Con_Printf( "SCR_VidInit: menu VidInit\n" );
 	if( gameui.hInstance ) gameui.dllFuncs.pfnVidInit();
+	Con_Printf( "SCR_VidInit: client VidInit\n" );
 	if( clgame.hInstance ) clgame.dllFuncs.pfnVidInit();
+	Con_Printf( "SCR_VidInit: console VidInit\n" );
 
 	// restart console size
 	Con_VidInit ();

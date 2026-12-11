@@ -826,7 +826,8 @@ void EV_FirePython( event_args_t *args )
 //======================
 //	  DESERT EAGLE (Opposing Force)
 //======================
-// The retail opfor.dll fires events/eagle1.sc and events/eagle2.sc; both are handled the same way. The view model
+// The retail opfor.dll fires events/eagle1.sc and events/eagle2.sc (older release) or events/eagle.sc (Steam); all are
+// handled the same way. The view model
 // sequences are those of v_desert_eagle.mdl: 5 = shoot, 6 = shoot with the last round.
 #define EAGLE_SHOOT		5
 #define EAGLE_SHOOT_EMPTY	6
@@ -867,6 +868,222 @@ void EV_FireEagle( event_args_t *args )
 
 	// same bullet impacts as the .357
 	EV_HLDM_FireBullets( idx, forward, right, up, 1, vecSrc, vecAiming, 8192, BULLET_PLAYER_357, 0, 0, args->fparam1, args->fparam2 );
+}
+
+//======================
+//	  KNIFE (Opposing Force)
+//======================
+// Only the miss sound and the view animation: the server plays the hit sounds. Animation numbers are those of
+// v_knife.mdl (KNIFE_ATTACK1MISS 4, KNIFE_ATTACK2 5, KNIFE_ATTACK3 7). g_iSwing is shared with the crowbar.
+void EV_Knife( event_args_t *args )
+{
+	static const char *swingSound[3] = { "weapons/knife1.wav", "weapons/knife2.wav", "weapons/knife3.wav" };
+	static const int swingAnim[3] = { 4, 5, 7 };
+	int idx = args->entindex;
+	vec3_t origin;
+
+	VectorCopy( args->origin, origin );
+	gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, swingSound[g_iSwing % 3], 1, ATTN_NORM, 0, PITCH_NORM );
+
+	if( EV_IsLocal( idx ))
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( swingAnim[(g_iSwing++) % 3], 0 );
+}
+
+//======================
+//	  PIPE WRENCH (Opposing Force)
+//======================
+// Same split as the knife: the miss sounds here, the server plays the hits. v_pipe_wrench.mdl animations:
+// 5/7/9 = attack 1/2/3 hit, 6/8/10 = attack 1/2/3 miss, 12 = big swing hit, 13 = big swing miss.
+static int g_iClub;
+
+void EV_Pipewrench( event_args_t *args )
+{
+	static const int hitAnim[3] = { 5, 7, 9 };
+	static const int missAnim[3] = { 6, 8, 10 };
+	int idx = args->entindex;
+	vec3_t origin;
+	int bigSwing = args->bparam1, hit = args->bparam2;
+
+	if( !EV_IsLocal( idx ))
+		return;
+
+	VectorCopy( args->origin, origin );
+
+	if( bigSwing )
+	{
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( hit ? 12 : 13, 0 );
+		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/pwrench_big_miss.wav", 1, ATTN_NORM, 0, PITCH_NORM );
+		return;
+	}
+
+	if( hit )
+	{
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( hitAnim[g_iClub % 3], 0 );
+	}
+	else
+	{
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( missAnim[g_iClub % 3], 0 );
+		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, ( g_iClub % 2 ) ? "weapons/pwrench_miss2.wav" : "weapons/pwrench_miss1.wav", 1, ATTN_NORM, 0, PITCH_NORM );
+	}
+
+	g_iClub++;
+}
+
+//======================
+//	  M249 (Opposing Force)
+//======================
+// v_saw.mdl: shoot animations 6, 7, 8. The shell is a link when bparam1 is set (alternating ejection).
+void EV_FireM249( event_args_t *args )
+{
+	int idx = args->entindex;
+	int iBody = args->iparam1;
+	int shell;
+	vec3_t origin, angles, velocity;
+	vec3_t ShellVelocity, ShellOrigin;
+	vec3_t vecSrc, vecAiming;
+	vec3_t up, right, forward;
+
+	VectorCopy( args->origin, origin );
+	VectorCopy( args->angles, angles );
+	VectorCopy( args->velocity, velocity );
+	AngleVectors( angles, forward, right, up );
+
+	shell = gEngfuncs.pEventAPI->EV_FindModelIndex( args->bparam1 ? "models/saw_link.mdl" : "models/saw_shell.mdl" );
+
+	if( EV_IsLocal( idx ))
+	{
+		EV_MuzzleFlash();
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( 6 + gEngfuncs.pfnRandomLong( 0, 2 ), iBody );
+		V_PunchAxis( 0, gEngfuncs.pfnRandomFloat( -2, 2 ));
+		V_PunchAxis( 1, gEngfuncs.pfnRandomFloat( -1, 1 ));
+	}
+
+	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, right, up, -28, 24, 4 );
+	EV_EjectBrass( ShellOrigin, ShellVelocity, angles[ YAW ], shell, TE_BOUNCE_SHELL );
+
+	gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/saw_fire1.wav", VOL_NORM, ATTN_NORM, 0, 94 + gEngfuncs.pfnRandomLong( 0, 15 ));
+
+	EV_GetGunPosition( args, vecSrc, origin );
+	VectorCopy( forward, vecAiming );
+
+	EV_HLDM_FireBullets( idx, forward, right, up, 1, vecSrc, vecAiming, 8192, BULLET_PLAYER_MP5, 2, &tracerCount[idx-1], args->fparam1, args->fparam2 );
+}
+
+//======================
+//	  SNIPER RIFLE (Opposing Force)
+//======================
+// v_m40a1.mdl: 2 = fire, 3 = fire the last round (iparam1 is the clip).
+void EV_SniperRifle( event_args_t *args )
+{
+	int idx = args->entindex;
+	vec3_t origin, angles;
+	vec3_t vecSrc, vecAiming;
+	vec3_t up, right, forward;
+
+	VectorCopy( args->origin, origin );
+	VectorCopy( args->angles, angles );
+	AngleVectors( angles, forward, right, up );
+
+	if( EV_IsLocal( idx ))
+	{
+		EV_MuzzleFlash();
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( args->iparam1 <= 0 ? 3 : 2, 0 );
+		V_PunchAxis( 0, -2.0 );
+	}
+
+	gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/sniper_fire.wav", gEngfuncs.pfnRandomFloat( 0.9, 1.0 ), ATTN_NORM, 0, 98 + gEngfuncs.pfnRandomLong( 0, 3 ));
+
+	EV_GetGunPosition( args, vecSrc, origin );
+	VectorCopy( forward, vecAiming );
+
+	EV_HLDM_FireBullets( idx, forward, right, up, 1, vecSrc, vecAiming, 8192, BULLET_PLAYER_357, 0, 0, args->fparam1, args->fparam2 );
+}
+
+//======================
+//	  SHOCK ROACH (Opposing Force)
+//======================
+// v_shock.mdl: 1 = fire. Three short beams from the weapon's attachments (2, 3, 4) to the muzzle (attachment 1).
+void EV_FireShockRifle( event_args_t *args )
+{
+	int idx = args->entindex;
+	int i, beam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/lgtning.spr" );
+	vec3_t origin;
+
+	VectorCopy( args->origin, origin );
+	gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/shock_fire.wav", 0.9, ATTN_NORM, 0, PITCH_NORM );
+
+	if( EV_IsLocal( idx ))
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( 1, 0 );
+
+	for( i = 0; i < 3; i++ )
+		gEngfuncs.pEfxAPI->R_BeamEnts( idx | 0x1000, idx | (( i + 2 ) << 12 ), beam, 0.08, 1, 0.75, 190.0 / 255.0, 30, 0, 10, 0, 253.0 / 255.0, 253.0 / 255.0 );
+}
+
+//======================
+//	  SPORE LAUNCHER (Opposing Force)
+//======================
+// v_spore_launcher.mdl: 5 = fire. The spit sprites come out of the muzzle of the view model (attachment 1).
+void EV_FireSpore( event_args_t *args )
+{
+	int idx = args->entindex;
+	vec3_t origin, forward;
+
+	VectorCopy( args->origin, origin );
+	gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/splauncher_fire.wav", 0.9, ATTN_NORM, 0, PITCH_NORM );
+
+	if( EV_IsLocal( idx ))
+	{
+		cl_entity_t *view = gEngfuncs.GetViewModel();
+
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( 5, 0 );
+		V_PunchAxis( 0, -3.0 );
+
+		if( view )
+		{
+			AngleVectors( args->angles, forward, NULL, NULL );
+			gEngfuncs.pEfxAPI->R_Sprite_Spray( view->attachment[1], forward, gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/tinyspit.spr" ), 10, 10, 180 );
+		}
+	}
+}
+
+//======================
+//	  DISPLACER (Opposing Force)
+//======================
+// iparam1 is the mode: 1 = spinning up (beams between the attachments), 3 = fired (bparam1: 0 = the ball, 1 = self teleport).
+// v_displacer.mdl: 4 = fire.
+void EV_FireDisplacer( event_args_t *args )
+{
+	int idx = args->entindex;
+	vec3_t origin;
+
+	VectorCopy( args->origin, origin );
+
+	if( args->iparam1 == 1 )
+	{
+		int i, attach = 0, start, end, beam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/lgtning.spr" );
+
+		for( i = 0; i < 4; i++ )
+		{
+			if( attach <= 2 )
+			{
+				start = attach++ + 2;
+				end = attach % 2 + 2;
+			}
+			else start = end = 0;
+
+			gEngfuncs.pEfxAPI->R_BeamEnts( idx | ( start << 12 ), idx | ( end << 12 ), beam, 1, 1, 0.6, 190.0 / 255.0, 30, 0, 10, 96.0 / 255.0, 128.0 / 255.0, 16.0 / 255.0 );
+		}
+	}
+	else if( args->iparam1 == 3 )
+	{
+		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, args->bparam1 ? "weapons/displacer_self.wav" : "weapons/displacer_fire.wav", gEngfuncs.pfnRandomFloat( 0.8, 0.9 ), ATTN_NORM, 0, PITCH_NORM );
+
+		if( EV_IsLocal( idx ))
+		{
+			gEngfuncs.pEventAPI->EV_WeaponAnimation( 4, 0 );
+			V_PunchAxis( 0, -2 );
+		}
+	}
 }
 
 //======================
@@ -1728,6 +1945,14 @@ void Game_HookEvents( void )
 	gEngfuncs.pfnHookEvent( "events/glock2.sc",					EV_FireGlock2 );
 	gEngfuncs.pfnHookEvent( "events/eagle1.sc",					EV_FireEagle );
 	gEngfuncs.pfnHookEvent( "events/eagle2.sc",					EV_FireEagle );
+	gEngfuncs.pfnHookEvent( "events/eagle.sc",					EV_FireEagle );	// the Steam opfor.dll fires this one
+	gEngfuncs.pfnHookEvent( "events/knife.sc",					EV_Knife );
+	gEngfuncs.pfnHookEvent( "events/pipewrench.sc",					EV_Pipewrench );
+	gEngfuncs.pfnHookEvent( "events/m249.sc",					EV_FireM249 );
+	gEngfuncs.pfnHookEvent( "events/sniper.sc",					EV_SniperRifle );
+	gEngfuncs.pfnHookEvent( "events/shock.sc",					EV_FireShockRifle );
+	gEngfuncs.pfnHookEvent( "events/spore.sc",					EV_FireSpore );
+	gEngfuncs.pfnHookEvent( "events/displacer.sc",					EV_FireDisplacer );
 	gEngfuncs.pfnHookEvent( "events/shotgun1.sc",				EV_FireShotGunSingle );
 	gEngfuncs.pfnHookEvent( "events/shotgun2.sc",				EV_FireShotGunDouble );
 	gEngfuncs.pfnHookEvent( "events/mp5.sc",					EV_FireMP5 );

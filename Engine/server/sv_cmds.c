@@ -513,11 +513,14 @@ static int Tour_CompareMaps( const void *a, const void *b )
 // the campaign (c<n>a<n>...): not the training maps, the deathmatch maps or the empty c1a4e
 static qboolean Tour_IsCampaignMap( const char *n )
 {
-	if( n[0] != 'c' || n[1] < '0' || n[1] > '9' || n[2] != 'a' || n[3] < '0' || n[3] > '9' )
-		return false;
-	if( !Q_stricmp( n, "c1a4e" ))
-		return false;
-	return true;
+	// Half-Life: c<n>a<n> (not c1a4e); Opposing Force: of<n>a<n> (of1a4b too, not ofboot or op4); Blue Shift: ba_*
+	if( n[0] == 'c' && n[1] >= '0' && n[1] <= '9' && n[2] == 'a' && n[3] >= '0' && n[3] <= '9' )
+		return Q_stricmp( n, "c1a4e" ) != 0;
+	if( n[0] == 'o' && n[1] == 'f' && n[2] >= '0' && n[2] <= '9' && n[3] == 'a' && n[4] >= '0' && n[4] <= '9' )
+		return true;
+	if( n[0] == 'b' && n[1] == 'a' && n[2] == '_' )
+		return true;
+	return false;
 }
 
 // maplist.txt (optional, in the game folder): one line per chapter, "Chapter name | map map map", "//" for comments.
@@ -580,7 +583,7 @@ static void Tour_BuildList( void )
 	if( Tour_ReadMapFile( ))
 		return;
 
-	t = FS_Search( "maps/*.bsp", true, false );
+	t = FS_Search( "maps/*.bsp", true, true );	// this game's own folder: not the Half-Life maps behind it
 	tour.count = 0;
 	if( !t ) return;
 

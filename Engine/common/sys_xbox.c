@@ -716,6 +716,22 @@ qboolean Sys_XboxChosenGame( char *out, int size )
 				}
 			}
 		}
+
+		// a folder that is gone (removed since the game was last run) must not stop the start: use the default game
+		if( chosen[0] )
+		{
+			char	path[96];
+			DWORD	attr;
+
+			Q_snprintf( path, sizeof( path ), "D:\\%s", chosen );
+			attr = GetFileAttributes( path );
+
+			if( attr == (DWORD)-1 || !FBitSet( attr, FILE_ATTRIBUTE_DIRECTORY ))
+			{
+				Con_Printf( "game selector: the folder \"%s\" (%s) does not exist, starting the default game\n", chosen, source );
+				chosen[0] = source[0] = 0;
+			}
+		}
 	}
 
 	if( !chosen[0] ) return false;
@@ -1105,6 +1121,8 @@ static void Sys_LogStopFull( const char *why )
 	Cvar_SetValue( "xbox_logfull", 1.0f );
 }
 
+static DWORD s_lastLogFlush = 0;
+
 void Sys_PrintLog( const char *pMsg )
 {
 	static char	out[MAX_PRINT_MSG];
@@ -1120,8 +1138,6 @@ void Sys_PrintLog( const char *pMsg )
 
 	if( stat.dwAvailPhys / 1024 < s_minFreeKB )
 		s_minFreeKB = stat.dwAvailPhys / 1024;
-
-static DWORD s_lastLogFlush = 0;
 
 	while( *pMsg && len < (int)sizeof( out ) - 32 )
 	{

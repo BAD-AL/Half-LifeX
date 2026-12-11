@@ -2305,6 +2305,36 @@ static void UI_XboxPicButtonText( menuPicButton_s *item, int state )
 	}
 }
 
+// a spin control drawn like the picture buttons around it: the same text, colours and focus border
+void UI_XboxSpinAsButton( menuSpinControl_s *sc )
+{
+	const char	*name = sc->generic.name ? sc->generic.name : "";
+	int	r, g, b, y, pad = 8, arrowW, gap, nameW, endX, nx;
+	int	focus = ( (menuCommon_s *)sc == UI_ItemAtCursor( sc->generic.parent ));
+
+	if( sc->generic.flags & QMF_GRAYED )
+		UnpackRGB( r, g, b, uiColorDkGrey );
+	else if( focus )
+		UnpackRGB( r, g, b, XCOLOR_FOCUS );
+	else UnpackRGB( r, g, b, XCOLOR_NORMAL );
+
+	// the name starts where the labels of the buttons above and below start; the arrows hang to either side of it
+	nx = sc->generic.x2; // UI_SpinControl_Init moves generic.x left for the arrow bitmaps; x2 is where the item was placed
+	y = sc->generic.y + ( sc->generic.height - UI_XboxTextHeight( UI_XTEXT_BUTTON )) / 2;
+	arrowW = UI_XboxTextWidth( "<", UI_XTEXT_BUTTON );
+	gap = UI_XboxTextWidth( " ", UI_XTEXT_BUTTON );
+	nameW = UI_XboxTextWidth( name, UI_XTEXT_BUTTON );
+	endX = nx + nameW + gap + arrowW;
+
+	UI_XboxDrawText( nx - gap - arrowW, y, "<", PackRGB( r, g, b ), UI_XTEXT_BUTTON );
+	UI_XboxDrawText( nx, y, name, PackRGB( r, g, b ), UI_XTEXT_BUTTON );
+	UI_XboxDrawText( nx + nameW + gap, y, ">", PackRGB( r, g, b ), UI_XTEXT_BUTTON );
+
+	if( focus && !( sc->generic.flags & QMF_GRAYED ))
+		UI_DrawRectangle( nx - gap - arrowW - pad, sc->generic.y - pad / 2, endX - ( nx - gap - arrowW ) + pad * 2,
+			sc->generic.height + pad, uiPromptFocusColor );
+}
+
 static const char *s_xboxBannerTitles[][2] =
 {
 	{ "head_advanced",		"Advanced" },
@@ -2400,6 +2430,8 @@ const char *UI_XboxBackgroundName( void )
 // they are loaded again on first use after leaving the game
 void UI_XboxFreeSplash( void )
 {
+	UI_XboxFreeGamePic();	// a game is starting or resuming: the menu picture goes with the menu
+
 	if( !s_xfontSplashLoaded )
 		return;
 
@@ -2418,6 +2450,123 @@ void UI_XboxSplashInUse( void )
 	if( s_bgCustom && !s_bgLoaded )
 		UI_XboxLoadCustomBg(); // freed while a game ran: read the file again
 	s_xfontSplashLoaded = TRUE;
+}
+
+// The picture of a game, drawn on the main menu and the pause menu. It is a loose file next to the game's data,
+// D:\<game folder>\gamelogo.tga or gamelogo.bmp (any size, kept in proportion). The menu can only read the folder of
+// the game that is running through the engine, and the picture of another game has to come from a loose file too.
+// Without one, the game that is running shows its splash picture on the main menu (already loaded as the
+// background, so it costs nothing); everything else shows its name. Only one picture is in memory at a time, and it
+// is freed when the menu closes (UI_XboxFreeSplash).
+static char s_gpFolder[64];
+static char s_gpName[32];
+static int s_gpState;	// 0 nothing tried, 1 loaded from a file, 2 using the splash, 3 nothing to show
+static int s_gpW, s_gpH;
+
+void UI_XboxFreeGamePic( void )
+{
+	if( s_gpState == 1 )
+		PIC_Free( s_gpName );
+	s_gpState = 0;
+	s_gpFolder[0] = 0;
+}
+
+static int UI_XboxReadGamePic( const char *folder, const char *ext )
+{
+	char	path[160];
+	FILE	*f;
+	long	size;
+	byte	*buf;
+	int	ok = 0;
+
+	sprintf( path, "D:\\%s\\gamelogo.%s", folder, ext );
+	f = fopen( path, "rb" );
+	if( !f ) return 0;
+
+	fseek( f, 0, SEEK_END );
+	size = ftell( f );
+	fseek( f, 0, SEEK_SET );
+
+	if( size > 768 * 1024 )
+		Con_Printf( "gamelogo: %s is %ld KB, more than the 768 KB the menu takes (a 24 bit picture of 256 x 192 is 144 KB, 320 x 240 is 225 KB)\n", path, size / 1024 );
+
+	if( size > 54 && size <= 768 * 1024 )
+	{
+		buf = (byte *)malloc( size );
+		if( buf && fread( buf, 1, size, f ) == (size_t)size )
+		{
+			HIMAGE	h;
+
+			sprintf( s_gpName, "#gamelogo.%s", ext );
+			h = g_engfuncs.pfnPIC_Load( s_gpName, buf, size, 0 );
+			if( h )
+			{
+				s_gpW = PIC_Width( h );
+				s_gpH = PIC_Height( h );
+				ok = ( s_gpW > 0 && s_gpH > 0 );
+				if( !ok ) PIC_Free( s_gpName );
+			}
+		}
+		if( buf ) free( buf );
+	}
+	fclose( f );
+	return ok;
+}
+
+// x, y, w, h: the box in menu coordinates (1024 x 768); the picture is centered in it, the name goes below
+void UI_XboxDrawGamePic( const char *folder, const char *title, int x, int y, int w, int h )
+{
+	int	px, py, pw, ph, dw, dh;
+	int	cw = UI_SMALL_CHAR_WIDTH * uiStatic.scaleX, ch = UI_SMALL_CHAR_HEIGHT * uiStatic.scaleY;
+
+	if( !folder || !folder[0] )
+		return;
+
+	if( strcmp( folder, s_gpFolder ))
+	{
+		UI_XboxFreeGamePic();
+		strncpy( s_gpFolder, folder, sizeof( s_gpFolder ) - 1 );
+
+		if( UI_XboxReadGamePic( folder, "tga" ) || UI_XboxReadGamePic( folder, "bmp" ))
+			s_gpState = 1;
+		else if( !CL_IsActive() && !stricmp( folder, gMenu.m_gameinfo.gamefolder ) && FILE_EXISTS( "gfx/shell/splash.bmp" ))
+		{
+			HIMAGE	h = PIC_Load( ART_BACKGROUND );
+
+			s_gpW = h ? PIC_Width( h ) : 0;
+			s_gpH = h ? PIC_Height( h ) : 0;
+			s_gpState = ( s_gpW > 0 && s_gpH > 0 ) ? 2 : 3;
+		}
+		else s_gpState = 3;
+	}
+
+	px = x * uiStatic.scaleX;
+	py = y * uiStatic.scaleY;
+	pw = w * uiStatic.scaleX;
+	ph = h * uiStatic.scaleY;
+
+	if( s_gpState == 1 || s_gpState == 2 )
+	{
+		// fit the box, keeping the proportions of the picture
+		if( (float)pw / s_gpW < (float)ph / s_gpH )
+		{
+			dw = pw;
+			dh = s_gpH * pw / s_gpW;
+		}
+		else
+		{
+			dh = ph;
+			dw = s_gpW * ph / s_gpH;
+		}
+
+		UI_FillRect( px + ( pw - dw ) / 2 - 4, py + ( ph - dh ) / 2 - 4, dw + 8, dh + 8, uiColorDkGrey );
+		UI_DrawPic( px + ( pw - dw ) / 2, py + ( ph - dh ) / 2, dw, dh, uiColorWhite, s_gpState == 1 ? s_gpName : ART_BACKGROUND );
+		py += ( ph + dh ) / 2 + 12;
+	}
+	else py += ph / 2 - ch / 2;	// no picture: just the name, in the middle of the box
+
+	if( title && title[0] )
+		UI_DrawString( px, py, pw, ch, title, uiColorHelp, true, cw, ch, 1, true );
 }
 #endif // _XBOX
 

@@ -48,6 +48,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_MSGBOX	 	13
 #define ID_MSGTEXT	 	14
 #define ID_CHEATS	 	15
+#define ID_GAMESPIN	16
 #define ID_YES	 	130
 #define ID_NO	 	131
 
@@ -65,6 +66,9 @@ typedef struct
 	menuPicButton_s	cheats;
 	menuPicButton_s	multiPlayer;
 	menuPicButton_s	customGame;
+#ifdef _XBOX
+	menuSpinControl_s	gameSpin;	// replaces the Select game button: spin through the games, A starts the one shown
+#endif
 	menuPicButton_s	credits;
 	menuPicButton_s	quit;
 
@@ -105,6 +109,63 @@ UI_Background_Ownerdraw
 #ifdef _XBOX
 static char uiMainGameLine[96];	// "Playing: Half-Life: Opposing Force", empty when there is no choice of games
 static char uiMainSelectHint[96];
+
+#define UI_MAIN_MAXGAMES	16
+static char uiGameFolder[UI_MAIN_MAXGAMES][64];
+static char uiGameTitle[UI_MAIN_MAXGAMES][64];
+static int uiGameCount;
+static int uiGameRunning;	// the game that is running, an index into the lists above
+static int uiGameShown;		// the one the spinner shows
+static char uiGameSpinHint[128];
+
+static int uiBaseGray[3];	// New game, Hazard course, Load game: grayed for their own reasons
+
+// New game, Hazard course and Load game belong to the game that is running. While the spinner shows another game
+// they are grayed, so choosing the game (A on the spinner restarts into it) comes first.
+static void UI_Main_ApplyGameChoice( void )
+{
+	menuPicButton_s	*btn[3] = { &uiMain.newGame, &uiMain.hazardCourse, &uiMain.saveRestore };
+	int		i, diverged = ( uiGameShown != uiGameRunning );
+
+	for( i = 0; i < 3; i++ )
+	{
+		if( diverged || uiBaseGray[i] )
+			btn[i]->generic.flags |= QMF_GRAYED;
+		else btn[i]->generic.flags &= ~QMF_GRAYED;
+	}
+}
+
+// the spinner is drawn like the buttons around it
+static void UI_Main_GameSpinDraw( void *self )
+{
+	menuSpinControl_s	*sc = (menuSpinControl_s *)self;
+
+	UI_XboxSpinAsButton( sc );
+
+	// another game than the running one is shown: say what A does, in the place and style of the hints of the other buttons
+	if( uiGameShown != uiGameRunning && (menuCommon_s *)sc == UI_ItemAtCursor( sc->generic.parent ))
+	{
+		static const char	hint[] = "Press A to switch to this game";
+		int		x = 290, w = UI_SMALL_CHAR_WIDTH * strlen( hint ), r, g, b;
+
+		UI_ScaleCoords( &x, NULL, &w, NULL );
+		x += sc->generic.x2;	// where the item was placed; generic.x was moved left for the arrow bitmaps
+
+		UnpackRGB( r, g, b, uiColorHelp );
+		TextMessageSetColor( r, g, b );
+		DrawConsoleString( x, sc->generic.y, (char *)hint );
+	}
+}
+
+// the picture on the right: the game the spinner shows (outside a game) or the running one
+static void UI_Main_GamePic( void )
+{
+	int	i = CL_IsActive() ? uiGameRunning : uiGameShown;
+
+	if( uiGameCount > 0 )
+		UI_XboxDrawGamePic( uiGameFolder[i], uiGameTitle[i], 640, 250, 280, 210 );
+	else UI_XboxDrawGamePic( gMenu.m_gameinfo.gamefolder, gMenu.m_gameinfo.title, 640, 250, 280, 210 );
+}
 #endif
 
 static void UI_Background_Ownerdraw( void *self )
@@ -119,12 +180,27 @@ static void UI_Background_Ownerdraw( void *self )
 
 #ifdef _XBOX
 	// which game this is, above the buttons (only when there is more than one to choose from)
-	if( uiMainGameLine[0] )
+	// in a game: which game this is. On the main menu only while the spinner shows a different one, because then the
+	// buttons above it (New game, Load game, Hazard course) still belong to the game that is running.
+	if( uiMainGameLine[0] && ( CL_IsActive() || uiGameShown != uiGameRunning ))
 	{
 		int	w = UI_SMALL_CHAR_WIDTH * uiStatic.scaleX, h = UI_SMALL_CHAR_HEIGHT * uiStatic.scaleY;
 
-		UI_DrawString( 72 * uiStatic.scaleX, 185 * uiStatic.scaleY, 800 * uiStatic.scaleX, h, uiMainGameLine, uiColorHelp, true, w, h, 0, true );
+		char	line[192];
+
+		if( CL_IsActive( ))
+			strcpy( line, uiMainGameLine );
+		else sprintf( line, "Playing: %s (New game, Load game and Hazard course are for it)", gMenu.m_gameinfo.title );
+
+		// top left corner, on a dark box so the background picture does not swallow it
+		int	tw = (int)strlen( line ) * w;
+		int	px = 60 * uiStatic.scaleX, py = 28 * uiStatic.scaleY;
+
+		UI_FillRect( px - 10 * uiStatic.scaleX, py - 6 * uiStatic.scaleY, tw + 20 * uiStatic.scaleX, h + 12 * uiStatic.scaleY, PackRGBA( 0, 0, 0, 190 ));
+		UI_DrawString( px, py, tw, h, line, uiColorHelp, true, w, h, 0, true );
 	}
+
+	UI_Main_GamePic();
 #endif
 
 	if (uiStatic.m_fHaveSteamBackground || uiStatic.m_fDisableLogo)
@@ -290,6 +366,34 @@ static void UI_Main_Callback( void *self, int event )
 		break;
 	}
 
+#ifdef _XBOX
+	if( item->id == ID_GAMESPIN )
+	{
+		menuSpinControl_s	*sc = (menuSpinControl_s *)self;
+
+		if( event == QM_CHANGED )
+		{
+			uiGameShown = bound( 0, (int)( sc->curValue + 0.5f ), uiGameCount - 1 );
+			sc->generic.name = uiGameTitle[uiGameShown];
+
+			if( uiGameShown == uiGameRunning )
+				sprintf( uiGameSpinHint, "Playing %s", uiGameTitle[uiGameShown] );
+			else sprintf( uiGameSpinHint, "Press A to restart as %s", uiGameTitle[uiGameShown] );
+
+			UI_Main_ApplyGameChoice();
+		}
+		else if( event == QM_ACTIVATED && uiGameShown != uiGameRunning )
+		{
+			char	cmd[128];
+
+			// starts the XBE again with that game (Sys_XboxChangeGame)
+			sprintf( cmd, "game %s\n", uiGameFolder[uiGameShown] );
+			CLIENT_COMMAND( FALSE, cmd );
+		}
+		return;
+	}
+#endif
+
 	if( event != QM_ACTIVATED )
 		return;
 
@@ -446,6 +550,21 @@ static void UI_Main_Init( void )
 	uiMain.hazardCourse.generic.callback = UI_Main_Callback;
 	
 	UI_UtilSetupPicButton( &uiMain.hazardCourse, PC_HAZARD_COURSE );
+
+	// "Hazard course" is Half-Life's (and Blue Shift's) name for it; Opposing Force calls it Boot Camp. The Xbox menu
+	// draws the button's name as text, so the label follows the game.
+	{
+		const char *train = gMenu.m_gameinfo.trainmap;
+
+		if( !stricmp( train, "c1a0" ) || !stricmp( train, "ba_hazard1" ))
+			uiMain.hazardCourse.generic.name = "Hazard course";
+		else
+		{
+			if( !strnicmp( train, "ofboot", 6 ))
+				uiMain.hazardCourse.generic.name = "Boot camp";
+			else uiMain.hazardCourse.generic.name = "Training";
+		}
+	}
 
 	uiMain.saveRestore.generic.id = ID_SAVERESTORE;
 	uiMain.saveRestore.generic.type = QMTYPE_BM_BUTTON;
@@ -681,6 +800,49 @@ static void UI_Main_Init( void )
 			order[n]->generic.y = y;
 			y += 50;
 		}
+
+		// the list of games for the spinner and the picture
+		{
+			GAMEINFO	**games = GET_GAMES_LIST( &numGames );
+
+			uiGameCount = 0;
+			uiGameRunning = uiGameShown = 0;
+
+			for( n = 0; n < numGames && uiGameCount < UI_MAIN_MAXGAMES; n++ )
+			{
+				strncpy( uiGameFolder[uiGameCount], games[n]->gamefolder, sizeof( uiGameFolder[0] ) - 1 );
+				strncpy( uiGameTitle[uiGameCount], games[n]->title[0] ? games[n]->title : games[n]->gamefolder, sizeof( uiGameTitle[0] ) - 1 );
+
+				if( !stricmp( games[n]->gamefolder, gMenu.m_gameinfo.gamefolder ))
+					uiGameRunning = uiGameShown = uiGameCount;
+				uiGameCount++;
+			}
+		}
+
+		uiBaseGray[0] = ( uiMain.newGame.generic.flags & QMF_GRAYED ) != 0;
+		uiBaseGray[1] = ( uiMain.hazardCourse.generic.flags & QMF_GRAYED ) != 0;
+		uiBaseGray[2] = ( uiMain.saveRestore.generic.flags & QMF_GRAYED ) != 0;
+
+		// the spinner takes the place of the Select game button
+		uiMain.gameSpin.generic.id = ID_GAMESPIN;
+		uiMain.gameSpin.generic.type = QMTYPE_SPINCONTROL;
+		uiMain.gameSpin.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
+		uiMain.gameSpin.generic.x = 72;
+		uiMain.gameSpin.generic.y = uiMain.customGame.generic.y;
+		uiMain.gameSpin.generic.width = 400;
+		uiMain.gameSpin.generic.height = UI_BUTTONS_HEIGHT;
+		uiMain.gameSpin.generic.ownerdraw = UI_Main_GameSpinDraw;
+		uiMain.gameSpin.generic.callback = UI_Main_Callback;
+		uiMain.gameSpin.minValue = 0.0f;
+		uiMain.gameSpin.maxValue = (float)( uiGameCount > 0 ? uiGameCount - 1 : 0 );
+		uiMain.gameSpin.range = 1.0f;
+		uiMain.gameSpin.curValue = (float)uiGameShown;
+		uiMain.gameSpin.generic.name = uiGameCount > 0 ? uiGameTitle[uiGameShown] : "";
+		sprintf( uiGameSpinHint, "Playing %s", uiGameCount > 0 ? uiGameTitle[uiGameShown] : "" );
+		uiMain.gameSpin.generic.statusText = uiGameSpinHint;
+		if( CL_IsActive() || numGames < 2 )
+			uiMain.gameSpin.generic.flags |= QMF_HIDDEN;
+		uiMain.customGame.generic.flags |= QMF_HIDDEN;
 	}
 #endif
 
@@ -704,6 +866,9 @@ static void UI_Main_Init( void )
 
 	if ( bCustomGame )
 		UI_AddItem( &uiMain.menu, (void *)&uiMain.customGame );
+#ifdef _XBOX
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.gameSpin );
+#endif
 
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.credits );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.quit );

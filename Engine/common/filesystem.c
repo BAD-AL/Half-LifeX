@@ -809,6 +809,44 @@ void FS_AddGameDirectory( const char *dir, int flags )
 	fs_searchpaths = search;
 }
 
+#ifdef _XBOX
+// The Steam HD packs (valve_hd, bshift_hd, gearbox_hd) hold better models, sounds and sprites that Steam puts in
+// front of the game's own folder. Same here: a folder named <game folder>_hd next to the game folder is searched
+// first, read only. Leaving the pack off is deleting or renaming it.
+static void FS_XboxAddHdPack( const char *game, int flags )
+{
+	char	path[MAX_SYSPATH];
+	DWORD	attr;
+
+	if( !COM_CheckString( game ))
+		return;
+
+	Q_snprintf( path, sizeof( path ), "D:\\%s_hd", game );
+	attr = GetFileAttributes( path );
+
+	if( attr == (DWORD)-1 || !FBitSet( attr, FILE_ATTRIBUTE_DIRECTORY ))
+		return;
+
+	Q_strncat( path, "\\", sizeof( path ));
+	Con_Printf( "HD pack: %s\n", path );
+	FS_AddGameDirectory( path, flags|FS_NOWRITE_PATH );
+}
+
+// D:\UI\ holds the menu pictures (gfx/shell/...): a folder laid out like a game folder that is the last
+// resort for every game, so a game's own file wins and a Steam game folder, which has none of Half-LifeX's menu
+// art, still gets its menu. Read only; no folder, no change.
+static void FS_XboxAddUiFolder( void )
+{
+	DWORD	attr = GetFileAttributes( "D:\\UI" );
+
+	if( attr == (DWORD)-1 || !FBitSet( attr, FILE_ATTRIBUTE_DIRECTORY ))
+		return;
+
+	Con_Printf( "UI folder: D:\\UI\\\n" );
+	FS_AddGameDirectory( "D:\\UI\\", FS_NOWRITE_PATH );
+}
+#endif
+
 /*
 ================
 FS_AddGameHierarchy
@@ -917,11 +955,23 @@ void FS_Rescan( void )
 
 	FS_ClearSearchPath();
 
+#ifdef _XBOX
+	FS_XboxAddUiFolder();	// first added = last searched
+#endif
+
 	if( Q_stricmp( GI->basedir, GI->gamedir ))
+	{
 		FS_AddGameHierarchy( GI->basedir, 0 );
+#ifdef _XBOX
+		FS_XboxAddHdPack( GI->basedir, 0 );
+#endif
+	}
 	if( Q_stricmp( GI->basedir, GI->falldir ) && Q_stricmp( GI->gamedir, GI->falldir ))
 		FS_AddGameHierarchy( GI->falldir, 0 );
 	FS_AddGameHierarchy( GI->gamedir, FS_GAMEDIR_PATH );
+#ifdef _XBOX
+	FS_XboxAddHdPack( GI->gamedir, FS_GAMEDIR_PATH );
+#endif
 
 #ifdef _XBOX
 	// saves and settings: these come first and are never written into the game folder
@@ -1700,6 +1750,11 @@ static file_t *FS_SysOpen( const char *filepath, const char *mode )
 	int	mod, opt;
 	uint	ind;
 	char* strTmp;
+#ifdef _XBOX
+	char	fixed[MAX_SYSPATH];
+
+	filepath = FS_XboxBackslashes( filepath, fixed, sizeof( fixed ));
+#endif
 
 	// Parse the mode string
 	switch( mode[0] )
@@ -1750,11 +1805,6 @@ static file_t *FS_SysOpen( const char *filepath, const char *mode )
 	if( file->handle < 0 && strTmp && mod == O_RDONLY )
 		file->handle = open( "D:\\valve\\gameinfo.txt", mod|opt, 0666 );
 #else
-#ifdef _XBOX
-	char	fixed[MAX_SYSPATH];
-
-	filepath = FS_XboxBackslashes( filepath, fixed, sizeof( fixed ));
-#endif
 		file->handle = open( filepath, mod|opt, 0666 );
 #endif
 
@@ -1816,6 +1866,11 @@ Look for a file in the filesystem only
 qboolean FS_SysFileExists( const char *path )
 {
 	int desc;
+#ifdef _XBOX
+	char	fixed[MAX_SYSPATH];
+
+	path = FS_XboxBackslashes( path, fixed, sizeof( fixed ));
+#endif
 
 	if(( desc = open( path, O_RDONLY|O_BINARY )) < 0 )
 		return false;
@@ -1866,11 +1921,6 @@ static searchpath_t *FS_FindFile( const char *name, int *index, qboolean gamedir
 			continue;
 
 		// is the element a pak file?
-#ifdef _XBOX
-	char	fixed[MAX_SYSPATH];
-
-	path = FS_XboxBackslashes( path, fixed, sizeof( fixed ));
-#endif
 		if( search->pack )
 		{
 			int	left, right, middle;

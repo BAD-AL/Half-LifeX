@@ -1,0 +1,7 @@
+[ 46944] ==== Half-LifeX log: 65536 KB physical memory total, 46944 KB free ====
+[ 46944] (each line starts with free physical memory in KB)
+[ 46944] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 46944] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 46944] couldn't exec userconfig.cfg
+[ 46944] PE: exception logging is on
+[ 46944] PERF c1a0: 60 fps average, worst frame 40 ms, sounds read 3, released 0, light style changes 0

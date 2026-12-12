@@ -1,0 +1,16 @@
+[ 20000] TEST ui_audio_values BEGIN
+[ 20000] TEST ui_audio_values step=1 PASS code=0 "volume 0.8"
+[ 20000] TEST ui_audio_values step=2 FAIL code=103 "volume expected 0.7 got 0.9"
+[ 20000] TEST ui_audio_values step=3 SKIP code=203 "not enough memory for a snapshot"
+[ 20000] TEST ui_audio_values step=4 INFO code=1 "note"
+[ 20000] TEST ui_audio_values END pass=1 fail=1 skip=1
+[ 20000] TEST game_kbd_move BEGIN
+[ 20000] TEST game_kbd_move step=1 PASS code=0 "moved 310 units"
+[ 20000] TEST game_kbd_move step=2 FAIL code=100 "mapready timeout"
+[ 20000] TEST game_kbd_move step=3 FAIL code=300 "aborted"
+[ 20000] TEST game_kbd_move END pass=1 fail=2 skip=0
+[ 20000] TEST sys_never_ends BEGIN
+[ 20000] TEST sys_never_ends step=1 PASS code=0 "ok"
+[ 20000] TEST ui_mismatch BEGIN
+[ 20000] TEST ui_mismatch step=1 PASS code=0 "ok"
+[ 20000] TEST ui_mismatch END pass=3 fail=0 skip=0

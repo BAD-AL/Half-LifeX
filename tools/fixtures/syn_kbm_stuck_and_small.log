@@ -1,0 +1,9 @@
+[ 30000] KBM: keyboard queue start returned 0 (ok)
+[ 30000] KBM: keyboard opened on port 3
+[ 30000] KBM: key down vk 57 ascii 'w' flags 00
+[ 30000] KBM: key down vk 41 ascii 'a' flags 00
+[ 30000] KBM: key up   vk 41 ascii 'a' flags 40
+[ 30000] KBM: key up   vk 44 ascii 'd' flags 40
+[ 30000] KBM: key vk C0 ascii 96 is not mapped
+[ 30000] KBM: keys give forward 5 side 0 (maxspeed 320)
+[ 30000] KBM: 2 key(s) released after a 4200 ms stall (key ups may have been lost)

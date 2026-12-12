@@ -1,0 +1,6 @@
+[ 12000] TOUR start: 5 maps from c1a0, 15 s on each
+[ 12000] TOUR begin c1a0 (1 of 5)
+[  5000] TOUR map=c1a0 loadmin=4800KB active=5200KB playmin=5000KB save=ok menu=ok
+[  5000] TOUR begin c1a0a (2 of 5)
+[  4000] PE: ===== EXCEPTION code 0xC0000005 at 0x01234567 (flags 0x0)
+[  4000] PE: access violation: read of address 0x00000010

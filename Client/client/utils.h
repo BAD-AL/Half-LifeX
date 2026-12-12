@@ -150,6 +150,7 @@ extern "C" void StaticCL_CreateMove( float frametime, struct usercmd_s *cmd, int
 #ifdef _XBOX // MARTY - Custom Xbox only call to pump gamepad key messages.
 extern "C" int /*DLLEXPORT*/ StaticIN_XBoxGamepadButtons( XBGamepadButtons_t *pGamepadButtons, int key );
 extern "C" int /*DLLEXPORT*/ StaticIN_XBoxKeyboardEvent( int *key, int *down, int *ch );
+extern "C" void /*DLLEXPORT*/ StaticIN_XBoxMouseDelta( int *dx, int *dy );
 #endif
 
 //extern "C" int HUD_GetRenderInterface( int version, render_api_t *renderfuncs, render_interface_t *callback );

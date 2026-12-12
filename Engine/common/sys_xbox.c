@@ -19,6 +19,7 @@ GNU General Public License for more details.
 #ifdef _XBOX // Needed for gamepad call
 #include "keydefs.h"
 #include "client.h"
+#include "gl_local.h"	// glState: the screen size for the mouse cursor
 #endif
 
 qboolean	error_on_exit = false;	// arg for exit();
@@ -406,6 +407,30 @@ void Sys_SendKeyEvents( void )
 		{
 			if( key ) Key_Event( key, down );
 			if( ch ) CL_CharEvent( ch );
+		}
+	}
+
+	{
+		// USB mouse in a menu: it moves the menu cursor (in the game the view takes the movement, see inputw32.cpp)
+		static int mx = -1, my;
+		int dx, dy;
+
+		if( cls.key_dest == key_menu )
+		{
+			clgame.dllFuncs.IN_XBoxMouseDelta( &dx, &dy );
+
+			if( dx || dy )
+			{
+				if( mx < 0 )
+				{
+					mx = glState.width >> 1;
+					my = glState.height >> 1;
+				}
+
+				mx = bound( 0, mx + dx * 2, glState.width - 1 );
+				my = bound( 0, my + dy * 2, glState.height - 1 );
+				UI_MouseMove( mx, my );
+			}
 		}
 	}
 #else // Win32

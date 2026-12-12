@@ -289,6 +289,12 @@ static void XBKbm_Mouse( void )
 	}
 }
 
+// the engine moves the menu cursor with it while a menu is up (Sys_SendKeyEvents)
+extern "C" void StaticIN_XBoxMouseDelta( int *dx, int *dy )
+{
+	XBKbm_MouseDelta( dx, dy );
+}
+
 // the mouse movement since the last call, for the view (inputw32.cpp); movement that is older than a tenth of
 // a second (made while a menu was up) is dropped, so the view does not jump when the game comes back
 void XBKbm_MouseDelta( int *dx, int *dy )
@@ -301,6 +307,46 @@ void XBKbm_MouseDelta( int *dx, int *dy )
 	s_moveX = s_moveY = 0;
 }
 
+
+// Keys that are down. The XDK keeps 64 key events in its queue, and a held key adds a repeat every 100 ms (only the
+// newest key repeats: the others are quiet while they are held, so quiet does not mean released). A level change
+// blocks the game for ten seconds or more with nothing reading the queue, which fills it and loses the "key up" of
+// a key let go meanwhile; the game would then keep that key down for ever. So after a stall of this length every
+// key is released: the keys that are still held come back through the key events that follow (the repeat of the
+// newest one) or by pressing them again.
+#define XBKBM_STALL_MS	3000
+
+static unsigned char s_held[256];
+static DWORD s_lastPump;
+
+static void XBKbm_ReleaseAfterStall( void )
+{
+	DWORD now = GetTickCount();
+	int key, count = 0;
+
+	if( s_lastPump && now - s_lastPump > XBKBM_STALL_MS )
+	{
+		for( key = 0; key < 256; key++ )
+		{
+			if( s_held[key] )
+			{
+				s_held[key] = 0;
+				XBKbm_Push( key, 0, 0 );
+				count++;
+			}
+		}
+
+		if( count )
+		{
+			char line[96];
+
+			_snprintf( line, sizeof( line ), "KBM: %d key(s) released after a %lu ms stall (key ups may have been lost)\n", count, now - s_lastPump );
+			XBKbm_Say( line );
+		}
+	}
+
+	s_lastPump = now;
+}
 
 // starts the queue and opens keyboards as they appear; then turns what the XDK has queued into engine events
 static void XBKbm_Keyboard( void )
@@ -347,6 +393,13 @@ static void XBKbm_Keyboard( void )
 				_snprintf( line, sizeof( line ), "KBM: keyboard closed on port %d\n", port + 1 );
 				XBKbm_Say( line );
 				XBKbm_SyncMods( 0 );	// keys that were down when it was pulled out are not held forever
+				{
+					int k;
+					for( k = 0; k < 256; k++ )
+					{
+						if( s_held[k] ) { s_held[k] = 0; XBKbm_Push( k, 0, 0 ); }
+					}
+				}
 			}
 
 			if( insertions & ( 1 << port ))
@@ -371,6 +424,8 @@ static void XBKbm_Keyboard( void )
 
 	if( !s_keyboardUp )
 		return;
+
+	XBKbm_ReleaseAfterStall();
 
 	// at most 32 per call, so a stuck queue cannot stall the game
 	while( count++ < 32 )
@@ -431,7 +486,13 @@ static void XBKbm_Keyboard( void )
 			ch = (unsigned char)ks.Ascii;
 
 		XBKbm_Push( key, !keyUp, ch );
+
+		if( key < 256 )
+		{
+			s_held[key] = !keyUp;
+		}
 	}
+
 }
 
 // the engine asks for the next event (see Sys_SendKeyEvents); returns 0 when there are none

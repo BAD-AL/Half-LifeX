@@ -292,8 +292,25 @@ void UI_DrawString( int x, int y, int w, int h, const char *string, const int co
 UI_DrawMouseCursor
 =================
 */
+#ifdef _XBOX
+static int s_mouseMovedAt = -100000;	// uiStatic.realTime of the last mouse movement: the pointer shows for a few seconds
+#endif
+
 void UI_DrawMouseCursor( void )
 {
+#ifdef _XBOX
+	// a USB mouse: a small arrow while it is being used (the pad needs none)
+	if( uiStatic.realTime - s_mouseMovedAt < 4000 && !uiStatic.hideCursor )
+	{
+		int	r, x = uiStatic.cursorX, y = uiStatic.cursorY;
+
+		for( r = 0; r < 16; r++ )
+			UI_FillRect( x, y + r, 2 + r * 2 / 3, 1, uiColorBlack );
+
+		for( r = 2; r < 13; r++ )
+			UI_FillRect( x + 1, y + r, 1 + ( r - 1 ) * 2 / 3, 1, uiColorWhite );
+	}
+#endif
 #ifndef _XBOX //MARTY
 	menuCommon_s	*item;
 	HICON		hCursor = NULL;
@@ -1516,6 +1533,10 @@ void UI_MouseMove( int x, int y )
 
 	if( !uiStatic.menuActive )
 		return;
+
+#ifdef _XBOX
+	s_mouseMovedAt = uiStatic.realTime;
+#endif
 
 	// now menu uses absolute coordinates
 	uiStatic.cursorX = x;

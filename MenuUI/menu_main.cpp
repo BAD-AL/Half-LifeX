@@ -50,6 +50,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_CHEATS	 	15
 #define ID_GAMESPIN	16
 #define ID_TESTS	 	17
+#define ID_QUITGAME	18
 #define ID_YES	 	130
 #define ID_NO	 	131
 
@@ -66,6 +67,7 @@ typedef struct
 	menuPicButton_s	saveRestore;
 	menuPicButton_s	cheats;
 	menuPicButton_s	tests;
+	menuPicButton_s	quitGame;
 	menuPicButton_s	multiPlayer;
 	menuPicButton_s	customGame;
 #ifdef _XBOX
@@ -88,6 +90,14 @@ typedef struct
 } uiMain_t;
 
 static uiMain_t		uiMain;
+
+#ifdef _XBOX
+// the test commands (menu_uitest.cpp) call the main menu "main"
+bool UI_IsMainMenu( menuFramework_s *menu )
+{
+	return menu == &uiMain.menu;
+}
+#endif
 
 static void UI_Main_Init( void );
 
@@ -241,6 +251,7 @@ static void UI_QuitDialog( void )
 #ifdef _XBOX
 	uiMain.cheats.generic.flags ^= QMF_INACTIVE;	// or it stays usable under the prompt and A no longer means Ok
 	uiMain.tests.generic.flags ^= QMF_INACTIVE;
+	uiMain.quitGame.generic.flags ^= QMF_INACTIVE;
 #endif
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	uiMain.minimizeBtn.generic.flags ^= QMF_INACTIVE;
@@ -271,6 +282,7 @@ static void UI_PromptDialog( void )
 #ifdef _XBOX
 	uiMain.cheats.generic.flags ^= QMF_INACTIVE;	// or it stays usable under the prompt and A no longer means Ok
 	uiMain.tests.generic.flags ^= QMF_INACTIVE;
+	uiMain.quitGame.generic.flags ^= QMF_INACTIVE;
 #endif
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	uiMain.minimizeBtn.generic.flags ^= QMF_INACTIVE;
@@ -440,6 +452,9 @@ static void UI_Main_Callback( void *self, int event )
 		break;
 	case ID_TESTS:
 		UI_Tests_Menu();
+		break;
+	case ID_QUITGAME:
+		CLIENT_COMMAND( FALSE, "quitgame\n" );	// leaves from the input loop like the quit combo: closes the log, back to the dashboard
 		break;
 	case ID_QUIT:
 	case ID_QUIT_BUTTON:
@@ -642,6 +657,20 @@ static void UI_Main_Init( void )
 
 	if( CVAR_GET_FLOAT( "xbox_tests" ) <= 0.0f )
 		uiMain.tests.generic.flags |= QMF_HIDDEN;
+
+	// only while the log is on (Cheats: Log to): a test run ends with a clean quit, which closes the log, and nobody else needs it
+	uiMain.quitGame.generic.id = ID_QUITGAME;
+	uiMain.quitGame.generic.type = QMTYPE_BM_BUTTON;
+	uiMain.quitGame.generic.name = "Quit game";
+	uiMain.quitGame.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
+	uiMain.quitGame.generic.statusText = "Close the game and go to the dashboard";
+	uiMain.quitGame.generic.x = 72;
+	uiMain.quitGame.generic.y = 380;
+	uiMain.quitGame.generic.callback = UI_Main_Callback;
+	UI_UtilSetupPicButton( &uiMain.quitGame, PC_EXIT );
+
+	if( CVAR_GET_FLOAT( "xbox_logdev" ) <= 0.0f )
+		uiMain.quitGame.generic.flags |= QMF_HIDDEN;
 #endif
 
 	uiMain.multiPlayer.generic.id = ID_MULTIPLAYER;
@@ -773,7 +802,7 @@ static void UI_Main_Init( void )
 	{
 		// Xbox: no network or mod support, and no new game over a running one. The rest is stacked with no gaps.
 		menuPicButton_s	*order[] = { &uiMain.resumeGame, &uiMain.newGame, &uiMain.hazardCourse, &uiMain.saveRestore,
-				&uiMain.customGame, &uiMain.cheats, &uiMain.tests, &uiMain.configuration, &uiMain.credits, &uiMain.quit };
+				&uiMain.customGame, &uiMain.cheats, &uiMain.tests, &uiMain.configuration, &uiMain.credits, &uiMain.quit, &uiMain.quitGame };
 		int		n, y = 230, numGames = 0;
 
 		GET_GAMES_LIST( &numGames );
@@ -882,6 +911,7 @@ static void UI_Main_Init( void )
 #ifdef _XBOX
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.cheats );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.tests );
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.quitGame );
 #endif
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.configuration );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.multiPlayer );

@@ -860,6 +860,20 @@ static char **pfnGetFilesList( const char *pattern, int *numFiles, int gamediron
 
 /*
 =========
+pfnTestLog
+
+a result from the menu's test commands (Half-LifeX test framework)
+=========
+*/
+static void pfnTestLog( const char *level, int code, const char *text )
+{
+#ifdef _XBOX
+	Test_Report( level, code, text );
+#endif
+}
+
+/*
+=========
 pfnGetMapTitle
 
 the title of a map: the "message" of its worldspawn, read from the entity lump (a few KB of the file)
@@ -1072,6 +1086,7 @@ static ui_enginefuncs_t gEngfuncs =
 	COM_SaveFile,
 	FS_Delete,
 	pfnGetMapTitle,
+	pfnTestLog,
 };
 
 void UI_UnloadProgs( void )

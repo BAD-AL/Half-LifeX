@@ -385,7 +385,6 @@ void V_PostRender( void )
 		SCR_DrawNetGraph();
 #if defined(_XBOX)// && defined(_DEBUG) // MARTY
 		SCR_DrawMemory();
-		Test_Draw();
 #endif
 		SV_DrawOrthoTriangles();
 		CL_DrawDemoRecording();
@@ -395,6 +394,10 @@ void V_PostRender( void )
 		Con_DrawConsole();
 		UI_UpdateMenu( host.realtime );
 		Con_DrawVersion();
+#ifdef _XBOX
+		// the test banner is the last thing but the debug text (over a menu too), and not in a screenshot
+		if( cls.scrshot_action == scrshot_inactive ) Test_Draw();
+#endif
 		Con_DrawDebug(); // must be last
 
 		S_ExtraUpdate();

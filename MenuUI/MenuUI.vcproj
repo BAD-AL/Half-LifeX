@@ -249,6 +249,9 @@
 				RelativePath=".\menu_tests.cpp">
 			</File>
 			<File
+				RelativePath=".\menu_uitest.cpp">
+			</File>
+			<File
 				RelativePath=".\menu_video.cpp">
 			</File>
 			<File

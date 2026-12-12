@@ -61,6 +61,7 @@ static struct
 	char		savedName[TEST_MAXSAVED][40];
 	char		savedValue[TEST_MAXSAVED][64];
 	int		numSaved;
+	int		pace;			// ms before every line (testpace), 0 for none
 
 	double		endAt;			// when the last test ended, and what it said (shown for a while)
 	char		endText[96];
@@ -188,6 +189,8 @@ testget <name> [args]: the engine ones are here; the game and the client have th
 	cvar <name>					any cvar
 ================
 */
+static qboolean Test_UiGet( const char *name, int argc, const char **argv, testval_t *o );
+
 static qboolean Test_EngineGet( const char *name, int argc, const char **argv, testval_t *o )
 {
 	if( !Q_stricmp( name, "time" ))
@@ -263,6 +266,45 @@ static qboolean Test_EngineGet( const char *name, int argc, const char **argv, t
 	return false;
 }
 
+// the menu's getters (screen, depth, focus, cursor, item <label> <attribute>): the "ui_get" command of the menu DLL answers in
+// test_val / test_str and says which in test_ui
+static qboolean Test_UiGet( const char *name, int argc, const char **argv, testval_t *o )
+{
+	char	cmd[200];
+	const char *kind;
+	int	i;
+
+	if( Q_stricmp( name, "screen" ) && Q_stricmp( name, "depth" ) && Q_stricmp( name, "focus" )
+	&& Q_stricmp( name, "cursor" ) && Q_stricmp( name, "item" ))
+		return false;
+	if( !Cmd_Exists( "ui_get" ))
+	{
+		o->err = TEST_E_NOT_READY;
+		return true;
+	}
+
+	Q_strncpy( cmd, "ui_get", sizeof( cmd ));
+	for( i = 0; i < argc; i++ )
+	{
+		Q_strncat( cmd, " ", sizeof( cmd ));
+		Q_strncat( cmd, argv[i], sizeof( cmd ));
+	}
+	Cvar_Set( "test_ui", "" );
+	Cmd_ExecuteString( cmd );
+	kind = Cvar_VariableString( "test_ui" );
+
+	if( !Q_strcmp( kind, "num" )) o->v = Cvar_VariableValue( "test_val" );
+	else if( !Q_strcmp( kind, "str" ))
+	{
+		o->isStr = true;
+		Q_strncpy( o->s, Cvar_VariableString( "test_str" ), sizeof( o->s ));
+	}
+	else if( !Q_strcmp( kind, "noitem" )) o->err = TEST_E_NO_ITEM;
+	else if( !Q_strcmp( kind, "badargs" )) o->err = TEST_E_BAD_ARGS;
+	else o->err = TEST_E_NOT_READY;	// "nomenu", or no answer
+	return true;
+}
+
 // fills the result cvars; returns false when the name is not a getter
 static qboolean Test_Get( const char *name, int argc, const char **argv, testval_t *o )
 {
@@ -270,7 +312,8 @@ static qboolean Test_Get( const char *name, int argc, const char **argv, testval
 
 	memset( o, 0, sizeof( *o ));
 
-	if( !SV_TestGet( name, argc, argv, o ) && !CL_TestGet( name, argc, argv, o ) && !Test_EngineGet( name, argc, argv, o ))
+	if( !SV_TestGet( name, argc, argv, o ) && !CL_TestGet( name, argc, argv, o ) && !Test_EngineGet( name, argc, argv, o )
+	&& !Test_UiGet( name, argc, argv, o ))
 		return false;
 
 	if( o->err ) return true;
@@ -300,7 +343,7 @@ static int Test_SplitSpec( const char *spec, char *buf, int bufsize, const char 
 
 	Q_strncpy( buf, spec, bufsize );
 	*argc = 0;
-	for( p = buf; *p && *argc < 4; )
+	for( p = buf; *p && *argc < 8; )
 	{
 		while( *p == ' ' ) p++;
 		if( !*p ) break;
@@ -325,8 +368,8 @@ static int Test_SplitSpec( const char *spec, char *buf, int bufsize, const char 
 // known but not available now (no game running)
 static int Test_Value( const char *spec, testval_t *o, int *err )
 {
-	char		buf[128];
-	const char	*argv[4];
+	char		buf[160];
+	const char	*argv[8];
 	int		argc, comp;
 
 	comp = Test_SplitSpec( spec, buf, sizeof( buf ), argv, &argc );
@@ -427,6 +470,7 @@ static void Test_Begin_f( void )
 	Test_Clean( t.name );
 	t.step = t.pass = t.fail = t.skip = t.info = t.firstFail = 0;
 	t.numSaved = 0;
+	t.pace = 0;
 	t.waitKind = WAIT_NONE;
 	t.start = Sys_DoubleTime();
 	t.limit = TEST_DEFAULT_LIMIT / 1000.0;
@@ -437,9 +481,15 @@ static void Test_Begin_f( void )
 	Con_Printf( "TEST %s BEGIN\n", t.name );
 }
 
+// testend [home]: with "home", a test that did not fail goes back to the main menu (a failed one stays where it stopped, to look at)
 static void Test_End_f( void )
 {
+	qboolean	home = Cmd_Argc() > 1 && !Q_stricmp( Cmd_Argv( 1 ), "home" );
+	qboolean	failed = t.fail > 0 || t.firstFail > 0;
+
 	Test_Finish();
+	if( home && !failed && Cmd_Exists( "menu_main" ))
+		Cbuf_InsertText( "menu_main\n" );
 }
 
 static void Test_AbortCmd_f( void )
@@ -489,8 +539,8 @@ static void Test_LogCmd_f( void )
 static void Test_Get_f( void )
 {
 	testval_t	o;
-	char		text[160], spec[96];
-	const char	*argv[4];
+	char		text[160], spec[160];
+	const char	*argv[8];
 	int		i, argc = 0;
 
 	if( Cmd_Argc() < 2 )
@@ -499,7 +549,7 @@ static void Test_Get_f( void )
 		return;
 	}
 	spec[0] = 0;
-	for( i = 1; i < Cmd_Argc() && argc < 4; i++ )
+	for( i = 1; i < Cmd_Argc() && argc < 8; i++ )
 	{
 		argv[argc++] = Cmd_Argv( i );
 		Q_strncat( spec, i > 1 ? " " : "", sizeof( spec ));
@@ -523,8 +573,8 @@ static void Test_Get_f( void )
 static void Test_Expect_f( void )
 {
 	testval_t	o;
-	const char	*op = "=", *want, *tolStr = NULL;
-	char		text[160];
+	const char	*op = "=", *tolStr = NULL;
+	char		text[160], spec[160], want[96], opBuf[8];
 	int		a = 2, got, err;
 	float		tol = 0.001f;
 	qboolean	ok;
@@ -534,28 +584,33 @@ static void Test_Expect_f( void )
 		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: testexpect <name> [op] <value> [tolerance]" );
 		return;
 	}
+	// copied first: a getter can run another command (the menu's ui_get), which replaces what Cmd_Argv gives
+	Q_strncpy( spec, Cmd_Argv( 1 ), sizeof( spec ));
 	if( Test_IsOp( Cmd_Argv( a )) && Cmd_Argc() > 3 )
-		op = Cmd_Argv( a++ );
-	want = Cmd_Argv( a++ );
+	{
+		Q_strncpy( opBuf, Cmd_Argv( a++ ), sizeof( opBuf ));
+		op = opBuf;
+	}
+	Q_strncpy( want, Cmd_Argv( a++ ), sizeof( want ));
 	if( a < Cmd_Argc()) tolStr = Cmd_Argv( a );
 	if( tolStr && Test_IsNumber( tolStr )) tol = Q_atof( tolStr );
 
-	got = Test_Value( Cmd_Argv( 1 ), &o, &err );
+	got = Test_Value( spec, &o, &err );
 	if( got == 0 )
 	{
-		Test_Log( "FAIL", TEST_E_UNKNOWN_GET, "no getter or cvar %s", Cmd_Argv( 1 ));
+		Test_Log( "FAIL", TEST_E_UNKNOWN_GET, "no getter or cvar %s", spec );
 		return;
 	}
 	if( got < 0 )
 	{
-		Test_Log( "FAIL", err, "%s is not available now", Cmd_Argv( 1 ));
+		Test_Log( "FAIL", err, "%s is not available now", spec );
 		return;
 	}
 
 	ok = Test_Compare( &o, op, want, tol );
 	Test_FormatVal( &o, text, sizeof( text ));
-	if( ok ) Test_Log( "PASS", TEST_OK, "%s %s %s (got %s)", Cmd_Argv( 1 ), op, want, text );
-	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s expected %s %s, got %s", Cmd_Argv( 1 ), op, want, text );
+	if( ok ) Test_Log( "PASS", TEST_OK, "%s %s %s (got %s)", spec, op, want, text );
+	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s expected %s %s, got %s", spec, op, want, text );
 }
 
 // testset <cvar> <value>: sets a cvar, and makes it when it is not there (this engine has no "set" command)
@@ -748,6 +803,49 @@ static void Test_PadStick_f( void )
 	}
 }
 
+// ui_key <key> [n]: n presses (down and up at once) of a key in the menu: up down left right (the D-pad), a b x y (the buttons), esc,
+// or any key name. Menus read the keys at once, so unlike kbm_inject this does not wait for a frame.
+static int Test_UiKeyNumber( const char *name )
+{
+	static const struct { const char *name, *key; } map[] =
+	{
+		{ "up", "XBOX_DPAD_UP" }, { "down", "XBOX_DPAD_DOWN" }, { "left", "XBOX_DPAD_LEFT" }, { "right", "XBOX_DPAD_RIGHT" },
+		{ "a", "XBOX_A" }, { "b", "XBOX_B" }, { "x", "XBOX_X" }, { "y", "XBOX_Y" }, { "start", "XBOX_START" }, { "back", "XBOX_BACK" },
+		{ "esc", "ESCAPE" },
+	};
+	int	i;
+
+	for( i = 0; i < (int)( sizeof( map ) / sizeof( map[0] )); i++ )
+		if( !Q_stricmp( name, map[i].name )) return Key_StringToKeynum( map[i].key );
+	return Key_StringToKeynum( name );
+}
+
+static void Test_UiKey_f( void )
+{
+	int	k, n = 1, mark;
+
+	if( Cmd_Argc() < 2 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: ui_key <key> [n]" );
+		return;
+	}
+	k = Test_UiKeyNumber( Cmd_Argv( 1 ));
+	if( k < 0 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "ui_key: no key called %s", Cmd_Argv( 1 ));
+		return;
+	}
+	if( Cmd_Argc() > 2 ) n = Q_atoi( Cmd_Argv( 2 ));
+	if( Cmd_Exists( "ui_keyreset" )) Cmd_ExecuteString( "ui_keyreset" );
+	while( n-- > 0 )
+	{
+		mark = Cbuf_Size();
+		Key_Event( k, true );
+		Key_Event( k, false );
+		Cbuf_MoveToFront( mark );
+	}
+}
+
 static void Test_KbmMouse_f( void )
 {
 	float	v[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -923,6 +1021,15 @@ static void Test_Bind_f( void )
 	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s is bound to \"%s\", wanted \"%s\"", Cmd_Argv( 1 ), b, want );
 }
 
+// testpace <ms>: wait this long before every line of the script after this one, so a person can watch it (0: off).
+// The time counts against testlimit.
+static void Test_Pace_f( void )
+{
+	t.pace = ( Cmd_Argc() > 1 ) ? Q_atoi( Cmd_Argv( 1 )) : 0;
+	if( t.pace < 0 ) t.pace = 0;
+	if( t.pace > 5000 ) t.pace = 5000;
+}
+
 static void Test_Wait_f( void )
 {
 	if( Cmd_Argc() < 2 )
@@ -1026,6 +1133,11 @@ static void Test_Run_f( void )
 	Cbuf_InsertText( buf );
 }
 
+qboolean Test_IsActive( void )
+{
+	return t.active;
+}
+
 /*
 ================
 Test_Waiting
@@ -1039,7 +1151,18 @@ qboolean Test_Waiting( void )
 	testval_t	o;
 	int		got, err;
 
-	if( t.waitKind == WAIT_NONE ) return false;
+	if( t.waitKind == WAIT_NONE )
+	{
+		// testpace: a pause before every line, so the screens can be seen. The pause that just ended returns false below, so
+		// the line runs; the call after that line comes here again and starts the next pause.
+		if( t.active && t.pace > 0 && Cvar_VariableInteger( "test_watch" ))
+		{
+			t.waitKind = WAIT_TIME;
+			t.waitUntil = Sys_DoubleTime() + t.pace / 1000.0;
+			return true;
+		}
+		return false;
+	}
 
 	now = Sys_DoubleTime();
 	if( t.waitKind == WAIT_TIME )
@@ -1109,6 +1232,12 @@ void Test_Frame( void )
 		Test_Abort( "FAIL", TEST_E_TIMEOUT, va( "test limit of %d s reached", (int)t.limit ));
 }
 
+// a step reported by the menu's test commands
+void Test_Report( const char *level, int code, const char *text )
+{
+	Test_Log( level, code, "%s", text );
+}
+
 /*
 ================
 Test_Draw
@@ -1164,6 +1293,8 @@ void Test_Init( void )
 	test_result = Cvar_Get( "test_result", "0", 0, "code of the last step; after testend the first failure" );
 	test_summary = Cvar_Get( "test_summary", "", 0, "the summary line of the last test" );
 	test_serial = Cvar_Get( "test_serial", "0", 0, "counts finished tests" );
+	Cvar_Get( "test_watch", "1", 0, "show the tests slowly (the Tests screen): scripts with testpace wait between their lines" );
+	Cvar_Get( "test_ui", "", 0, "what the menu answered to ui_get: num, str, noitem, badargs, nomenu" );
 
 	Cmd_AddCommand( "testbegin", Test_Begin_f, "start a test (the script's first line)" );
 	Cmd_AddCommand( "testend", Test_End_f, "finish the test: restore cvars, write the summary" );
@@ -1174,6 +1305,7 @@ void Test_Init( void )
 	Cmd_AddCommand( "testget", Test_Get_f, "read a value into test_val, test_x/y/z, test_str" );
 	Cmd_AddCommand( "testexpect", Test_Expect_f, "compare a getter or cvar: testexpect <name> [op] <value> [tolerance]" );
 	Cmd_AddCommand( "testset", Test_Set_f, "set a cvar (made if missing): testset <cvar> <value>" );
+	Cmd_AddCommand( "ui_key", Test_UiKey_f, "n presses of a menu key: ui_key up|down|left|right|a|b|esc|<key> [n]" );
 	Cmd_AddCommand( "kbm_inject", Test_KbmInject_f, "key event: kbm_inject <key> down|up|tap [ms]" );
 	Cmd_AddCommand( "padinject", Test_PadInject_f, "pad button: padinject <button> 0|1" );
 	Cmd_AddCommand( "padstick", Test_PadStick_f, "pad sticks: padstick <lx> <ly> <rx> <ry>" );
@@ -1182,6 +1314,7 @@ void Test_Init( void )
 	Cmd_AddCommand( "testmoved", Test_Moved_f, "testmoved <mark> forward|back|right|left|any <min> <max>" );
 	Cmd_AddCommand( "testangles_delta", Test_AnglesDelta_f, "testangles_delta <mark> yaw|pitch <expected> [tol]" );
 	Cmd_AddCommand( "testbind", Test_Bind_f, "the key's binding is this: testbind <key> \"<command>\"" );
+	Cmd_AddCommand( "testpace", Test_Pace_f, "wait this many ms before every line, to watch a test: testpace <ms>" );
 	Cmd_AddCommand( "testwait", Test_Wait_f, "hold the script back for this many ms" );
 	Cmd_AddCommand( "testwaitfor", Test_WaitFor_f, "hold the script back until a condition holds: <name> [op] <value> <timeout ms>" );
 	Cmd_AddCommand( "testneeds", Test_Needs_f, "skip the test unless: menu | game [name|any] | device keyboard|mouse" );

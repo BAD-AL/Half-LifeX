@@ -17,6 +17,7 @@ notes/TestPlan.html. While a game is running the menu closes first, so the test 
 #define ID_LIST		3
 #define ID_HINT		4
 #define ID_RESULT		5
+#define ID_WATCH		6
 
 #define TESTS_MAX		96
 #define TESTS_NAMELEN	48
@@ -31,6 +32,7 @@ typedef struct
 	menuPicButton_s	done;
 	menuAction_s	hint;
 	menuAction_s	result;
+	menuCheckBox_s	watch;
 	menuScrollList_s	list;
 
 	char		name[TESTS_MAX][TESTS_NAMELEN];
@@ -83,6 +85,14 @@ static void UI_Tests_Callback( void *self, int event )
 {
 	menuCommon_s	*item = (menuCommon_s *)self;
 
+	// "watch": the scripts that ask for a pause between their lines (testpace) get it, so a person can follow them
+	if( item->id == ID_WATCH )
+	{
+		if( event == QM_CHANGED )
+			CVAR_SET_FLOAT( "test_watch", uiTests.watch.enabled ? 1.0f : 0.0f );
+		return;
+	}
+
 	if( event != QM_ACTIVATED )
 		return;
 
@@ -115,6 +125,7 @@ static void UI_Tests_Init( void )
 	memset( &uiTests, 0, sizeof( uiTests_t ));
 
 	uiTests.menu.vidInitFunc = UI_Tests_Init;
+	uiTests.menu.testName = "tests";
 
 	uiTests.background.generic.id = ID_BACKGROUND;
 	uiTests.background.generic.type = QMTYPE_BITMAP;
@@ -168,6 +179,16 @@ static void UI_Tests_Init( void )
 	uiTests.result.generic.x = 72;
 	uiTests.result.generic.y = 660;
 
+	uiTests.watch.generic.id = ID_WATCH;
+	uiTests.watch.generic.type = QMTYPE_CHECKBOX;
+	uiTests.watch.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_NOTIFY|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
+	uiTests.watch.generic.x = 72;
+	uiTests.watch.generic.y = 330;
+	uiTests.watch.generic.name = "Watch the test";
+	uiTests.watch.generic.callback = UI_Tests_Callback;
+	uiTests.watch.generic.statusText = "On: slow  Off: fast";
+	uiTests.watch.enabled = ( CVAR_GET_FLOAT( "test_watch" ) > 0.0f ) ? 1 : 0;
+
 	uiTests.list.generic.id = ID_LIST;
 	uiTests.list.generic.type = QMTYPE_SCROLLLIST;
 	uiTests.list.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_SMALLFONT;
@@ -183,6 +204,7 @@ static void UI_Tests_Init( void )
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.done );
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.hint );
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.result );
+	UI_AddItem( &uiTests.menu, (void *)&uiTests.watch );
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.list );
 }
 

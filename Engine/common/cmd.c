@@ -171,6 +171,15 @@ void Cbuf_Execute( void )
 	char	line[MAX_CMD_LINE];
 	int	i, quotes;
 	char	*comment;
+#ifdef _XBOX
+	static int	running;
+
+	// Some commands ask for "execute now" (the menu's Adv controls does, for +mlook). That runs the buffer again from inside
+	// the command, and with it the rest of a test script before the command has finished. While a test runs, leave the rest
+	// to the loop that is already going.
+	if( running && Test_IsActive( )) return;
+	running++;
+#endif
 
 	while( cmd_text.cursize )
 	{
@@ -245,6 +254,9 @@ void Cbuf_Execute( void )
 			break;
 		}
 	}
+#ifdef _XBOX
+	running--;
+#endif
 }
 
 /*

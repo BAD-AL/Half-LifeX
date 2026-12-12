@@ -45,7 +45,9 @@ qboolean CL_TestOp( int op, float *v );	// the client DLL: 1 mouse, 2 sticks, 3 
 qboolean Sys_TestsFolderExists( void );		// D:\tests
 void Test_Init( void );				// registers the commands and cvars (only when D:\tests exists)
 void Test_UnknownCommand( const char *text );	// an unknown command line while a test runs (outside a game)
+qboolean Test_IsActive( void );			// between testbegin and testend
 qboolean Test_Waiting( void );			// Cbuf_Execute: a testwait / testwaitfor is pending
+void Test_Report( const char *level, int code, const char *text );	// the menu's test commands: one step in the log
 void Test_Draw( void );				// top left of the screen: the running test, or how the last one ended
 int Cbuf_Size( void );				// cmd.c: the command buffer, so injected keys run before the rest of the script
 void Cbuf_MoveToFront( int from );

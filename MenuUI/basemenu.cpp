@@ -33,6 +33,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #ifdef _XBOX
 static int iKeyCount = 0;
+
+// the test commands press keys while the player may still hold the one that started the test: the guard against key repeats
+// (down, down) would drop the first press
+void UI_Test_ResetKeys( void )
+{
+	iKeyCount = 0;
+}
 #endif
 
 cvar_t		*ui_precache;
@@ -1952,6 +1959,9 @@ void UI_Init( void )
 	Cmd_AddCommand( "menu_vidoptions", UI_VidOptions_Menu );
 	Cmd_AddCommand( "menu_vidmodes", UI_VidModes_Menu );
 	Cmd_AddCommand( "menu_customgame", UI_CustomGame_Menu );
+#ifdef _XBOX
+	UI_Test_Init();
+#endif
 
 //	CHECK_MAP_LIST( TRUE );
 

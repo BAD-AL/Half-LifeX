@@ -1,20 +1,20 @@
 # Half-LifeX - Beta 0.99 (64 MB branch)
 
-Half-Life 1 and Half-Life: Blue Shift on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Direct3D 8).
+Half-Life 1, Half-Life: Blue Shift and Half-Life: Opposing Force on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Direct3D 8).
 
 This is a fork of [brentdc-nz/Half-LifeX](https://github.com/brentdc-nz/Half-LifeX), the original Xbox port. The engine
 is Xash3D 0.99 by Uncle Mike, the OpenGL layer is FakeGLx, the client is XashXT and the server is the Valve SDK. This
 fork adds the 64 MB memory work, the game-pad-friendly menus and the testing tools described below.
 
-This branch changes the original port so that the whole single-player campaigns of **Half-Life** and **Half-Life: Blue
-Shift** run on a **stock, unmodded 64 MB Xbox**, with no game assets edited or removed. It also has a pad-friendly menu
-system and a few tools for testing.
+This branch changes the original port so that the whole single-player campaigns of **Half-Life**, **Half-Life: Blue
+Shift** and **Half-Life: Opposing Force** run on a **stock, unmodded 64 MB Xbox**, with no game assets edited or
+removed. It also has a pad-friendly menu system, a game selector and a few tools for testing.
 
 The game can be played in 480p and 720p with the HD models. You can try to play in 1080i, but you won't get far and you'll prefer 720p.
 
-The game data is not included. Copy the `valve` folder from your own copy of Half-Life next to the XBE. For Blue Shift,
-see [Setting up Blue Shift](#setting-up-blue-shift) below. Use the original Half-Life data (the campaign in `pak0.pak`). The data of the newer
-Steam release does not work with this build.
+The game data is not included. Copy the game folders from your own copies of the games next to the XBE (`valve`,
+`bshift`, `gearbox`), as they are installed: the original disc releases and the Steam releases both work. See
+[Setting up the games](#setting-up-the-games) below.
 
 ## What works
 
@@ -24,33 +24,51 @@ Steam release does not work with this build.
   both on `c5a1`.
 - **Blue Shift:** all 37 maps (Tram to the outro, and the six Hazard Course maps) load, save and open the pause menu, at
   480p and at 720p. Lowest free memory while loading with Compact textures: 6.2 MB at 480p and 1.7 MB at 720p, both on
-  `ba_power1` (median 11.9 MB at 480p, 7.6 MB at 720p). It has only been run through the memory tour, not played start to
-  finish, and three entities its maps use are missing (see Known issues). For the Cheats menu's map list it needs a `maplist.txt` (see [Setting up Blue Shift](#setting-up-blue-shift)).
+  `ba_power1` (median 11.9 MB at 480p, 7.6 MB at 720p). That tour was on the disc release; it has been run through the
+  memory tour and played in parts, not start to finish. The Steam release, which runs its own game library, has the three
+  entities the disc release's library lacks (see Known issues).
+- **Opposing Force:** all 38 campaign maps (Boot camp to the end) load, save and open the pause menu on the Steam
+  release with its HD pack, with no crash. All its weapons make their sounds and effects, and the M249 and the sniper rifle
+  can be selected. Lowest free memory while playing: 1.0 MB on `of4a3` (it has no headroom, so expect trouble there in a
+  long fight), then 2.1 MB on `of4a2`, 3.0 MB on `of1a1`; the other maps have 3 MB or more. The Opposing Force
+  server code is the game's own `opfor.dll`, run by a small loader inside the XBE; see
+  [notes/opfor_changes.html](notes/opfor_changes.html).
 - **Saving and loading:** quick save, named saves, load, delete. Saves show up in the Xbox dashboard.
-- **Menus:** every menu can be used with the pad (see below). Mouse-only things are hidden.
+- **Menus:** every menu can be used with the pad (see below), and with a USB keyboard and mouse.
 - **128 MB consoles** are unaffected, but only the 64 MB settings have been tuned.
-- Not tested: Opposing Force (not supported), loading PC saves, multiplayer (hidden from the menu).
+- Not tested: loading PC saves; multiplayer (hidden from the menu). Mods are not supported.
+- The Steam releases have been started and played in parts; full playthroughs are still under way.
 
-## Setting up Blue Shift
+## Setting up the games
 
-Blue Shift runs from the same XBE. The game data is not included, so you need your own copy of Blue Shift.
+Each game is a folder next to `default.xbe`, named as it is in the install: **`valve`** (Half-Life), **`bshift`** (Blue
+Shift) and **`gearbox`** (Opposing Force). Nothing needs to be renamed or edited. Steam releases (loose files, no `.pak`)
+and disc releases both work. A folder counts as a game when it holds `config.cfg`, `progs.dat`, a `pak0.pak`,
+`liblist.gam` or `gameinfo.txt`.
 
-1. Copy the `bshift` folder from your Blue Shift install next to the XBE, **and rename it `valve`**. (The engine always
-   reads the folder called `valve`, so to play Blue Shift use a separate game folder with its own XBE. this may change later.)
-2. To fill out the levels in the cheats menu, create a text file called **`maplist.txt`** (exactly that name, no
-   underscore) **inside that `valve` folder**, next to `pak0.pak`, and copy the list below into it. On the console that is `D:\valve\maplist.txt`.
-3. Optional: for a title screen background, put a **`splashlogo.bmp`** next to the XBE (the same folder as `default.xbe`,
-   not inside `valve`). Use a 640x480 BMP, 24-bit or 8-bit. If it isn't there, the game uses Blue Shift's own
-   splash picture.
-4. Start the game. With `enable_cheats.txt` present (see below) the Cheats menu now lists the Blue Shift chapters and maps.
+- With two or more games, the main menu has a **game spinner**: left / right go through the games (with a picture and
+  the name), A restarts into the one shown. New game, Hazard course and Load game belong to the game that is running and
+  are grayed while another one is shown. The picture is `gamelogo.bmp` (or `.tga`) in the game's folder, any size up to
+  768 KB; without one the running game shows its own title picture. Saves are kept separately per game.
+- **Which game code runs:** Half-Life (`valve`) runs the library built into the XBE, which has all the memory work. Any
+  other game runs **its own retail game DLL** (`<game>\dlls\opfor.dll` or `hl.dll`) through a small loader in the XBE.
+  The DLLs of the Sierra disc releases of Blue Shift and Team Fortress are too old for this engine (game interface 138);
+  for those the built-in library is used instead, so a few Blue Shift entities are missing (see Known issues). The Steam
+  Blue Shift DLL and `opfor.dll` work.
+- **Saves are not interchangeable** between the built-in library and a retail DLL (they name the game functions
+  differently). After the DLL in use changes for a folder, start a new game; an old save loads with scripted things (doors,
+  triggers) dead.
+- **Menu pictures:** the Steam folders do not contain the menu pictures (check boxes, arrows, slider and so on). Put
+  your own in `D:\UI\gfx\shell\`, which every game falls back to. For every way to change the look (title background,
+  game pictures, colors, fonts) see [notes/customize-look.html](notes/customize-look.html).
+- **Memory:** a game folder is only read. Settings and saves go to the Xbox's own storage (see Storage below).
 
-**Do you need `maplist.txt`?** Only for the Cheats menu's map list and the memory tour. The game itself plays without it
-(a new game, chapters, saves and level changes do not use it). Without it the Cheats menu builds its list from the `.bsp`
-files in `maps/` using Half-Life's chapter names, so Blue Shift's maps are listed in alphabetical order with no chapter names, and the memory tour, which only recognises Half-Life's `c1a1`-style map names without a list, finds no maps to visit.
+### The map list (optional)
 
-**What goes in it:** one line per chapter, written `Chapter name | map map map`. The maps are listed in play order, and
-the memory tour visits them in this order too. A line starting with `//` is a comment, and a map that is not in the game
-is skipped. This is the whole file for Blue Shift:
+The Cheats menu lists the maps of the running game, each labelled `name - title`, and the memory tour visits them; no
+file is needed. A **`maplist.txt`** in the game folder (`D:\bshift\maplist.txt`, exactly that name) is only for putting
+the maps in play order with chapter names. One line per chapter, written `Chapter name | map map map`; a line starting
+with `//` is a comment, and a map that is not in the game is skipped. This is the file for Blue Shift:
 
 ```
 // Half-Life: Blue Shift - maps for the memory tour (in this order) and labels for the Cheats menu.
@@ -71,7 +89,13 @@ The same file format works for any other game folder, for example to reorder or 
 
 ## HD models (optional)
 
-The PC "Half-Life HD pack" works on the console. Copy its pak files into the game's `valve` folder; the engine loads
+**Steam HD packs.** The Steam releases come with `valve_hd`, `bshift_hd` and `gearbox_hd` folders. Copy one next to the
+game's folder (`D:\valve_hd`, `D:\gearbox_hd`): it is searched in front of the game's own files, read only, and the log
+says `HD pack: ...`. A game other than Half-Life also uses `valve_hd` behind its own files. The folder name must be
+exact; rename or delete the folder to switch the pack off. It costs memory (`gearbox_hd` is 11 MB of models, sounds and
+sprites): the Opposing Force tour above ran with it.
+
+**The PC "Half-Life HD pack" (pak files).** Copy its pak files into the game's `valve` folder; the engine loads
 every `.pak` in the folder and a later one replaces files of the same name in an earlier one. The pack also brings new
 weapon icons in the weapon selector (its `640hud` sprites). Both tours below ran at 720p with Compact textures and
 every map passed. See `notes/memory_savings.html` for the numbers.
@@ -99,21 +123,60 @@ bindings until then):
 | Button | Action |
 |---|---|
 | Start | Pause menu (always; it can't be rebound) |
-| A | Use |
-| B | Weapon slot 5 (hand grenade, satchel, tripmine, snark) |
+| A | Jump |
+| B | **Lock On**: tap to lock the view onto the closest enemy in front of you, tap again to let go |
 | X | Reload |
-| Y | Flashlight |
-| Left trigger | Jump |
+| Y | Use |
+| Left trigger | Duck (hold) |
 | Right trigger | Fire |
-| White | Alternate fire |
-| Black | Walk (hold: the left stick is scaled to 30% and the right stick slows down, for fine aiming) |
-| D-pad left / right | Previous / next weapon slot |
-| D-pad up / down | Previous / next weapon |
-| Left stick click | Duck (hold) |
-| Right stick click | **Lock On**: tap to lock the view onto the closest enemy in front of you, tap again to let go |
+| Black | Alternate fire |
+| White | (nothing) |
+| Left stick click | **Toggle walk**: tap to walk (the left stick is scaled to 30% and the right stick slows down, for fine aiming), tap again to run; a message shows the state |
+| Right stick click | Flashlight |
+| D-pad up | Weapon slot 5 (hand grenade, satchel, tripmine, snark) |
+| D-pad down | Last weapon |
+| D-pad left / right | Previous / next weapon |
 | Back | Quick save |
 
 A weapon chosen with the D-pad is selected by firing, as on the PC. There is no quick load button; use the Load menu.
+
+### Keyboard and mouse
+
+A USB keyboard and mouse work with a controller-port-to-USB adapter (one device per port; a hub is not tested). They
+are used together with the pad, and the left stick adds to the keys, so you can mix them. Keys that have no binding get
+these defaults ("Use defaults" restores them, and so does an empty slot in an existing `config.cfg`):
+
+| Key | Action |
+|---|---|
+| W / S | Forward / back |
+| A / D | Strafe left / right |
+| Arrow up / down | Forward / back |
+| Arrow left / right | Turn |
+| Space | Jump |
+| Ctrl | Duck (hold) |
+| Shift | Walk (hold) |
+| E | Use |
+| R | Reload |
+| F | Flashlight |
+| Q | Last weapon |
+| 1 to 7 | Weapon slots 1 to 7 |
+| F5 / F9 | Quick save / quick load |
+| Mouse left / right | Fire / alternate fire |
+| Mouse wheel | Previous / next weapon (only on mice that report the wheel) |
+| Mouse movement | Look (always free look) |
+
+Rebinding a key in Controls with the keyboard has not been tested. The mouse speed is the **Mouse sensitivity** slider in
+Controls, **Adv controls**; **Reverse mouse** there turns the up and down axis. **Look spring** (the view returns to
+level when you move forward) works for the pad and the keys too. Mouse look, Look strafe and Mouse filter would do
+nothing with the USB mouse, so that screen hides them. In menus the mouse moves a small arrow (it
+shows for a few seconds after the mouse moved); a left click selects. Enter is A and Esc is B in the Ok / Cancel
+prompts. There is no console, so the `` ` `` key does nothing.
+
+A key that is held while a level loads is let go when the game comes back (the keyboard queue overflows during a long
+load); hold it again if you still want it.
+
+To see what the keyboard sends, put an empty file `kb_debug.txt` in the game folder: every key, button press and move
+value is then written to the log (`enable_log.txt`).
 
 In menus: up / down / left / right move the focus, **A** activates, **B** goes back, the triggers page through lists,
 **Y** deletes a save in the Save and Load screens. A on an action in Controls waits for the next button; Start cancels.
@@ -128,8 +191,8 @@ Create these empty files in the game folder (`D:\` when the game runs). Without 
 
 | File | Effect |
 |---|---|
-| `enable_cheats.txt` | Adds a **Cheats** button to the in-game main menu and turns `sv_cheats` on. God mode, No clip, No target, Low gravity, All weapons, Health + armor, and a list of every map (with the chapter name; for Blue Shift see [Setting up Blue Shift](#setting-up-blue-shift)) that changes level and keeps your inventory. Jumping into a map skips what the game does on arrival, so some start positions need No clip. |
-| `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed on every line, so a crash doesn't lose it. This should only work on OG XBOX hardware when the game is run from the HDD. From a disc image use the Cheats menu's Log to control (below).|
+| `enable_cheats.txt` | Adds a **Cheats** button to the in-game main menu and turns `sv_cheats` on. God mode, No clip, No target, Low gravity, All weapons, Health + armor, and a list of every map (with the map's title) that changes level and keeps your inventory. Jumping into a map skips what the game does on arrival, so some start positions need No clip. |
+| `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed about once a second (every line for the first 30 seconds, and at once for crash information), so a crash loses at most the last second. This should only work on OG XBOX hardware when the game is run from the HDD. From a disc image use the Cheats menu's Log to control (below).|
 
 **Logging to a memory card (or from an ISO):** `enable_log.txt` needs a game folder that can be written. From a disc
 image it can't, so with `enable_cheats.txt` present the Cheats menu has a **Log to** control (below Done): None, HDD,
@@ -142,8 +205,8 @@ memory card images, lists what is on them and exports the log. On a real console
 otherwise the log isn't started and a message says how much room there is. A card log stops at 2.75 MB with a "Log
 stopped: card is full" message and the control shows "(full)" (a whole Memory tour is well under that).
 
-**Not usable on a real console yet:** a real memory card is very slow to write, and the log is flushed on every line,
-so the game freezes for seconds during level loads (a load stalled the sound for 8.8 s and was given up on). Use
+**Not usable on a real console yet:** a real memory card is very slow to write, and the test below flushed the log on
+every line (it is now about once a second, which has not been tried on a card), so the game froze for seconds during level loads (a load stalled the sound for 8.8 s and was given up on). Use
 the hard drive (`enable_log.txt`) on hardware. Card logging is for emulators such as xemu, where it works well.
 Tested in xemu with cards in two slots, the log rotation, the Memory tour and the deletion of old logs; the 2.75 MB
 stop has not been tested.
@@ -167,7 +230,7 @@ shows; go by the port and slot if a letter doesn't match. The log is at
 `<drive>:\5641484C\<12-character save id>\halflifex.log`.
 
 **Memory tour:** with the log running (either way), the Cheats menu has a **Memory tour** button (or use the `maptour
-[startmap] [seconds]` command). It visits every campaign map from the highlighted one, stays 15 seconds in each (in god
+[startmap] [seconds]` command). It visits every campaign map of the running game (Half-Life `c1a1`..., Opposing Force `of1a1`..., Blue Shift `ba_...`) from the highlighted one, stays 15 seconds in each (in god
 mode), saves, opens and closes the pause menu, and writes one line per map to the log:
 `TOUR map=c1a1 loadmin=..KB active=..KB playmin=..KB save=ok menu=ok`. `TOUR begin <map>` is written before each load,
 so after a crash the last one names the map. `maptour stop` ends it. A whole run takes about half an hour.
@@ -184,12 +247,23 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   (DXT compressed, 4-8 bits per pixel). Auto picks Compact on a 64 MB console. It applies to the next level that loads
   (`gl_xbox_16bit`: -1 auto, 0 32-bit, 1 16-bit, 2 DXT). Lightmaps, fonts, menu and HUD art stay uncompressed. Compact
   freed about 5.6 MB per map on average compared with 16-bit, and the difference is hard to see.
-- **Title screen background:** `splashlogo.bmp` next to the XBE, then Half-Life's `gfx/shell/splashlogo`, then the
-  game's own `splash` picture. Blue Shift has no `splashlogo` of its own and used to show the missing-texture squares.
+- **Title screen background:** `splashlogo.bmp` next to the XBE (one picture for every game), then the game's own
+  `gfx/shell/splashlogo`, then its `splash` picture. Use a 640x480 BMP. More in
+  [notes/customize-look.html](notes/customize-look.html).
+- **Several games from one XBE:** a game spinner on the main menu (see Setting up the games). Opposing Force, mods and
+  the Steam Blue Shift run their own retail game DLL, mapped into the XBE by a small loader. Sierra disc DLLs (interface 138) fall back to the built-in library.
+- **Opposing Force client events:** the built-in client plays the sound, view animation and effects for the Desert Eagle,
+  knife, pipe wrench, M249, sniper rifle, shock roach, spore launcher and displacer, shows night vision, and has 7 weapon
+  slots (it had 5, which left the M249 unselectable).
+- **Steam data:** loose game folders work. The Xbox kernel only takes backslashes in paths, so loose files in subfolders
+  (`maps`, `models`, `sound`, `sprites`, `events`, `gfx`, `media`) are opened with them.
+- **XBE icon:** the Half-Life logo as title image and save image, shown by dashboards such as UnleashX.
+- **Lock-on in the engine:** it works with every game's DLL, not only the built-in library.
 - **Log to** in the Cheats menu: starts the log on the hard drive or a memory card, for discs that can't be written
   (see above).
 - **Blue Shift:** its maps load (the engine reads its BSP files, whose lumps are in a different order), the map list and
-  the memory tour can use a `maplist.txt`, and the game library has a spawn table for the entities Blue Shift adds.
+  the memory tour work without a list (a `maplist.txt` only sets the order), and the built-in game library has a spawn
+  table for the entities Blue Shift adds.
 - **Storage:** the game folder is only read. Settings (`config.cfg`, `video.cfg`, `opengl.cfg`) go to `T:` and saves go
   to a "Half-LifeX saves" container in `U:`, so the dashboard shows and can delete them. Title ID `0x5641484C`. If `T:`
   or `U:` can't be set up everything stays in the game folder. A `config.cfg` or `save` folder in the game folder is
@@ -209,14 +283,14 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   and 720p runs much better. Use 720p.
 - **Controller options** (Controls, **Adv Controller**) sets how the pad plays:
   - **Look speed:** how fast the right stick turns the view (1 to 6).
-  - **Walk aim slow down:** how much holding Walk (Black) slows the right stick, for fine aiming (10% to 100%; 40% by
-    default, so the stick runs at 40% of its speed).
+  - **Walk aim slow down:** how much Walk (a tap on the left stick click) slows the right stick, for fine aiming (10% to
+    100%; 40% by default, so the stick runs at 40% of its speed).
   - **Invert look:** pushing the right stick up looks down.
   - **Crosshair:** shows or hides the crosshair.
   - **Autoaim:** the game's bullet aim assist (`sv_aim`) on or off.
 
-  The old **Adv controls** button is the mouse and keyboard screen, kept for when those are supported. Controls has
-  one **Done** button (bindings are saved as you set them, so there is nothing to cancel).
+  The **Adv controls** button is the mouse and keyboard screen (Mouse sensitivity, Reverse mouse, Look spring, Crosshair and Autoaim; see above).
+  Controls has one **Done** button (bindings are saved as you set them, so there is nothing to cancel).
 - **Lock On** (right stick click by default, listed in Controls as "Lock on to enemy (tap)"): the view turns smoothly
   onto the closest visible enemy in front of you and follows it until you tap again, it dies, or it stays out of sight
   for 1.5 s. Friends are not targeted. The game's bullet aim assist is unchanged. The PS2 version of Half-Life also had
@@ -246,8 +320,15 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
   textures several of these went below 1 MB at 480p. Combat may need more than the tour's idle 15 seconds show; use 480p
   if a map runs out. Dying and reloading on `ba_power1` at 720p has not been tested (it ran out of memory there with
   16-bit textures at 480p).
-- Blue Shift: `env_warpball`, `trigger_playerfreeze` and `monster_rosenberg` are not in the game library this build
-  links (the log says `No spawn function for ...`), so the warp effects and the scenes that use them are missing.
+- Blue Shift from the disc release: `env_warpball`, `trigger_playerfreeze` and `monster_rosenberg` are not in the game
+  library built into the XBE (the log says `No spawn function for ...`), so the warp effects and the scenes that use
+  them are missing. The Steam release runs its own DLL, which has them.
+- Opposing Force `of4a3` has about 1 MB free while playing at 480p. Combat uses more than the tour's idle 15 seconds
+  show; it has not been played through at length.
+- A save written under one game DLL (the built-in library or a retail DLL) can't be loaded under the other; start a
+  new game. For example the Steam Blue Shift DLL could not restore the quick save of an earlier build: its doors and
+  triggers stayed dead.
+- Penguin and the Egon effect of Opposing Force (multiplayer only) have no client handler.
 - Saves from the older Xbox builds (save format 0.65) can't be loaded (this engine uses 0.71, like PC Steam saves); they
   are ignored and left alone. Loading PC saves has not been tested.
 - A save made with under 1 MB free has no thumbnail.
@@ -266,4 +347,8 @@ Then build the Engine. The Xbox XDK (build 5933 with Visual Studio .NET 2003 was
 ## Developer notes
 
 - [notes/memory_savings.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/memory_savings.html): every memory reduction, how it was measured, and the memory tour results for all 95 campaign maps.
+- [notes/customize-look.html](notes/customize-look.html): every way to change the look of the menus (pictures, colors, fonts, the `D:\UI\` folder).
+- [notes/opfor_changes.html](notes/opfor_changes.html): how Opposing Force runs (the retail DLL loader, client events, the game selector, Steam data, HD packs) and its memory results.
+- [notes/client_dll_report.html](notes/client_dll_report.html): why the retail client DLL is not loaded, and what the built-in client has to do instead.
+- [notes/modcheck.html](notes/modcheck.html): a page that tells you what a mod's DLLs need.
 - [notes/menus_and_controller.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/menus_and_controller.html): how the menus were reworked for the pad, and how the cheats menu works.

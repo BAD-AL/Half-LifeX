@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Half-LifeX: test framework plan</title>
+<link rel="stylesheet" href="half-life-theme.css"></head><body>
+<header class="hl-header"><div class="hl-logo"><b>&lambda;</b> Half-LifeX</div><nav class="hl-nav"><a href="TestIdeas.html">Test ideas</a><a href="TestPlan.html" class="here">Test plan</a><a href="test_theory/README.html">Test theory</a><a href="../ReadMe.md">Readme</a></nav></header>
+
+<h1>Test framework: development plan</h1>
+<p>This turns <a href="TestIdeas.html">Test ideas</a> and the sample scripts in <a href="test_theory/README.html">test_theory</a> into an order of work. Nothing here is built. Each phase says what it adds, how it is accepted, and what it costs in builds. A full build in the VM takes about 20 minutes, so the engine, client and menu work is grouped into three builds, and everything that doesn't need a build (the analyzer, the test scripts) is done around them.</p>
+
+<h2>Principles</h2>
+<ul>
+<li><b>Zero cost when off.</b> Nothing registers, allocates or draws unless the folder <code>D:\tests\</code> exists (the folder is the gate; there is no separate flag file). Acceptance for every build: with the folder absent, the startup free-memory figure and the <code>of4a3</code> tour numbers match the last good run (within the 8 KB we already measured for the keyboard code).</li>
+<li><b>Small commands over existing machinery.</b> Scripts run through the existing command buffer; the framework adds commands, not a new language.</li>
+<li><b>Build order follows what the tests need,</b> so each build ends with tests that can actually run.</li>
+<li><b>Standing rules apply:</b> no commit or push without a go-ahead; logical commits with code first and docs last; say when a build is uploaded and ask for a test before reading any log; quit cleanly before a log is pulled; nothing goes upstream.</li>
+</ul>
+
+<h2>Phase 0: checks before any code</h2>
+<p>Cheap questions that decide the design. Most are a read of the code or one console run.</p>
+<table>
+<tr><th>#</th><th>Question</th><th>How</th><th>Decides</th></tr>
+<tr><td>0.1</td><td>How does the command buffer pause? <code>wait</code> is a flag (<code>cmd_wait</code>, one frame, checked in <code>Cbuf_Execute</code>).</td><td>Read <code>cmd.c</code>.</td><td>How <code>testwait</code> and <code>testwaitfor</code> pause a script without blocking the frame loop: a pending condition checked at the top of <code>Cbuf_Execute</code>.</td></tr>
+<tr><td>0.2</td><td>How are settings written and how do we stop it? <code>Host_WriteConfig</code> is called at shutdown (<code>host.c</code>) and by <code>savesettings</code>; settings also live in <code>opengl.cfg</code> and <code>video.cfg</code> and the Xbox storage on <code>T:</code>.</td><td>Read <code>con_utils.c</code>, <code>host.c</code>, the storage code.</td><td>The settings-protection design (<code>testsave</code>, no write during a test, restore on abort).</td></tr>
+<tr><td>0.3</td><td>Does a one-pixel read of the back buffer work through FakeGL on the Xbox, and does <code>snapshot</code> work on the console build? What does <code>snapshot</code> cost in memory?</td><td>Read <code>gl_backend.c</code>; one manual run of <code>snapshot</code> (it can be bound to a key for the test).</td><td>Whether <code>testget pixel</code> is cheap or has to share the snapshot path; the memory floor for snapshots.</td></tr>
+<tr><td>0.4</td><td>Where do client and menu code reach the engine? The client and menu are static libraries linked into the XBE (<code>hlcl.lib</code>, <code>menuui.lib</code>), and the keyboard code already exports <code>extern "C"</code> functions.</td><td>Read the client and menu export patterns.</td><td>A plain registration call (<code>Test_AddGetter(name, fn)</code>) from client and menu code into the engine, with no new interface table.</td></tr>
+<tr><td>0.5</td><td>Where is the first-frame hook for the watchdog? (<code>Host_Frame</code>; the tour already runs <code>SV_MapTourFrame</code> from <code>host.c</code>.)</td><td>Read <code>host.c</code>.</td><td>Where the per-frame test code (watchdog, pending waits) is called from.</td></tr>
+<tr><td>0.6</td><td>Verify the guesses in the sample scripts: label of the Adv controls button, the meaning of <code>item ... exists</code> for a hidden item, the first and tight maps for Blue Shift.</td><td>Read the menu files and the tour map list.</td><td>Fixes to <code>test_theory</code>.</td></tr>
+<tr><td>0.7</td><td>Final names: gate file, folder (<code>D:\tests\</code>), cvar names, code list.</td><td>Decide.</td><td>Freeze the vocabulary.</td></tr>
+</table>
+<p><b>Output of phase 0:</b> a short note appended to this page with the answers, and any change to the framework (for example, if the pixel probe needs the snapshot path). No build.</p>
+
+<h2>Phase 0 results</h2>
+<p>All questions answered from the code, except one console run that is not needed (0.3). Each answer changes the plan where it says so.</p>
+<table>
+<tr><th>#</th><th>Answer</th><th>Effect on the plan</th></tr>
+<tr><td>0.1</td><td><code>Cbuf_Execute</code> runs lines until the buffer is empty or <code>cmd_wait</code> (set by <code>wait</code>) is true; it clears the flag and leaves the rest for the next frame. <code>exec</code> inserts the file's text at the front of the buffer.</td><td><code>testwait</code> and <code>testwaitfor</code> set a pending condition in testfw.c; <code>Cbuf_Execute</code> returns at once while one is pending (a three-line change at the top of the function), and <code>Test_Frame</code> clears it when it is met or times out. A <code>map</code> issued just before needs no special handling: the wait polls.</td></tr>
+<tr><td>0.2</td><td>Settings are written by <code>Host_WriteConfig</code> (at shutdown in <code>host.c</code>, from <code>sys_xbox.c</code>, three places in <code>cl_main.c</code>), <code>Host_WriteOpenGLConfig</code> and <code>Host_WriteVideoConfig</code>. All three already return early on a flag, <code>Host_SettingsCleared</code> (set by <code>clearsettings</code>).</td><td>A second flag with the same check, <code>Host_SettingsLocked</code>, set between <code>testbegin</code> and <code>testend</code>: three one-line changes in <code>con_utils.c</code>. <code>testsave</code> then only restores cvar values in memory; the user's files are not touched during a test, even if it aborts.</td></tr>
+<tr><td>0.3</td><td><code>snapshot</code> works on the console (commit 85e1d50): it writes <code>D:\Screenshots\&lt;map&gt;_NNNN.bmp</code>. It is not cheap: <code>glReadPixels</code> makes a 1.2 MB image surface at 640 x 480 plus a 0.9 MB buffer, about 2.1 MB at once. The save picture avoids this with <code>glReadPixelsScaled</code> (a few hundred KB, needs 1 MB free). Neither reads a single pixel.</td><td>The memory floor for a snapshot is about 3 MB free, not 1 MB (the sample <code>sys_memory_fps_abort</code> is raised to match). <code>snapshot &lt;name&gt;</code> writes <code>D:\Screenshots\&lt;name&gt;.bmp</code> through the same code. The pixel probe needs a new FakeGL function in <code>fakeglx01.cpp</code>, <code>glReadPixelRect(x, y, w, h, out)</code>, that passes <code>D3DXLoadSurfaceFromSurface</code> a source rectangle and a tiny destination surface, so it costs almost nothing. It is the one piece of phase 4 with real risk; the fallback is a scaled read of a small picture.</td></tr>
+<tr><td>0.4</td><td>The engine reaches client code through function pointers in <code>clgame.dllFuncs</code> (as for <code>IN_XBoxKeyboardEvent</code>). The menu registers its own commands with <code>Cmd_AddCommand</code>.</td><td>No new interface type. Client getters: one exported function <code>Test_ClientGet(name, args, result)</code> that the engine's <code>testget</code> calls for a name it does not know; menu getters the same way. Menu commands (<code>ui_*</code>) are registered by the menu code itself, gated. <code>Test_AddGetter</code> is not needed.</td></tr>
+<tr><td>0.5</td><td><code>Host_Frame</code> already calls <code>SV_MapTourFrame()</code> and <code>CL_PerfLine()</code> under <code>#ifdef _XBOX</code>, after the client frame.</td><td><code>Test_Frame()</code> goes on the same line: watchdog, pending waits, bookkeeping.</td></tr>
+<tr><td>0.6</td><td>Labels: <code>Adv controls</code> (lower case c) on the Controls screen; main menu items are <code>Configuration</code>, <code>New game</code>, <code>Resume game</code>, <code>Cheats</code>, <code>Multiplayer</code>, <code>Custom Game</code>, <code>About</code>, <code>Quit</code>. The Blue Shift tight map is <code>ba_power1</code> (6.2 MB lowest while loading at 480p), not <code>ba_outro1</code>.</td><td>Samples corrected (<code>ui_navigation_state</code>, <code>sys_memory_fps_abort</code>). The Blue Shift floor (3000 KB) is a guess until a tour measures playing memory.</td></tr>
+<tr><td>0.7</td><td>Names frozen: gate and folder <code>D:\tests\</code>; cvars and commands as in test_theory.</td><td>None.</td></tr>
+</table>
+<p>Two things came out of this that were not in the plan: the settings lock is much simpler than feared (a flag of this kind already exists), and a snapshot costs twice what the notes said.</p>
+
+<h2>Phase 1: the analyzer and the code list (no game build)</h2>
+<p><b>Status: done</b> (not committed). <code>tools/check_test_log.js</code>, <code>check_test_log.html</code>, <code>check_test_log_cli.js</code>, <code>check_test_log_test.js</code> and <code>tools/fixtures</code>. The test run (62 checks, under Bun) passes; the page was also loaded in headless Chrome and rendered a fixture correctly. It reads the real logs we have: it finds the Opposing Force crash of <code>tour1.log</code> and names the map (<code>of1a1</code>), passes the December 11 tour of 38 maps with the 1636 KB low point on <code>of4a3</code>, and lists the real content warnings (missing sounds) without noise from the known harmless lines. The <code>TEST</code> line format it expects is still a guess. The small-move check can only catch the old scaling bug once a getter logs the value the server receives; today's client log prints the unscaled 400 either way.</p>
+<p>Done first because it has value on its own and checks real logs while the engine work is still being written.</p>
+<ul>
+<li><b><code>tools\check_test_log.html</code>:</b> plain JavaScript in one page; open it in a browser and drop in the log. The checking code lives in a separate <code>check_test_log.js</code> with no DOM calls, so it can also run under Node. (Node is not installed on this machine; Python is. We test the page in a browser, and keep a few input fixtures with expected output next to it.)</li>
+<li><b>Checks, first version:</b>
+<ul>
+<li>memory tour lines: floor per map, no <code>TIMEOUT</code>, no <code>PE:</code> report;</li>
+<li><code>kbm_debug</code> lines: key downs balanced by ups or a <code>released</code>, move values near 5 flagged, plug and unplug lines;</li>
+<li>unexpected errors against a list of known harmless lines (<code>min_*</code>, <code>cls_*</code>, the devkit deploy message);</li>
+<li><code>TEST ...</code> lines: pass, fail, skip and abort counts per test, with the code names, grouped by range.</li>
+</ul></li>
+<li><b>Shared code list:</b> one small header (<code>Engine/common/test_codes.h</code>) is the source; the analyzer carries a copy of the table, with a comment saying so. A one-line grep in the acceptance step compares the two.</li>
+<li><b>Fixtures:</b> real logs we have (the December 11 tour, keyboard sessions) and short synthetic ones for the known bugs (a stuck key, a scaling value of 5, a missing key up, a tour timeout, each result code).</li>
+</ul>
+<p><b>Accepted when:</b> the page reports the right counts on every fixture, flags each planted bug, and gives no false alarm on the good logs.</p>
+
+<h2>Phase 2: engine core and the Tests screen (build 1)</h2>
+<p>The smallest thing that can run a script by hand and report on it.</p>
+<table>
+<tr><th>Piece</th><th>Where</th><th>Notes</th></tr>
+<tr><td>Gate: <code>Sys_TestsFolderExists()</code> beside <code>Sys_CheatsFileExists</code>; registration of everything below only when it is true</td><td><code>sys_xbox.c</code></td><td>Same pattern as <code>enable_cheats.txt</code> and <code>kb_debug.txt</code>.</td></tr>
+<tr><td>New file <code>Engine/common/testfw.c</code> (added to <code>Half-LifeX.vcproj</code>) with <code>test_codes.h</code></td><td>engine</td><td>One place for the framework so it is easy to find, easy to remove, and easy to leave out of a build.</td></tr>
+<tr><td>Test cvars: <code>test_name</code>, <code>test_step</code>, <code>test_val</code>, <code>test_x/y/z</code>, <code>test_str</code>, <code>test_msg</code>, <code>test_result</code></td><td>testfw.c</td><td>Not archived, no user-info or server-info flags, strings sanitised and capped (static buffers).</td></tr>
+<tr><td><code>testlog</code> (flushed at once, like <code>TOUR</code>), <code>testbegin</code>, <code>testend</code>, <code>testneeds</code>, <code>testskip</code>, <code>testlimit</code>, <code>testabort</code></td><td>testfw.c</td><td>Per-test state: name, step counter, pass and fail counts, start time. <code>testend</code> prints one summary line and a toast.</td></tr>
+<tr><td><code>testsave</code> and the restore, and the block on writing the settings during a test</td><td>testfw.c, hook in <code>Host_WriteConfig</code></td><td>Design from phase 0.2. Without this, no test that sets a cvar may run on the console.</td></tr>
+<tr><td><code>testwait</code>, <code>testwaitfor</code> (pending condition checked in <code>Cbuf_Execute</code>; per-frame check from <code>Host_Frame</code>); watchdog from <code>testlimit</code></td><td><code>cmd.c</code>, <code>host.c</code>, testfw.c</td><td>Phase 0.1 and 0.5. A timeout gives code 100 and ends the test.</td></tr>
+<tr><td><code>testexpect</code> with operators (<code>= != &lt; &gt; &lt;= &gt;= &amp;</code>) and tolerance, vector suffixes <code>.x .y .z</code></td><td>testfw.c</td><td>Works on a getter name or a cvar.</td></tr>
+<tr><td>Getter registry <code>Test_AddGetter</code> and <code>testget</code>; engine getters: <code>map</code>, <code>game</code>, <code>mapready</code>, <code>paused</code>, <code>menuup</code>, <code>time</code>, <code>origin</code>, <code>velocity</code>, <code>speed</code>, <code>health</code>, <code>armor</code>, <code>ammo</code>, <code>flags</code>, <code>onground</code>, <code>ducking</code>, <code>weapon</code>, <code>freemem</code>, <code>minmem</code>, <code>fps</code>, <code>cvar</code>, <code>key</code>, <code>bind</code></td><td>testfw.c</td><td>Server-side values come from the edict as the memory tour already reads it.</td></tr>
+<tr><td>Tests screen: a <b>Tests</b> button on the main menu (gate file, in and out of a game), a list from <code>D:\tests\*.cfg</code>, A runs the highlighted one and closes the screen, B goes back. A "Run all" entry comes in phase 5.</td><td><code>MenuUI</code> (new <code>menu_tests.cpp</code>, <code>menu_main.cpp</code>, project file)</td><td>The scan is a <code>FindFirstFile</code> over the folder; the list is rebuilt each time the screen opens. A warning line when logging is off.</td></tr>
+</table>
+<p><b>Accepted when</b> (xemu, then the console):</p>
+<ul>
+<li>with the gate file absent, no Tests button, no <code>test*</code> commands, and the memory numbers match the last good run;</li>
+<li>with it present, a hand-written script that uses <code>testbegin</code>, <code>testget map</code>, <code>testexpect</code> (pass and a deliberate fail), <code>testwaitfor mapready</code> after a <code>map</code>, <code>testlimit</code> with a missing state (gives code 100 and returns to the menu) and <code>testend</code> writes the right <code>TEST</code> lines and the analyzer reads them;</li>
+<li>a test that sets <code>volume 0</code> leaves the saved settings unchanged after a restart.</li>
+</ul>
+
+<h2>Phase 3: input injection and client getters (build 2)</h2>
+<table>
+<tr><th>Piece</th><th>Where</th></tr>
+<tr><td><code>kbm_inject &lt;key&gt; down|up|tap</code>, <code>kbm_mouse dx dy</code>: push events through <code>XBKbm_Push</code> (a small exported function) and the mouse accumulator</td><td><code>xbkbm.cpp</code>, registered through the gate</td></tr>
+<tr><td><code>padinject &lt;button&gt; 0|1</code>, <code>padstick lx ly rx ry</code>: fill the same structures the pad poll fills (<code>XBGamepadButton</code> in <code>Sys_SendKeyEvents</code>, the thumb values in <code>inputw32.cpp</code>)</td><td><code>sys_xbox.c</code>, <code>inputw32.cpp</code></td></tr>
+<tr><td>A list of what was injected, and <code>testend</code> / <code>testabort</code> releasing all of it</td><td>testfw.c</td></tr>
+<tr><td>Client getters: <code>angles</code>, <code>fwd</code>, <code>side</code>, <code>fwd_raw</code>, <code>fwd_peak</code>, <code>fwd_raw_peak</code>, <code>buttons</code>, <code>attack</code>, <code>jump</code>, <code>duck</code>, <code>use</code>, <code>kbm</code> (the client records the last usercmd values; a peak resets at <code>testmark</code>)</td><td><code>input.cpp</code>, <code>xbkbm.cpp</code></td></tr>
+<tr><td><code>testmark</code>, <code>testmoved</code>, <code>testangles_delta</code>, <code>testsame</code>, <code>testbind</code></td><td>testfw.c</td></tr>
+</table>
+<p><b>Accepted when</b> the samples <code>game_kbd_move</code>, <code>game_mouse_look</code>, <code>game_pad_stick</code> and <code>game_pad_defaults</code> run in xemu and pass, and fail when the old bug is put back (the 32767/400 scaling change reverted in a scratch build: the move test must see 5, not 400). Also: a test aborted with a key down leaves no key held (<code>sys_after_abort</code>).</p>
+
+<h2>Phase 4: menu commands, pixels and snapshots (build 3)</h2>
+<table>
+<tr><th>Piece</th><th>Where</th></tr>
+<tr><td>A name for every screen, set where the screen is pushed; registration of the missing <code>menu_*</code> commands (Cheats, Tests)</td><td><code>basemenu.cpp</code>, each <code>menu_*.cpp</code></td></tr>
+<tr><td><code>ui_press</code>, <code>ui_set</code>, <code>ui_focus</code>, <code>ui_key</code>, <code>ui_expect</code>, <code>ui_expect_screen</code>, <code>ui_dump</code> (and the optional <code>ui_expect_layout</code>), with failures going through <code>testlog</code></td><td><code>MenuUI</code>, new <code>menu_test.cpp</code></td></tr>
+<tr><td>Menu getters: <code>screen</code>, <code>depth</code>, <code>focus</code>, <code>prompt</code>, <code>item</code>, <code>cursor</code></td><td><code>MenuUI</code>, registered through <code>Test_AddGetter</code></td></tr>
+<tr><td><code>snapshot [name]</code> (writes <code>D:\shots\&lt;name&gt;.bmp</code>), <code>testsnap</code> with the memory check (code 203 when it won't fit)</td><td><code>cl_cmds.c</code></td></tr>
+<tr><td><code>testget pixel</code>, <code>testpixelref</code>, <code>pixeldiff</code></td><td>engine render code, per phase 0.3</td></tr>
+</table>
+<p><b>Accepted when</b> the UI samples (<code>ui_audio_values</code>, <code>ui_advcontrols_hidden</code>, <code>ui_dialog_keys</code>, <code>ui_font_select</code>, <code>ui_navigation_state</code>, <code>ui_mouse_cursor</code>) run in xemu and pass; a deliberately changed label or a re-shown hidden item fails the right test with the right code; and a snapshot written with a name opens in an image viewer.</p>
+
+<h2>Phase 5: remaining tests, run-all, results (small build 4 or no build)</h2>
+<ul>
+<li>Run all: a Tests screen entry that runs every script that fits the current state in turn, with the summary toast at the end. Needs a way to return to a known state between tests (<code>menu_main</code> or <code>shutdownserver</code>).</li>
+<li>Samples that need no more engine work: <code>game_cheats_state</code>, <code>game_save_load</code> (settle the damage step first), <code>sys_memory_fps_abort</code>, <code>sys_after_abort</code>, and a small <code>boot_menu_smoke</code> from the earlier S1 to S3.</li>
+<li><code>game_usb_device</code>, the semi-manual test, run once on the console with a real keyboard and mouse. <code>testsay</code> is built here.</li>
+<li>Per-game variants (Blue Shift, Opposing Force): the first-map table and the item names that differ.</li>
+</ul>
+<p><b>Accepted when</b> a full run in xemu gives a clean report from the analyzer, and one run on the console with the USB devices gives the same set, plus the device test.</p>
+
+<h2>Phase 6: what stays optional</h2>
+<ul>
+<li><b>Host unit tests</b> for the stall release, ring buffer, key translation and move scaling. They need a small seam in <code>xbkbm.cpp</code>. Worth doing after phase 3 only if those code paths keep changing.</li>
+<li><b>Picture comparison</b> in the analyzer (a golden set per platform, with a tolerance).</li>
+<li><b>Autostart</b> (<code>D:\autotest.cfg</code>) and scripted xemu start and quit.</li>
+<li><b>Networking</b> for remote control: not planned; reconsider only if the card round trip becomes painful, and measure the memory first.</li>
+</ul>
+
+<h2>Builds, testing and commits</h2>
+<table>
+<tr><th>Step</th><th>Build</th><th>Test where</th><th>Commit (logical, code first, docs last)</th></tr>
+<tr><td>Phase 0</td><td>none</td><td>read the code; one <code>snapshot</code> run</td><td>none (a note in the plan)</td></tr>
+<tr><td>Phase 1</td><td>none</td><td>browser, fixtures</td><td><code>tools/check_test_log.*</code> and fixtures</td></tr>
+<tr><td>Phase 2</td><td>build 1</td><td>xemu, then the console</td><td>"Tests: framework core and the Tests screen"</td></tr>
+<tr><td>Phase 3</td><td>build 2</td><td>xemu, then the console</td><td>"Tests: key, mouse and pad injection, client getters"</td></tr>
+<tr><td>Phase 4</td><td>build 3</td><td>xemu, then the console</td><td>"Tests: menu commands, pixels, named snapshots"</td></tr>
+<tr><td>Phase 5</td><td>maybe one</td><td>xemu, the console, USB</td><td>"Tests: sample suite" (the <code>.cfg</code> files, moved from <code>notes/test_theory</code> to <code>tests/</code>)</td></tr>
+<tr><td>Docs</td><td>none</td><td>proofread</td><td>ReadMe section on the test tools, this page, <code>TestIdeas.html</code>, <code>test_theory</code></td></tr>
+</table>
+<p>For each build, the usual order: build in the VM, upload and compare the checksum, ask you to run it, then read the log. The first run of a new build is in xemu where possible, because the log is a file on the PC; the console follows once xemu passes. With the memory card as a plain file, the log can be read at once, or extracted with <code>xbmut</code>.</p>
+
+<h2>Risks</h2>
+<table>
+<tr><th>Risk</th><th>Why it matters</th><th>Handling</th></tr>
+<tr><td>Pausing a script inside the command buffer</td><td>A blocking wait would freeze the frame loop; a level load already blocks 10 s or more.</td><td>Phase 0.1 first; the pending condition is checked per frame, not in a loop.</td></tr>
+<tr><td>The settings writer is shared with the normal game</td><td>A change that blocks it must not stop the user's own settings from being saved when no test runs.</td><td>Blocked only while a test is active; tested both ways.</td></tr>
+<tr><td>Memory on the tight maps</td><td>The framework, snapshots and the Tests screen all take memory.</td><td>Gate; static buffers; the pixel probe; the acceptance check against the last good tour on every build.</td></tr>
+<tr><td>Pixel read through FakeGL</td><td>It may not be supported.</td><td>Phase 0.3; fallback to the snapshot path (which costs memory).</td></tr>
+<tr><td>Test scripts that damage state</td><td>Settings, saves and the current game.</td><td><code>testsave</code>, abort cleanup, a throw-away save for the save tests.</td></tr>
+<tr><td>Names guessed in the samples</td><td>Wrong labels make a test fail for a bad reason.</td><td>Phase 0.6; each failing test is checked for "test wrong" versus "game wrong" first.</td></tr>
+<tr><td>Scope</td><td>About thirty commands is more than the four we started with.</td><td>The phases deliver value in order. We can stop after any of them. Items marked optional are cut first.</td></tr>
+<tr><td>xemu and the console differ</td><td>Timing, pictures, no USB devices in xemu.</td><td>Ranges not exact values; pixel probes not full pictures; SKIP_DEVICE; the console run is the final check.</td></tr>
+</table>
+
+<h2>Decisions (all settled)</h2>
+<ul>
+<li><b>Names (decided):</b> <code>D:\tests\</code> holds the scripts and is also the gate, so there is no <code>enable_tests.txt</code>. The cvar and command names stay as in test_theory unless you say otherwise.</li>
+<li><b>Order (decided):</b> the analyzer first. It will need changes once real <code>TEST</code> lines exist, so phase 1 keeps the parsing of each line format in one small place, and phase 2 ends with a re-check of the analyzer against real output.</li>
+<li><b>Cuts (decided):</b> the optional commands (<code>ui_expect_layout</code>, <code>testtextheight</code>, <code>testsay</code>, item geometry) stay out of builds 1 to 3.</li>
+<li><b>Where the test scripts live (decided):</b> a <code>tests\</code> folder at the top, copied to <code>D:\tests\</code> on the console, with <code>notes/test_theory</code> kept as the written-up theory.</li>
+</ul>
+</body></html>

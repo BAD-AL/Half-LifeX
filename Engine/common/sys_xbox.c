@@ -397,6 +397,17 @@ void Sys_SendKeyEvents( void )
 			Key_Event(XBGamepadButton.iKey, XBGamepadButton.iButtonDown);
 		}
 	}
+
+	{
+		// USB keyboard (Client/client/xbox/xbkbm.cpp): the key, then the typed character, as on the PC
+		int key, down, ch;
+
+		while( clgame.dllFuncs.IN_XBoxKeyboardEvent( &key, &down, &ch ))
+		{
+			if( key ) Key_Event( key, down );
+			if( ch ) CL_CharEvent( ch );
+		}
+	}
 #else // Win32
 	MSG	msg;
 

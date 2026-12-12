@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "xbkbm.h"
+#include "../../engine/keydefs.h"	// the engine's key codes (K_ENTER, K_UPARROW ...)
 
 #define XBKBM_PORTS	4
 
@@ -46,10 +47,143 @@ void *XBKbm_KeyboardType( void )
 
 void XBKbm_Init( void )
 {
-	// the keystroke queue is not started here: this runs from a constructor before the game is up, and the first
-	// version of this probe saw a keyboard but no keys (the start may have failed unseen). See XBKbm_Keyboard.
+	// the keystroke queue is not started here: this runs from a constructor before the game is up (see XBKbm_Keyboard)
 	s_started = TRUE;
 }
+
+static XBKbm_LogFn s_log;		// set by XBKbm_Frame; plug / unplug and errors are always reported through it
+static int s_verbose;			// kbm_debug: also log every key
+
+static int s_fileFlag = -1;	// kb_debug.txt in the game folder: -1 not looked for yet
+
+void XBKbm_SetVerbose( int on )
+{
+	s_verbose = on;
+}
+
+int XBKbm_Verbose( void )
+{
+	if( s_fileFlag < 0 )
+		s_fileFlag = ( GetFileAttributes( "D:\\kb_debug.txt" ) != 0xFFFFFFFF );
+
+	return s_verbose || s_fileFlag;
+}
+
+static char s_pending[512];	// lines said before the log function was known (the first keyboard messages)
+
+static void XBKbm_Say( const char *line )
+{
+	if( s_log )
+		s_log( line );
+	else if( strlen( s_pending ) + strlen( line ) < sizeof( s_pending ))
+		strcat( s_pending, line );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// key events for the engine: the keystrokes of the XDK, turned into key codes (and the typed character), waiting
+// until the engine asks (StaticIN_XBoxKeyboardEvent, from Sys_SendKeyEvents)
+
+typedef struct
+{
+	int key;		// engine key code, 0 for none
+	int down;
+	int ch;		// typed character for CL_CharEvent, 0 for none
+} kbmEvent_t;
+
+#define XBKBM_RING	64
+
+static kbmEvent_t s_ring[XBKBM_RING];
+static int s_ringHead, s_ringTail;
+static int s_mods;			// modifier keys that are down: 1 Ctrl, 2 Shift, 4 Alt (as in the flags of a keystroke)
+
+static void XBKbm_Push( int key, int down, int ch )
+{
+	int next = ( s_ringHead + 1 ) % XBKBM_RING;
+
+	if( next == s_ringTail )
+		s_ringTail = ( s_ringTail + 1 ) % XBKBM_RING;	// full: the oldest goes
+
+	s_ring[s_ringHead].key = key;
+	s_ring[s_ringHead].down = down;
+	s_ring[s_ringHead].ch = ch;
+	s_ringHead = next;
+}
+
+static int XBKbm_ModKey( int bit )
+{
+	return ( bit == 1 ) ? K_CTRL : ( bit == 2 ) ? K_SHIFT : K_ALT;
+}
+
+// the keystrokes carry the state of the modifier keys: press / release them for the engine when it changed
+static void XBKbm_SyncMods( int now )
+{
+	int bit;
+
+	for( bit = 1; bit <= 4; bit <<= 1 )
+	{
+		if(( now & bit ) != ( s_mods & bit ))
+			XBKbm_Push( XBKbm_ModKey( bit ), ( now & bit ) != 0, 0 );
+	}
+	s_mods = now;
+}
+
+// Windows virtual key (what the XDK reports) -> engine key code; 0 for keys the engine has no code for
+static int XBKbm_VkToKey( int vk )
+{
+	if( vk >= 0x41 && vk <= 0x5A ) return vk + 32;	// letters: lower case, as the engine names them
+	if( vk >= 0x30 && vk <= 0x39 ) return vk;
+	if( vk >= 0x60 && vk <= 0x69 ) return '0' + ( vk - 0x60 );	// keypad digits
+	if( vk >= 0x70 && vk <= 0x7B ) return K_F1 + ( vk - 0x70 );
+
+	switch( vk )
+	{
+	case 0x08: return K_BACKSPACE;
+	case 0x09: return K_TAB;
+	case 0x0D: return K_ENTER;
+	case 0x13: return K_PAUSE;
+	case 0x14: return K_CAPSLOCK;
+	case 0x1B: return K_ESCAPE;
+	case 0x20: return K_SPACE;
+	case 0x21: return K_PGUP;
+	case 0x22: return K_PGDN;
+	case 0x23: return K_END;
+	case 0x24: return K_HOME;
+	case 0x25: return K_LEFTARROW;
+	case 0x26: return K_UPARROW;
+	case 0x27: return K_RIGHTARROW;
+	case 0x28: return K_DOWNARROW;
+	case 0x2D: return K_INS;
+	case 0x2E: return K_DEL;
+	case 0x6A: return '*';
+	case 0x6B: return K_KP_PLUS;
+	case 0x6D: return K_KP_MINUS;
+	case 0x6E: return '.';
+	case 0x6F: return K_KP_SLASH;
+	case 0xBA: return ';';
+	case 0xBB: return '=';
+	case 0xBC: return ',';
+	case 0xBD: return '-';
+	case 0xBE: return '.';
+	case 0xBF: return '/';
+	case 0xC0: return '`';
+	case 0xDB: return '[';
+	case 0xDC: return '\\';
+	case 0xDD: return ']';
+	case 0xDE: return '\'';
+	}
+	return 0;
+}
+
+// a modifier key reported as a key of its own (some keyboards / drivers do): returns its bit, or 0
+static int XBKbm_ModBit( int vk )
+{
+	if( vk == 0x11 || vk == 0xA2 || vk == 0xA3 ) return 1;
+	if( vk == 0x10 || vk == 0xA0 || vk == 0xA1 ) return 2;
+	if( vk == 0x12 || vk == 0xA4 || vk == 0xA5 ) return 4;
+	return 0;
+}
+
+
 
 static void XBKbm_Mouse( XBKbm_LogFn log )
 {
@@ -117,10 +251,13 @@ static void XBKbm_Mouse( XBKbm_LogFn log )
 		s_sumTime = GetTickCount();
 }
 
-static void XBKbm_Keyboard( XBKbm_LogFn log )
+
+// starts the queue and opens keyboards as they appear; then turns what the XDK has queued into engine events
+static void XBKbm_Keyboard( void )
 {
 	static DWORD s_lastMask = 0xFFFFFFFF;
-	XINPUT_DEBUG_KEYSTROKE key;
+	static DWORD s_lastRc = 0xFFFFFFFF;
+	XINPUT_DEBUG_KEYSTROKE ks;
 	char line[128];
 	DWORD mask, insertions = 0, removals = 0;
 	int count = 0;
@@ -143,7 +280,7 @@ static void XBKbm_Keyboard( XBKbm_LogFn log )
 		s_keyboardUp = ( rc == ERROR_SUCCESS );
 		s_keyboardTried = TRUE;
 		_snprintf( line, sizeof( line ), "KBM: keyboard queue start returned %lu (%s)\n", rc, s_keyboardUp ? "ok" : "failed, keys will not be read" );
-		log( line );
+		XBKbm_Say( line );
 	}
 
 	// say when a keyboard appears or goes, and open it: the queue only receives keys from keyboards that are open
@@ -158,7 +295,8 @@ static void XBKbm_Keyboard( XBKbm_LogFn log )
 				XInputClose( s_keyboard[port] );
 				s_keyboard[port] = NULL;
 				_snprintf( line, sizeof( line ), "KBM: keyboard closed on port %d\n", port + 1 );
-				log( line );
+				XBKbm_Say( line );
+				XBKbm_SyncMods( 0 );	// keys that were down when it was pulled out are not held forever
 			}
 
 			if( insertions & ( 1 << port ))
@@ -168,7 +306,7 @@ static void XBKbm_Keyboard( XBKbm_LogFn log )
 				XBKbm_PollParams( &pp );
 				s_keyboard[port] = XInputOpen( XDEVICE_TYPE_DEBUG_KEYBOARD, port, XDEVICE_NO_SLOT, &pp );
 				_snprintf( line, sizeof( line ), "KBM: keyboard opened on port %d%s\n", port + 1, s_keyboard[port] ? "" : " (XInputOpen failed)" );
-				log( line );
+				XBKbm_Say( line );
 			}
 		}
 
@@ -176,7 +314,7 @@ static void XBKbm_Keyboard( XBKbm_LogFn log )
 		if( mask != s_lastMask )
 		{
 			_snprintf( line, sizeof( line ), "KBM: keyboards present (port mask %08X)%s\n", mask, mask ? "" : " - none" );
-			log( line );
+			XBKbm_Say( line );
 			s_lastMask = mask;
 		}
 	}
@@ -184,29 +322,85 @@ static void XBKbm_Keyboard( XBKbm_LogFn log )
 	if( !s_keyboardUp )
 		return;
 
-	// at most 16 per frame, so a stuck queue cannot stall the game
-	while( count++ < 16 )
+	// at most 32 per call, so a stuck queue cannot stall the game
+	while( count++ < 32 )
 	{
-		static DWORD s_lastRc = 0xFFFFFFFF;
-		DWORD rc = XInputDebugGetKeystroke( &key );
+		DWORD rc = XInputDebugGetKeystroke( &ks );
+		int vk, keyUp, modBit, key, ch;
 
 		if( rc != s_lastRc )
 		{
-			// the code that means "nothing waiting" is logged once, then only when it changes
-			_snprintf( line, sizeof( line ), "KBM: keystroke read returned %lu\n", rc );
-			log( line );
+			// "nothing waiting" (38) is the normal answer; anything else that is not a key is worth seeing
+			if( XBKbm_Verbose( ) || ( rc != ERROR_SUCCESS && rc != ERROR_HANDLE_EOF ))
+			{
+				_snprintf( line, sizeof( line ), "KBM: keystroke read returned %lu\n", rc );
+				XBKbm_Say( line );
+			}
 			s_lastRc = rc;
 		}
 
 		if( rc != ERROR_SUCCESS )
 			break;
 
-		_snprintf( line, sizeof( line ), "KBM: key %s vk %02X ascii '%c' flags %02X%s\n",
-			( key.Flags & XINPUT_DEBUG_KEYSTROKE_FLAG_KEYUP ) ? "up  " : "down", key.VirtualKey,
-			( key.Ascii >= 32 && key.Ascii < 127 ) ? key.Ascii : '.', key.Flags,
-			( key.Flags & XINPUT_DEBUG_KEYSTROKE_FLAG_REPEAT ) ? " (repeat)" : "" );
-		log( line );
+		vk = ks.VirtualKey;
+		keyUp = ( ks.Flags & XINPUT_DEBUG_KEYSTROKE_FLAG_KEYUP ) != 0;
+		modBit = XBKbm_ModBit( vk );
+
+		if( XBKbm_Verbose( ))
+		{
+			_snprintf( line, sizeof( line ), "KBM: key %s vk %02X ascii '%c' flags %02X%s\n", keyUp ? "up  " : "down", vk,
+				( ks.Ascii >= 32 && ks.Ascii < 127 ) ? ks.Ascii : '.', ks.Flags,
+				( ks.Flags & XINPUT_DEBUG_KEYSTROKE_FLAG_REPEAT ) ? " (repeat)" : "" );
+			XBKbm_Say( line );
+		}
+
+		if( modBit )
+		{
+			// a modifier as a key of its own
+			XBKbm_SyncMods( keyUp ? ( s_mods & ~modBit ) : ( s_mods | modBit ));
+			continue;
+		}
+
+		XBKbm_SyncMods( ks.Flags & 7 );	// Ctrl 1, Shift 2, Alt 4
+
+		key = XBKbm_VkToKey( vk );
+		if( !key )
+		{
+			// a key the engine has no code for: say so (always), so a missing mapping is found quickly
+			if( !keyUp )
+			{
+				_snprintf( line, sizeof( line ), "KBM: key vk %02X ascii %d is not mapped\n", vk, ks.Ascii );
+				XBKbm_Say( line );
+			}
+			continue;
+		}
+
+		// a typed character goes to the console and the menus (key down and repeat only; not with Ctrl, not Alt)
+		ch = 0;
+		if( !keyUp && ks.Ascii >= 32 && ks.Ascii < 127 && !( ks.Flags & ( XINPUT_DEBUG_KEYSTROKE_FLAG_CTRL | XINPUT_DEBUG_KEYSTROKE_FLAG_ALT )))
+			ch = (unsigned char)ks.Ascii;
+
+		XBKbm_Push( key, !keyUp, ch );
 	}
+}
+
+// the engine asks for the next event (see Sys_SendKeyEvents); returns 0 when there are none
+extern "C" int StaticIN_XBoxKeyboardEvent( int *key, int *down, int *ch )
+{
+	if( !s_started )
+		return 0;
+
+	if( s_ringHead == s_ringTail )
+		XBKbm_Keyboard();
+
+	if( s_ringHead == s_ringTail )
+		return 0;
+
+	*key = s_ring[s_ringTail].key;
+	*down = s_ring[s_ringTail].down;
+	*ch = s_ring[s_ringTail].ch;
+	s_ringTail = ( s_ringTail + 1 ) % XBKBM_RING;
+	return 1;
 }
 
 void XBKbm_Frame( XBKbm_LogFn log )
@@ -214,6 +408,12 @@ void XBKbm_Frame( XBKbm_LogFn log )
 	if( !s_started || !log )
 		return;
 
+	s_log = log;
+	if( s_pending[0] )
+	{
+		log( s_pending );
+		s_pending[0] = 0;
+	}
 	XBKbm_Mouse( log );
-	XBKbm_Keyboard( log );
+	XBKbm_Keyboard();	// also finds keyboards that are plugged in while the engine is not asking for keys
 }

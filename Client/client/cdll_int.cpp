@@ -291,7 +291,8 @@ static void HUD_KbmLog( const char *line )
 void StaticHUD_Frame( double time )
 {
 #ifdef _XBOX
-	XBKbm_Frame( HUD_KbmLog );	// probe: logs what a USB keyboard / mouse sends, nothing else
+	XBKbm_SetVerbose( (int)gEngfuncs.pfnGetCvarFloat( "kbm_debug" ));
+	XBKbm_Frame( HUD_KbmLog );	// USB mouse (still only logged) and keyboard (key events for the engine)
 #endif
 }
 

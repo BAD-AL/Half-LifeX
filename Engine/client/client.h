@@ -532,6 +532,7 @@ typedef struct
 
 #ifdef _XBOX // MARTY - Custom XBox only call to pump gamepad key messages
 	int		(*IN_XBoxGamepadButtons) ( XBGamepadButtons_t *pGamepadButtons, int key );
+	int		(*IN_XBoxKeyboardEvent) ( int *key, int *down, int *ch );	// USB keyboard: next key event, 0 when none
 #endif
 
 } cldll_func_t;

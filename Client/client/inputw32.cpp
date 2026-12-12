@@ -290,31 +290,59 @@ void IN_UpdateThumbStickAxes(float frametime, usercmd_t *cmd, float rawvalue, in
 IN_XBoxGamepadThumbs
 ===========
 */
-void IN_XBoxGamepadThumbs ( float frametime, usercmd_t *cmd ) //MARTY
+// The left stick marks forward / back as pressed (so the player animates and the buttons say so). It did this
+// for good measure and cleared the mark whenever the stick was centered, which also cleared the W / S keys of a USB
+// keyboard, and it set the movement directly, which threw away what the keyboard had added. Now the marks the stick
+// made are taken back at the start of each frame (only those: a key that is really down stays), so the keyboard
+// path of CL_CreateMove sees real keys only, and the stick adds to it (the larger of the two wins on each axis).
+static bool s_stickForward, s_stickBack;
+
+void IN_XBoxClearStickKeys( void )
 {
-	//Left thumb stick
-	if(g_gamepadInfo.fThumbLY > 0)
-	{
-		in_forward.state |= 1;
-	}
-	else if(g_gamepadInfo.fThumbLY < 0)
-	{
-		in_back.state |= 1;
-	}
-	else if (in_forward.state & 1)
+	if( s_stickForward && !in_forward.down[0] && !in_forward.down[1] )
 		in_forward.state &= ~1;
-	else if (in_back.state & 1)
+
+	if( s_stickBack && !in_back.down[0] && !in_back.down[1] )
 		in_back.state &= ~1;
 
-	cmd->forwardmove = g_gamepadInfo.fThumbLY;
-	cmd->sidemove = g_gamepadInfo.fThumbLX;
+	s_stickForward = s_stickBack = false;
+}
 
-	// +speed (walk): the keyboard path scales its moves by cl_movespeedkey, the stick sets them directly
+void IN_XBoxGamepadThumbs ( float frametime, usercmd_t *cmd ) //MARTY
+{
+	float	forward = g_gamepadInfo.fThumbLY;
+	float	side = g_gamepadInfo.fThumbLX;
+
+	//Left thumb stick
+	if( forward > 0 )
+	{
+		if( !( in_forward.state & 1 ))
+		{
+			in_forward.state |= 1;
+			s_stickForward = true;
+		}
+	}
+	else if( forward < 0 )
+	{
+		if( !( in_back.state & 1 ))
+		{
+			in_back.state |= 1;
+			s_stickBack = true;
+		}
+	}
+
+	// +speed (walk): the keyboard path scales its moves by cl_movespeedkey, the stick is scaled here
 	if (in_speed.state & 1)
 	{
-		cmd->forwardmove *= cl_movespeedkey->value;
-		cmd->sidemove *= cl_movespeedkey->value;
+		forward *= cl_movespeedkey->value;
+		side *= cl_movespeedkey->value;
 	}
+
+	if( fabs( forward ) > fabs( cmd->forwardmove ))
+		cmd->forwardmove = forward;
+
+	if( fabs( side ) > fabs( cmd->sidemove ))
+		cmd->sidemove = side;
 
 	//Right thumb stick
 	IN_UpdateThumbStickAxes(frametime, cmd, g_gamepadInfo.fThumbRY, PITCH);

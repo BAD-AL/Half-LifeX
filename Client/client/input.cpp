@@ -24,6 +24,9 @@
 #include "render\r_view.h"
 #include "..\engine\keydefs.h"
 #include "..\game_shared\mathlib.h"
+#ifdef _XBOX
+#include "xbox\xbkbm.h"
+#endif
 
 #include <string.h>
 #include <ctype.h>
@@ -294,6 +297,10 @@ void KeyDown( kbutton_t *b )
 	else
 		k = -1; // typed manually at the console for continuous down
 
+#ifdef _XBOX
+	if( XBKbm_Verbose( ))
+		gEngfuncs.Con_Printf( "KBM: button down key %d (down %d %d, state %d)\n", k, b->down[0], b->down[1], b->state );
+#endif
 	if( k == b->down[0] || k == b->down[1] )
 		return; // repeating key
 	
@@ -580,6 +587,9 @@ void StaticCL_CreateMove( float frametime, usercmd_t *cmd, int active )
 
 	if( active )
 	{
+#ifdef _XBOX
+		IN_XBoxClearStickKeys();	// the forward / back marks the left stick left last frame (inputw32.cpp)
+#endif
 		gEngfuncs.GetViewAngles( viewangles );
 
 		CL_AdjustAngles( frametime, viewangles );
@@ -632,6 +642,24 @@ void StaticCL_CreateMove( float frametime, usercmd_t *cmd, int active )
 			}
 		}
 
+#ifdef _XBOX
+		{
+			static float lastFwd, lastSide;
+			if( XBKbm_Verbose( ) && ( cmd->forwardmove != lastFwd || cmd->sidemove != lastSide ))
+			{
+				gEngfuncs.Con_Printf( "KBM: keys give forward %.0f side %.0f (maxspeed %.0f)\n", cmd->forwardmove, cmd->sidemove, gEngfuncs.GetClientMaxspeed( ));
+				lastFwd = cmd->forwardmove;
+				lastSide = cmd->sidemove;
+			}
+
+			// the engine turns the moves of a Xbox command into speeds as it sends them (value * 400 / 32767, see
+			// Delta_ClampIntegerField), because the stick gives +-32767; the keys give +-cl_forwardspeed, so bring them
+			// to the same scale or they come out as about 5 and the player only makes footstep sounds
+			cmd->forwardmove = bound( -32767.0f, cmd->forwardmove * ( 32767.0f / 400.0f ), 32767.0f );
+			cmd->sidemove = bound( -32767.0f, cmd->sidemove * ( 32767.0f / 400.0f ), 32767.0f );
+			cmd->upmove = bound( -32767.0f, cmd->upmove * ( 32767.0f / 400.0f ), 32767.0f );
+		}
+#endif
 		// allow mice and other controllers to add their inputs
 		/*if( !CL_IsDead( ))*/ IN_Move( frametime, cmd ); //MARTY FIXME - Disabled until controls are sorted
 	}
@@ -881,6 +909,7 @@ void InitInput( void )
 #ifdef _XBOX
 	cl_invert_look	= CVAR_REGISTER ( "cl_invert_look", "0", FCVAR_ARCHIVE );
 	cl_rthumb_sensitivity = CVAR_REGISTER ( "cl_rthumb_sensitivity", "3.5", FCVAR_ARCHIVE );
+	CVAR_REGISTER ( "kbm_debug", "0", 0 );	// 1: log every key of a USB keyboard (xbkbm.cpp)
 	cl_rthumb_walkscale = CVAR_REGISTER ( "cl_rthumb_walkscale", "0.4", FCVAR_ARCHIVE );	// right stick speed while walk is held
 #endif
 

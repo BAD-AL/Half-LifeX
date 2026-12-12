@@ -382,12 +382,50 @@ static void Key_XboxControllerDefaults( void )
 		{ K_DPAD_LEFT,	"invprev" },
 		{ K_DPAD_RIGHT,	"invnext" },
 	};
+	// USB keyboard and mouse (the usual Half-Life keys); the mouse movement is not fed yet
+	static const struct { int key; const char *binding; } keyboard[] =
+	{
+		{ 'w',	"+forward" },
+		{ 's',	"+back" },
+		{ 'a',	"+moveleft" },
+		{ 'd',	"+moveright" },
+		{ K_UPARROW,	"+forward" },
+		{ K_DOWNARROW,	"+back" },
+		{ K_LEFTARROW,	"+left" },
+		{ K_RIGHTARROW,	"+right" },
+		{ K_SPACE,	"+jump" },
+		{ K_CTRL,	"+duck" },
+		{ K_SHIFT,	"+speed" },	// walk, held
+		{ 'e',	"+use" },
+		{ 'r',	"+reload" },
+		{ 'f',	"impulse 100" },	// flashlight
+		{ 'q',	"lastinv" },
+		{ '1',	"slot1" },
+		{ '2',	"slot2" },
+		{ '3',	"slot3" },
+		{ '4',	"slot4" },
+		{ '5',	"slot5" },
+		{ '6',	"slot6" },
+		{ '7',	"slot7" },
+		{ K_F5,	"savequick" },
+		{ K_F9,	"loadquick" },
+		{ K_MOUSE1,	"+attack" },
+		{ K_MOUSE2,	"+attack2" },
+		{ K_MWHEELUP,	"invprev" },
+		{ K_MWHEELDOWN,	"invnext" },
+	};
 	int	i;
 
 	for( i = 0; i < (int)( sizeof( defaults ) / sizeof( defaults[0] )); i++ )
 	{
 		if( !COM_CheckString( keys[defaults[i].key].binding ))
 			Key_SetBinding( defaults[i].key, defaults[i].binding );
+	}
+
+	for( i = 0; i < (int)( sizeof( keyboard ) / sizeof( keyboard[0] )); i++ )
+	{
+		if( !COM_CheckString( keys[keyboard[i].key].binding ))
+			Key_SetBinding( keyboard[i].key, keyboard[i].binding );
 	}
 }
 #endif

@@ -15,5 +15,7 @@ void *XBKbm_KeyboardType( void );
 // call once after XInitDevices, and every frame with a function that prints one line to the log
 void XBKbm_Init( void );
 void XBKbm_Frame( XBKbm_LogFn log );
+void XBKbm_SetVerbose( int on );
+int XBKbm_Verbose( void );		// the kbm_debug cvar, or a file kb_debug.txt in the game folder	// kbm_debug: log every key too
 
 #endif

@@ -51,7 +51,7 @@
 		kbmQueue:   /^KBM: keyboard queue start returned (\d+) \((.*)\)/,
 		kbmOpen:    /^KBM: (keyboard opened|keyboard closed|mouse found|mouse removed) on port (\d+)/,
 		kbmMove:    /^KBM: keys give forward (-?\d+) side (-?\d+)/,
-		// the test framework (not built yet: these three are a proposal, see notes/test_theory/README.html)
+		// the test framework (not built yet: these three are a proposal, see the test framework plan)
 		testBegin:  /^TEST (\S+) BEGIN\b/,
 		testLine:   /^TEST (\S+) step=(\d+) (PASS|FAIL|SKIP|INFO) code=(\d+)(?: "(.*)")?\s*$/,
 		testEnd:    /^TEST (\S+) END pass=(\d+) fail=(\d+) skip=(\d+)/

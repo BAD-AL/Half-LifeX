@@ -1,4 +1,4 @@
-// Command line: node tools/check_test_log_cli.js [--play-floor KB] [--load-floor KB] <log> [<log> ...]
+// Command line: node test/analysis/check_test_log_cli.js [--play-floor KB] [--load-floor KB] <log> [<log> ...]
 // Also runs under Bun. Exit status 1 if any log has a failure.
 var fs = require( 'fs' );
 var CheckTestLog = require( './check_test_log.js' );

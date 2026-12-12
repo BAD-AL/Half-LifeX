@@ -1,4 +1,4 @@
-// Tests for check_test_log.js against the logs in tools/fixtures. Run: bun tools/check_test_log_test.js   (or node)
+// Tests for check_test_log.js against the logs in test/analysis/fixtures. Run: bun test/analysis/check_test_log_test.js   (or node)
 // The expected numbers for the real_* logs were counted with grep, not taken from the analyzer.
 var fs = require( 'fs' ), path = require( 'path' );
 var CheckTestLog = require( './check_test_log.js' );

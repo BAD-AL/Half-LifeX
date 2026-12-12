@@ -243,6 +243,9 @@ static void UI_AdvControls_Init( void )
 	uiAdvControls.mouseLook.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_NOTIFY|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
 	uiAdvControls.mouseLook.generic.x = 72;
 	uiAdvControls.mouseLook.generic.y = 330;
+#ifdef _XBOX
+	uiAdvControls.mouseLook.generic.flags |= QMF_HIDDEN;	// the USB mouse always looks around freely: no effect
+#endif
 	uiAdvControls.mouseLook.generic.name = "Mouse look";
 	uiAdvControls.mouseLook.generic.callback = UI_AdvControls_Callback;
 	uiAdvControls.mouseLook.generic.statusText = "Use the mouse to look around instead of using the mouse to move";
@@ -251,7 +254,11 @@ static void UI_AdvControls_Init( void )
 	uiAdvControls.lookSpring.generic.type = QMTYPE_CHECKBOX;
 	uiAdvControls.lookSpring.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_NOTIFY|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
 	uiAdvControls.lookSpring.generic.x = 72;
+#ifdef _XBOX
+	uiAdvControls.lookSpring.generic.y = 330;	// the hidden items below are skipped
+#else
 	uiAdvControls.lookSpring.generic.y = 380;
+#endif
 	uiAdvControls.lookSpring.generic.name = "Look spring";
 	uiAdvControls.lookSpring.generic.callback = UI_AdvControls_Callback;
 	uiAdvControls.lookSpring.generic.statusText = "Causes the screen to 'spring' back to looking straight ahead when you\nmove forward";
@@ -261,6 +268,9 @@ static void UI_AdvControls_Init( void )
 	uiAdvControls.lookStrafe.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_NOTIFY|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
 	uiAdvControls.lookStrafe.generic.x = 72;
 	uiAdvControls.lookStrafe.generic.y = 430;
+#ifdef _XBOX
+	uiAdvControls.lookStrafe.generic.flags |= QMF_HIDDEN;	// only used with +mlook, which the USB mouse does not need: no effect
+#endif
 	uiAdvControls.lookStrafe.generic.name = "Look strafe";
 	uiAdvControls.lookStrafe.generic.callback = UI_AdvControls_Callback;
 	uiAdvControls.lookStrafe.generic.statusText = "In combination with your mouse look modifier, causes left-right movements\nto strafe instead of turn";
@@ -270,6 +280,9 @@ static void UI_AdvControls_Init( void )
 	uiAdvControls.mouseFilter.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_NOTIFY|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
 	uiAdvControls.mouseFilter.generic.x = 72;
 	uiAdvControls.mouseFilter.generic.y = 480;
+#ifdef _XBOX
+	uiAdvControls.mouseFilter.generic.flags |= QMF_HIDDEN;	// not used by the USB mouse code: no effect
+#endif
 	uiAdvControls.mouseFilter.generic.name = "Mouse filter";
 	uiAdvControls.mouseFilter.generic.callback = UI_AdvControls_Callback;
 	uiAdvControls.mouseFilter.generic.statusText = "Average mouse inputs over the last two frames to smooth out movements";
@@ -278,7 +291,11 @@ static void UI_AdvControls_Init( void )
 	uiAdvControls.autoaim.generic.type = QMTYPE_CHECKBOX;
 	uiAdvControls.autoaim.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_NOTIFY|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
 	uiAdvControls.autoaim.generic.x = 72;
+#ifdef _XBOX
+	uiAdvControls.autoaim.generic.y = 380;
+#else
 	uiAdvControls.autoaim.generic.y = 530;
+#endif
 	uiAdvControls.autoaim.generic.name = "Autoaim";
 	uiAdvControls.autoaim.generic.callback = UI_AdvControls_Callback;
 	uiAdvControls.autoaim.generic.statusText = "Let game to help you aim at enemies";
@@ -288,7 +305,11 @@ static void UI_AdvControls_Init( void )
 	uiAdvControls.sensitivity.generic.flags = QMF_PULSEIFFOCUS|QMF_DROPSHADOW;
 	uiAdvControls.sensitivity.generic.name = "Mouse sensitivity";
 	uiAdvControls.sensitivity.generic.x = 72;
+#ifdef _XBOX
+	uiAdvControls.sensitivity.generic.y = 475;
+#else
 	uiAdvControls.sensitivity.generic.y = 625;
+#endif
 	uiAdvControls.sensitivity.generic.callback = UI_AdvControls_Callback;
 	uiAdvControls.sensitivity.generic.statusText = "Set in-game mouse sensitivity";
 	uiAdvControls.sensitivity.minValue = 0.0;

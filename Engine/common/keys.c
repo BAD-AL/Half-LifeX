@@ -382,7 +382,7 @@ static void Key_XboxControllerDefaults( void )
 		{ K_DPAD_LEFT,	"invprev" },
 		{ K_DPAD_RIGHT,	"invnext" },
 	};
-	// USB keyboard and mouse (the usual Half-Life keys); the mouse movement is not fed yet
+	// USB keyboard and mouse (the usual Half-Life keys)
 	static const struct { int key; const char *binding; } keyboard[] =
 	{
 		{ 'w',	"+forward" },

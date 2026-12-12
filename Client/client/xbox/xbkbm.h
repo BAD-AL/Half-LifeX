@@ -16,6 +16,7 @@ void *XBKbm_KeyboardType( void );
 void XBKbm_Init( void );
 void XBKbm_Frame( XBKbm_LogFn log );
 void XBKbm_SetVerbose( int on );
+void XBKbm_MouseDelta( int *dx, int *dy );	// mouse movement since the last call
 int XBKbm_Verbose( void );		// the kbm_debug cvar, or a file kb_debug.txt in the game folder	// kbm_debug: log every key too
 
 #endif

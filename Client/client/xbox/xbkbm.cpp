@@ -185,10 +185,18 @@ static int XBKbm_ModBit( int vk )
 
 
 
-static void XBKbm_Mouse( XBKbm_LogFn log )
+static int s_moveX, s_moveY;		// mouse movement not yet used by the view
+static DWORD s_moveSince;		// when the first of it came
+
+static void XBKbm_MouseButton( int key, int down )
+{
+	XBKbm_Push( key, down, 0 );
+}
+
+static void XBKbm_Mouse( void )
 {
 	DWORD insertions = 0, removals = 0;
-	char line[128];
+	char line[160];
 	int port;
 
 	if( XGetDeviceChanges( XDEVICE_TYPE_DEBUG_MOUSE, &insertions, &removals ))
@@ -200,7 +208,11 @@ static void XBKbm_Mouse( XBKbm_LogFn log )
 				XInputClose( s_mouse[port] );
 				s_mouse[port] = NULL;
 				_snprintf( line, sizeof( line ), "KBM: mouse removed from port %d\n", port + 1 );
-				log( line );
+				XBKbm_Say( line );
+				if( s_mouseButtons[port] & XINPUT_DEBUG_MOUSE_LEFT_BUTTON ) XBKbm_MouseButton( K_MOUSE1, 0 );
+				if( s_mouseButtons[port] & XINPUT_DEBUG_MOUSE_RIGHT_BUTTON ) XBKbm_MouseButton( K_MOUSE2, 0 );
+				if( s_mouseButtons[port] & XINPUT_DEBUG_MOUSE_MIDDLE_BUTTON ) XBKbm_MouseButton( K_MOUSE3, 0 );
+				s_mouseButtons[port] = 0;
 			}
 
 			if( insertions & ( 1 << port ))
@@ -209,7 +221,7 @@ static void XBKbm_Mouse( XBKbm_LogFn log )
 				s_mouseLast[port] = 0;
 				s_mouseButtons[port] = 0;
 				_snprintf( line, sizeof( line ), "KBM: mouse found on port %d%s\n", port + 1, s_mouse[port] ? "" : " (XInputOpen failed)" );
-				log( line );
+				XBKbm_Say( line );
 			}
 		}
 	}
@@ -217,6 +229,8 @@ static void XBKbm_Mouse( XBKbm_LogFn log )
 	for( port = 0; port < XBKBM_PORTS; port++ )
 	{
 		XINPUT_STATE state;
+		BYTE changed;
+		int wheel;
 
 		if( !s_mouse[port] || XInputGetState( s_mouse[port], &state ) != ERROR_SUCCESS )
 			continue;
@@ -225,30 +239,66 @@ static void XBKbm_Mouse( XBKbm_LogFn log )
 			continue;
 		s_mouseLast[port] = state.dwPacketNumber;
 
-		s_sumX += state.DebugMouse.cMickeysX;
-		s_sumY += state.DebugMouse.cMickeysY;
-		s_sumWheel += state.DebugMouse.cWheel;
-
-		if( state.DebugMouse.bButtons != s_mouseButtons[port] )
+		if( state.DebugMouse.cMickeysX || state.DebugMouse.cMickeysY )
 		{
-			_snprintf( line, sizeof( line ), "KBM: mouse buttons %02X (left %d right %d middle %d x1 %d x2 %d)\n", state.DebugMouse.bButtons,
-				( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_LEFT_BUTTON ) != 0, ( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_RIGHT_BUTTON ) != 0,
-				( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_MIDDLE_BUTTON ) != 0, ( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_XBUTTON1 ) != 0,
-				( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_XBUTTON2 ) != 0 );
-			log( line );
+			if( !s_moveX && !s_moveY )
+				s_moveSince = GetTickCount();
+			s_moveX += state.DebugMouse.cMickeysX;
+			s_moveY += state.DebugMouse.cMickeysY;
+		}
+
+		changed = (BYTE)( state.DebugMouse.bButtons ^ s_mouseButtons[port] );
+		if( changed )
+		{
+			if( XBKbm_Verbose( ))
+			{
+				_snprintf( line, sizeof( line ), "KBM: mouse buttons %02X\n", state.DebugMouse.bButtons );
+				XBKbm_Say( line );
+			}
+
+			if( changed & XINPUT_DEBUG_MOUSE_LEFT_BUTTON ) XBKbm_MouseButton( K_MOUSE1, ( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_LEFT_BUTTON ) != 0 );
+			if( changed & XINPUT_DEBUG_MOUSE_RIGHT_BUTTON ) XBKbm_MouseButton( K_MOUSE2, ( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_RIGHT_BUTTON ) != 0 );
+			if( changed & XINPUT_DEBUG_MOUSE_MIDDLE_BUTTON ) XBKbm_MouseButton( K_MOUSE3, ( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_MIDDLE_BUTTON ) != 0 );
+			if( changed & XINPUT_DEBUG_MOUSE_XBUTTON1 ) XBKbm_MouseButton( K_MOUSE4, ( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_XBUTTON1 ) != 0 );
+			if( changed & XINPUT_DEBUG_MOUSE_XBUTTON2 ) XBKbm_MouseButton( K_MOUSE5, ( state.DebugMouse.bButtons & XINPUT_DEBUG_MOUSE_XBUTTON2 ) != 0 );
 			s_mouseButtons[port] = state.DebugMouse.bButtons;
 		}
-	}
 
-	if(( s_sumX || s_sumY || s_sumWheel ) && GetTickCount() - s_sumTime >= 2000 )
-	{
-		_snprintf( line, sizeof( line ), "KBM: mouse moved x %d y %d wheel %d (sum of the last two seconds)\n", s_sumX, s_sumY, s_sumWheel );
-		log( line );
-		s_sumX = s_sumY = s_sumWheel = 0;
-		s_sumTime = GetTickCount();
+		// the wheel: one press and release of the wheel key per notch (a notch is 120 on some mice, 1 on others)
+		wheel = state.DebugMouse.cWheel;
+		if( wheel )
+		{
+			int notches = ( wheel < 0 ? -wheel : wheel ) / 120;
+			int key = ( wheel > 0 ) ? K_MWHEELUP : K_MWHEELDOWN;
+
+			if( notches < 1 ) notches = 1;
+			if( notches > 4 ) notches = 4;
+
+			if( XBKbm_Verbose( ))
+			{
+				_snprintf( line, sizeof( line ), "KBM: mouse wheel %d\n", wheel );
+				XBKbm_Say( line );
+			}
+
+			while( notches-- )
+			{
+				XBKbm_Push( key, 1, 0 );
+				XBKbm_Push( key, 0, 0 );
+			}
+		}
 	}
-	else if( !s_sumX && !s_sumY && !s_sumWheel )
-		s_sumTime = GetTickCount();
+}
+
+// the mouse movement since the last call, for the view (inputw32.cpp); movement that is older than a tenth of
+// a second (made while a menu was up) is dropped, so the view does not jump when the game comes back
+void XBKbm_MouseDelta( int *dx, int *dy )
+{
+	if(( s_moveX || s_moveY ) && GetTickCount() - s_moveSince > 100 )
+		s_moveX = s_moveY = 0;
+
+	*dx = s_moveX;
+	*dy = s_moveY;
+	s_moveX = s_moveY = 0;
 }
 
 
@@ -414,6 +464,6 @@ void XBKbm_Frame( XBKbm_LogFn log )
 		log( s_pending );
 		s_pending[0] = 0;
 	}
-	XBKbm_Mouse( log );
+	XBKbm_Mouse();
 	XBKbm_Keyboard();	// also finds keyboards that are plugged in while the engine is not asking for keys
 }

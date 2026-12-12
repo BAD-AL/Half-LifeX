@@ -26,6 +26,7 @@
 #ifdef _XBOX //MARTY
 #include <xtl.h>
 #include ".\XBox\SysInputXbox.h"
+#include ".\XBox\xbkbm.h"
 #endif
 
 extern kbutton_t in_forward; //MARTY
@@ -522,11 +523,46 @@ void StaticIN_ClearStates( void )
 IN_Move
 ===========
 */
+#ifdef _XBOX
+/*
+===========
+IN_XBoxMouseLook
+
+A USB mouse (xbkbm.cpp): its movement turns the view, always free look as in Half-Life with +mlook. The stick, if
+used too, adds to it. Speed is the "sensitivity" cvar, as on the PC.
+===========
+*/
+static void IN_XBoxMouseLook( float frametime, usercmd_t *cmd )
+{
+	int dx, dy;
+	Vector viewangles;
+
+	XBKbm_MouseDelta( &dx, &dy );
+	if( !dx && !dy )
+		return;
+
+	if( gHUD.m_iIntermission )
+		return;
+
+	float sens = ( gHUD.GetSensitivity() != 0 ) ? gHUD.GetSensitivity() : sensitivity->value;
+
+	gEngfuncs.GetViewAngles( viewangles );
+	viewangles[YAW] -= m_yaw->value * sens * dx;
+	viewangles[PITCH] += m_pitch->value * sens * dy * ( cl_invert_look->value ? -1.0f : 1.0f );
+	viewangles[PITCH] = bound( -cl_pitchup->value, viewangles[PITCH], cl_pitchdown->value );
+
+	float rgfl[3];
+	viewangles.CopyToArray( rgfl );
+	gEngfuncs.SetViewAngles( rgfl );
+}
+#endif
+
 void IN_Move( float frametime, usercmd_t *cmd )
 {
 	//IN_MouseMove( frametime, cmd );
 
 #ifdef _XBOX //MARTY
+	IN_XBoxMouseLook( frametime, cmd );
 	IN_XBoxGamepadThumbs( frametime, cmd);
 #endif
 }

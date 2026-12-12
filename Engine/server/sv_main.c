@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "common.h"
 #include "server.h"
 #include "net_encode.h"
+#include "testfw.h"
 
 #define HEARTBEAT_SECONDS	300.0f 		// 300 seconds
 
@@ -884,6 +885,14 @@ void SV_Init( void )
 		Cvar_SetValue( "sv_cheats", 1.0f );
 	}
 	else Cvar_Get( "xbox_cheats", "0", FCVAR_READ_ONLY, "the cheats menu is enabled (D:\\enable_cheats.txt)" );
+
+	// the folder D:\tests: the Tests menu and the test commands (testfw.c)
+	if( Sys_TestsFolderExists( ))
+	{
+		Cvar_Get( "xbox_tests", "1", FCVAR_READ_ONLY, "the test framework is on (the folder D:\\tests exists)" );
+		Test_Init();
+	}
+	else Cvar_Get( "xbox_tests", "0", FCVAR_READ_ONLY, "the test framework is on (the folder D:\\tests exists)" );
 #endif
 
 	MSG_Init( &net_message, "NetMessage", net_message_buffer, sizeof( net_message_buffer ));

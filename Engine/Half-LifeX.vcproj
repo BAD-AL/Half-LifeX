@@ -429,6 +429,9 @@
 					RelativePath=".\common\sys_xbox.c">
 				</File>
 				<File
+					RelativePath=".\common\testfw.c">
+				</File>
+				<File
 					RelativePath=".\common\titles.c">
 				</File>
 				<File
@@ -947,6 +950,9 @@
 				</File>
 				<File
 					RelativePath=".\common\system.h">
+				</File>
+				<File
+					RelativePath=".\common\testfw.h">
 				</File>
 				<File
 					RelativePath=".\common\triangleapi.h">

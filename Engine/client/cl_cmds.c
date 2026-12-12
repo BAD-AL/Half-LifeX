@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "common.h"
 #include "client.h"
 #include "gl_local.h"
+#include "testfw.h"
 
 /*
 ====================
@@ -510,3 +511,31 @@ void SCR_Viewpos_f( void )
 	Con_Printf( "org ( %g %g %g )\n", RI.vieworg[0], RI.vieworg[1], RI.vieworg[2] );
 	Con_Printf( "ang ( %g %g %g )\n", RI.viewangles[0], RI.viewangles[1], RI.viewangles[2] );
 }
+
+
+#ifdef _XBOX
+/*
+=================
+CL_TestGet
+
+The client's part of "testget" (testfw.c): what the view and the keys are doing.
+=================
+*/
+qboolean CL_TestGet( const char *name, int argc, const char **argv, testval_t *o )
+{
+	if( !Q_stricmp( name, "menuup" ))
+	{
+		o->v = ( cls.key_dest == key_menu ) ? 1.0f : 0.0f;
+		return true;
+	}
+	if( !Q_stricmp( name, "angles" ))
+	{
+		o->isVec = true;
+		o->x = RI.viewangles[0];
+		o->y = RI.viewangles[1];
+		o->z = RI.viewangles[2];
+		return true;
+	}
+	return false;
+}
+#endif

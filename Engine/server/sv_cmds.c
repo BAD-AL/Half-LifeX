@@ -15,6 +15,8 @@ GNU General Public License for more details.
 
 #include "common.h"
 #include "server.h"
+#include "testfw.h"
+#include <math.h>
 
 extern convar_t	*con_gamemaps;
 
@@ -1330,3 +1332,71 @@ void SV_KillOperatorCommands( void )
 		Cmd_RemoveCommand( "say" );
 	}
 }
+
+
+#ifdef _XBOX
+/*
+=================
+SV_TestGet
+
+The server's part of "testget" (testfw.c): the level and the player.
+=================
+*/
+qboolean SV_TestGet( const char *name, int argc, const char **argv, testval_t *o )
+{
+	edict_t		*ent = NULL;
+	qboolean	ready = ( sv.state == ss_active && svs.clients && svs.clients[0].state == cs_spawned );
+
+	if( ready ) ent = svs.clients[0].edict;
+
+	if( !Q_stricmp( name, "map" ))
+	{
+		o->isStr = true;
+		Q_strncpy( o->s, sv.state == ss_active ? sv.name : "", sizeof( o->s ));
+		return true;
+	}
+	if( !Q_stricmp( name, "mapready" ))
+	{
+		o->v = ready ? 1.0f : 0.0f;
+		return true;
+	}
+	if( !Q_stricmp( name, "paused" ))
+	{
+		o->v = ( sv.state == ss_active && sv.paused ) ? 1.0f : 0.0f;
+		return true;
+	}
+
+	if( Q_stricmp( name, "origin" ) && Q_stricmp( name, "velocity" ) && Q_stricmp( name, "speed" ) && Q_stricmp( name, "health" ) &&
+		Q_stricmp( name, "armor" ) && Q_stricmp( name, "flags" ) && Q_stricmp( name, "onground" ) && Q_stricmp( name, "ducking" ))
+		return false;
+
+	if( !ent )
+	{
+		o->err = TEST_E_NOT_READY;
+		return true;
+	}
+
+	if( !Q_stricmp( name, "origin" ))
+	{
+		o->isVec = true;
+		o->x = ent->v.origin[0];
+		o->y = ent->v.origin[1];
+		o->z = ent->v.origin[2];
+	}
+	else if( !Q_stricmp( name, "velocity" ))
+	{
+		o->isVec = true;
+		o->x = ent->v.velocity[0];
+		o->y = ent->v.velocity[1];
+		o->z = ent->v.velocity[2];
+	}
+	else if( !Q_stricmp( name, "speed" ))
+		o->v = (float)sqrt( ent->v.velocity[0] * ent->v.velocity[0] + ent->v.velocity[1] * ent->v.velocity[1] );
+	else if( !Q_stricmp( name, "health" )) o->v = ent->v.health;
+	else if( !Q_stricmp( name, "armor" )) o->v = ent->v.armorvalue;
+	else if( !Q_stricmp( name, "flags" )) o->v = (float)ent->v.flags;
+	else if( !Q_stricmp( name, "onground" )) o->v = ( ent->v.flags & FL_ONGROUND ) ? 1.0f : 0.0f;
+	else if( !Q_stricmp( name, "ducking" )) o->v = ( ent->v.flags & FL_DUCKING ) ? 1.0f : 0.0f;
+	return true;
+}
+#endif

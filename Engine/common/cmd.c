@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "common.h"
 #include "client.h"
 #include "server.h"
+#include "testfw.h"
 
 #define MAX_CMD_BUFFER	32768
 #define MAX_CMD_LINE	2048
@@ -152,6 +153,11 @@ void Cbuf_Execute( void )
 
 	while( cmd_text.cursize )
 	{
+#ifdef _XBOX
+		// a testwait / testwaitfor holds the script back (testfw.c)
+		if( Test_Waiting( )) break;
+		if( !cmd_text.cursize ) break;
+#endif
 		// find a \n or ; line break
 		text = (char *)cmd_text.data;
 
@@ -976,9 +982,13 @@ void Cmd_ExecuteString( char *text )
 		{
 			Cmd_ForwardToServer();
 		}
-		else if( Cvar_VariableInteger( "host_gameloaded" ))
+		else
 		{
-			Con_Printf( S_WARN "Unknown command \"%s\"\n", text );
+#ifdef _XBOX
+			Test_UnknownCommand( text );
+#endif
+			if( Cvar_VariableInteger( "host_gameloaded" ))
+				Con_Printf( S_WARN "Unknown command \"%s\"\n", text );
 		}
 	}
 }

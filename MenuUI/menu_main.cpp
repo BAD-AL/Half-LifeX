@@ -49,6 +49,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_MSGTEXT	 	14
 #define ID_CHEATS	 	15
 #define ID_GAMESPIN	16
+#define ID_TESTS	 	17
 #define ID_YES	 	130
 #define ID_NO	 	131
 
@@ -64,6 +65,7 @@ typedef struct
 	menuPicButton_s	configuration;
 	menuPicButton_s	saveRestore;
 	menuPicButton_s	cheats;
+	menuPicButton_s	tests;
 	menuPicButton_s	multiPlayer;
 	menuPicButton_s	customGame;
 #ifdef _XBOX
@@ -238,6 +240,7 @@ static void UI_QuitDialog( void )
 	uiMain.quit.generic.flags ^= QMF_INACTIVE;
 #ifdef _XBOX
 	uiMain.cheats.generic.flags ^= QMF_INACTIVE;	// or it stays usable under the prompt and A no longer means Ok
+	uiMain.tests.generic.flags ^= QMF_INACTIVE;
 #endif
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	uiMain.minimizeBtn.generic.flags ^= QMF_INACTIVE;
@@ -267,6 +270,7 @@ static void UI_PromptDialog( void )
 	uiMain.quit.generic.flags ^= QMF_INACTIVE;
 #ifdef _XBOX
 	uiMain.cheats.generic.flags ^= QMF_INACTIVE;	// or it stays usable under the prompt and A no longer means Ok
+	uiMain.tests.generic.flags ^= QMF_INACTIVE;
 #endif
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	uiMain.minimizeBtn.generic.flags ^= QMF_INACTIVE;
@@ -433,6 +437,9 @@ static void UI_Main_Callback( void *self, int event )
 		break;
 	case ID_CHEATS:
 		UI_Cheats_Menu();
+		break;
+	case ID_TESTS:
+		UI_Tests_Menu();
 		break;
 	case ID_QUIT:
 	case ID_QUIT_BUTTON:
@@ -621,6 +628,20 @@ static void UI_Main_Init( void )
 
 	if( !CL_IsActive() || CVAR_GET_FLOAT( "xbox_cheats" ) <= 0.0f )
 		uiMain.cheats.generic.flags |= QMF_HIDDEN;
+
+	// only with the folder D:\tests (the engine sets xbox_tests), in a game or not: the scripts to run are listed there
+	uiMain.tests.generic.id = ID_TESTS;
+	uiMain.tests.generic.type = QMTYPE_BM_BUTTON;
+	uiMain.tests.generic.name = "Tests";
+	uiMain.tests.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
+	uiMain.tests.generic.statusText = "Run a test script from D:\\tests";
+	uiMain.tests.generic.x = 72;
+	uiMain.tests.generic.y = 330;
+	uiMain.tests.generic.callback = UI_Main_Callback;
+	UI_UtilSetupPicButton( &uiMain.tests, PC_CONFIG );
+
+	if( CVAR_GET_FLOAT( "xbox_tests" ) <= 0.0f )
+		uiMain.tests.generic.flags |= QMF_HIDDEN;
 #endif
 
 	uiMain.multiPlayer.generic.id = ID_MULTIPLAYER;
@@ -752,7 +773,7 @@ static void UI_Main_Init( void )
 	{
 		// Xbox: no network or mod support, and no new game over a running one. The rest is stacked with no gaps.
 		menuPicButton_s	*order[] = { &uiMain.resumeGame, &uiMain.newGame, &uiMain.hazardCourse, &uiMain.saveRestore,
-				&uiMain.customGame, &uiMain.cheats, &uiMain.configuration, &uiMain.credits, &uiMain.quit };
+				&uiMain.customGame, &uiMain.cheats, &uiMain.tests, &uiMain.configuration, &uiMain.credits, &uiMain.quit };
 		int		n, y = 230, numGames = 0;
 
 		GET_GAMES_LIST( &numGames );
@@ -860,6 +881,7 @@ static void UI_Main_Init( void )
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.saveRestore );
 #ifdef _XBOX
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.cheats );
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.tests );
 #endif
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.configuration );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.multiPlayer );

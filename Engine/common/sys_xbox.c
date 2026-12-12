@@ -1229,7 +1229,7 @@ void Sys_PrintLog( const char *pMsg )
 			if( !firstLog ) firstLog = now;
 
 			// every line for the first 30 seconds: a crash while the game starts must leave its last lines in the file
-			if( now - firstLog < 30000 || now - s_lastLogFlush >= 1000 || Q_strstr( out, "TOUR" ) || Q_strstr( out, "PE:" ) ||
+			if( now - firstLog < 30000 || now - s_lastLogFlush >= 1000 || Q_strstr( out, "TOUR" ) || Q_strstr( out, "PE:" ) || Q_strstr( out, "TEST " ) ||
 				Q_strstr( out, "fatal error" ) || Q_strstr( out, "PERF" ))
 			{
 				FlushFileBuffers( s_hLogFile );

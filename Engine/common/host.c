@@ -23,6 +23,7 @@ GNU General Public License for more details.
 #include "render_api.h"	// decallist_t
 #ifdef _HARDLINKED
 #include "host.h"
+#include "testfw.h"
 #endif
 
 typedef void (*pfnChangeGame)( const char *progname );
@@ -528,6 +529,7 @@ void Host_Frame( float time )
 #ifdef _XBOX
 	SV_MapTourFrame();
 	CL_PerfLine();
+	Test_Frame();
 #endif
 
 	host.framecount++;

@@ -382,12 +382,25 @@ qboolean _Sys_GetParmFromCmdLine( char *parm, char *out, size_t size )
 	return true;
 }
 
+#ifdef _XBOX
+// "quitgame" (the main menu's Quit game): the command only asks, and the input loop below does the full shutdown (Sys_Quit),
+// not the command buffer: a shutdown from inside a command frees the menu that is still running it
+static qboolean sys_quitAsked;
+
+static void Sys_QuitGame_f( void )
+{
+	sys_quitAsked = true;
+}
+#endif
+
 void Sys_SendKeyEvents( void )
 {
 #ifdef _XBOX
 	XBGamepadButtons_t XBGamepadButton;
 
 	int i;
+
+	if( sys_quitAsked ) Sys_Quit();
 	for(i = 0; i <= 15; i++) //check all the buttons
 	{
 		if(clgame.dllFuncs.IN_XBoxGamepadButtons(&XBGamepadButton, i))
@@ -662,6 +675,7 @@ void Sys_Quit( void )
 #ifdef _XBOX
 	LD_LAUNCH_DASHBOARD LaunchData = { XLD_LAUNCH_DASHBOARD_MAIN_MENU };
 
+	Sys_LogFlushAlways();
 	Host_Shutdown();	
 	Sys_CloseLog();
 	XLaunchNewImage( NULL, (LAUNCH_DATA*)&LaunchData );
@@ -853,6 +867,7 @@ static qboolean	s_logFull = false;
 
 static HANDLE	s_hLogFile = INVALID_HANDLE_VALUE;
 static qboolean	s_logAtLineStart = true;
+static qboolean	s_logFlushAlways = false;	// set once a shutdown starts: see Sys_LogFlushAlways
 static unsigned int	s_minFreeKB = 0xFFFFFFFF;	// lowest free memory on any line written to the log
 
 // the loading code prints a lot, so this samples memory densely while a level loads (maptour uses it)
@@ -1126,6 +1141,7 @@ void Sys_LogInit( void )
 	Cvar_Get( "xbox_logfull", "0", 0, "1 when a card log stopped because the card is full" );
 	Cvar_Get( "xbox_logavail", "1", 0, "bit mask of the log devices that can be chosen" );
 	Cmd_AddCommand( "logto", Sys_LogTo_f, "start logging on a device (see the Cheats menu)" );
+	Cmd_AddCommand( "quitgame", Sys_QuitGame_f, "leave the game for the dashboard (the full shutdown, from the input loop)" );
 	Cmd_AddCommand( "logscan", Sys_LogScan_f, "look for memory cards (updates xbox_logavail)" );
 	Sys_LogPublish();
 }
@@ -1229,7 +1245,7 @@ void Sys_PrintLog( const char *pMsg )
 			if( !firstLog ) firstLog = now;
 
 			// every line for the first 30 seconds: a crash while the game starts must leave its last lines in the file
-			if( now - firstLog < 30000 || now - s_lastLogFlush >= 1000 || Q_strstr( out, "TOUR" ) || Q_strstr( out, "PE:" ) || Q_strstr( out, "TEST " ) ||
+			if( s_logFlushAlways || now - firstLog < 30000 || now - s_lastLogFlush >= 1000 || Q_strstr( out, "TOUR" ) || Q_strstr( out, "PE:" ) || Q_strstr( out, "TEST " ) ||
 				Q_strstr( out, "fatal error" ) || Q_strstr( out, "PERF" ))
 			{
 				FlushFileBuffers( s_hLogFile );
@@ -1237,6 +1253,13 @@ void Sys_PrintLog( const char *pMsg )
 			}
 		}
 	}
+}
+
+// from the start of a shutdown: every line goes to the disk at once (the lines that matter come within milliseconds of each other,
+// and the once-a-second flush left the last ones in the buffer when the shutdown crashed)
+void Sys_LogFlushAlways( void )
+{
+	s_logFlushAlways = true;
 }
 
 void Sys_LogCheckpoint( const char *name )

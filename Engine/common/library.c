@@ -841,7 +841,7 @@ void *COM_GetProcAddress( void *hInstance, const char *name )
 		return (void *)MemoryGetProcAddress( hInst->hInstance, name );
 	return (void *)GetProcAddress( hInst->hInstance, name );
 #else
-	if( hInst->xbox_pe )
+	if( (dword)hInst > 0xFFFF && hInst->xbox_pe )
 		return PE_GetProcAddress( hInst->hInstance, name );
 #endif
 
@@ -874,7 +874,8 @@ void COM_FreeLibrary( void *hInstance )
 		FreeNameFuncGlobals( hInst );
 	Mem_Free( hInst );	// done
 #else
-	if( hInst && hInst->xbox_pe )
+	// the menu and the client are linked in: their "handle" is just the number 1 (cl_gameui.c), not a pointer to read through
+	if( (dword)hInst > 0xFFFF && hInst->xbox_pe )
 	{
 		PE_FreeLibrary( hInst->hInstance );
 		hInst->hInstance = NULL;

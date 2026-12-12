@@ -107,6 +107,7 @@ void Sys_PrintLog( const char *pMsg );
 void Sys_InitLog( void );
 void Sys_LogInit( void );
 void Sys_CloseLog( void );
+void Sys_LogFlushAlways( void );	// a shutdown has started: flush every line
 #ifdef _XBOX
 qboolean Sys_LogEnabled( void );
 qboolean Sys_CheatsFileExists( void );

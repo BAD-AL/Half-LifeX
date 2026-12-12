@@ -495,6 +495,9 @@ void VID_WriteOverviewScript( void )
 
 #ifdef _XBOX
 extern int glReadPixelsScaled( int dstWidth, int dstHeight, unsigned char *pixels );
+
+// testsnap (testfw.c): the size of the picture, read already scaled like the save picture. 0: a normal snapshot.
+int vid_testshot_w, vid_testshot_h;
 #endif
 
 qboolean VID_ScreenShot( const char *filename, int shot_type )
@@ -505,7 +508,7 @@ qboolean VID_ScreenShot( const char *filename, int shot_type )
 	qboolean	result;
 
 #ifdef _XBOX
-	if( shot_type == VID_MINISHOT )
+	if( shot_type == VID_MINISHOT || ( shot_type == VID_SNAPSHOT && vid_testshot_w > 0 ))
 	{
 		MEMORYSTATUS	mem;
 
@@ -515,15 +518,16 @@ qboolean VID_ScreenShot( const char *filename, int shot_type )
 		mem.dwLength = sizeof( mem );
 		GlobalMemoryStatus( &mem );
 
-		if( mem.dwAvailPhys < 1024 * 1024 )
+		// (a test snapshot has been checked against the memory by CL_TestSnapshot)
+		if( shot_type == VID_MINISHOT && mem.dwAvailPhys < 1024 * 1024 )
 		{
 			Con_Printf( S_ERROR "VID_ScreenShot: not enough memory for the save picture\n" );
 			return false;
 		}
 
 		r_shot = Mem_Calloc( r_temppool, sizeof( rgbdata_t ));
-		r_shot->width = 320;
-		r_shot->height = 200;
+		r_shot->width = ( shot_type == VID_SNAPSHOT ) ? vid_testshot_w : 320;
+		r_shot->height = ( shot_type == VID_SNAPSHOT ) ? vid_testshot_h : 200;
 		r_shot->flags = IMAGE_HAS_COLOR;
 		r_shot->type = PF_RGB_24;
 		r_shot->size = r_shot->width * r_shot->height * PFDesc[r_shot->type].bpp;
@@ -537,7 +541,8 @@ qboolean VID_ScreenShot( const char *filename, int shot_type )
 			return false;
 		}
 
-		Image_Process( &r_shot, 0, 0, IMAGE_FLIP_X|IMAGE_FLIP_Y, 0.0f );	// the picture came out mirrored left to right
+		// the save picture came out mirrored left to right; the test snapshot (read the same way) does not need the flip
+		Image_Process( &r_shot, 0, 0, ( shot_type == VID_SNAPSHOT ) ? IMAGE_FLIP_Y : ( IMAGE_FLIP_X|IMAGE_FLIP_Y ), 0.0f );
 		result = FS_SaveImage( filename, r_shot );
 		FS_AllowDirectPaths( false );
 		FS_FreeImage( r_shot );

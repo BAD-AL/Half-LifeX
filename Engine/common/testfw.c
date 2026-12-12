@@ -63,6 +63,9 @@ static struct
 	int		numSaved;
 	int		pace;			// ms before every line (testpace), 0 for none
 
+	qboolean	snapPending;		// testsnap asked for a picture, the frame has not been read yet
+	double		snapDeadline;
+
 	double		endAt;			// when the last test ended, and what it said (shown for a while)
 	char		endText[96];
 	qboolean	endFail;
@@ -471,6 +474,7 @@ static void Test_Begin_f( void )
 	t.step = t.pass = t.fail = t.skip = t.info = t.firstFail = 0;
 	t.numSaved = 0;
 	t.pace = 0;
+	t.snapPending = false;
 	t.waitKind = WAIT_NONE;
 	t.start = Sys_DoubleTime();
 	t.limit = TEST_DEFAULT_LIMIT / 1000.0;
@@ -1021,6 +1025,60 @@ static void Test_Bind_f( void )
 	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s is bound to \"%s\", wanted \"%s\"", Cmd_Argv( 1 ), b, want );
 }
 
+// testsnap <name> [width height]: a picture of the screen as D:\shots\<name>.bmp, the size of the screen unless a size is given
+// (rounded to a multiple of 4, at most the screen). Without the memory for it the step is a SKIP (code 203) and the script goes on:
+// a full picture needs about 3.5 MB, a game running leaves about 1 MB, so there give a size (320 240 needs 1.3 MB).
+static void Test_Snap_f( void )
+{
+	char		msg[160];
+	const char	*name = Cmd_Argv( 1 );
+	const char	*c;
+	int		w = 0, h = 0, rc;		// 0: the size of the screen (CL_TestSnapshot)
+
+	if( Cmd_Argc() != 2 && Cmd_Argc() != 4 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: testsnap <name> [width height]" );
+		return;
+	}
+	for( c = name; *c; c++ )
+	{
+		if(!(( *c >= 'a' && *c <= 'z' ) || ( *c >= 'A' && *c <= 'Z' ) || ( *c >= '0' && *c <= '9' ) || *c == '_' || *c == '-' ))
+			break;
+	}
+	if( !name[0] || *c || Q_strlen( name ) > 40 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "testsnap: the name may only have letters, digits, _ and - (40 at most)" );
+		return;
+	}
+	if( Cmd_Argc() == 4 )
+	{
+		w = Q_atoi( Cmd_Argv( 2 ));
+		h = Q_atoi( Cmd_Argv( 3 ));
+	}
+
+	rc = CL_TestSnapshot( name, &w, &h, msg, sizeof( msg ));
+	if( rc == TEST_SKIP_MEMORY )
+	{
+		Test_Log( "SKIP", rc, "%s", msg );
+		return;
+	}
+	if( rc )
+	{
+		Test_Log( "FAIL", rc, "%s", msg );
+		return;
+	}
+	t.snapPending = true;
+	t.snapDeadline = Sys_DoubleTime() + 10.0;
+}
+
+// from SCR_MakeScreenShot: the picture was written (or not)
+void Test_SnapDone( int ok, const char *file, int w, int h )
+{
+	t.snapPending = false;
+	if( ok ) Test_Log( "PASS", TEST_OK, "snapshot %s %dx%d", file, w, h );
+	else Test_Log( "FAIL", TEST_E_WRONG_STATE, "snapshot %s could not be written", file );
+}
+
 // testpace <ms>: wait this long before every line of the script after this one, so a person can watch it (0: off).
 // The time counts against testlimit.
 static void Test_Pace_f( void )
@@ -1150,6 +1208,18 @@ qboolean Test_Waiting( void )
 	double		now;
 	testval_t	o;
 	int		got, err;
+
+	// testsnap: the script holds until the picture has been read from the frame
+	if( t.snapPending )
+	{
+		if( Sys_DoubleTime() > t.snapDeadline )
+		{
+			t.snapPending = false;
+			Test_Abort( "FAIL", TEST_E_TIMEOUT, "testsnap: no picture after 10 seconds" );
+			return false;
+		}
+		return true;
+	}
 
 	if( t.waitKind == WAIT_NONE )
 	{
@@ -1314,6 +1384,7 @@ void Test_Init( void )
 	Cmd_AddCommand( "testmoved", Test_Moved_f, "testmoved <mark> forward|back|right|left|any <min> <max>" );
 	Cmd_AddCommand( "testangles_delta", Test_AnglesDelta_f, "testangles_delta <mark> yaw|pitch <expected> [tol]" );
 	Cmd_AddCommand( "testbind", Test_Bind_f, "the key's binding is this: testbind <key> \"<command>\"" );
+	Cmd_AddCommand( "testsnap", Test_Snap_f, "save a picture of the screen: testsnap <name> [width height]" );
 	Cmd_AddCommand( "testpace", Test_Pace_f, "wait this many ms before every line, to watch a test: testpace <ms>" );
 	Cmd_AddCommand( "testwait", Test_Wait_f, "hold the script back for this many ms" );
 	Cmd_AddCommand( "testwaitfor", Test_WaitFor_f, "hold the script back until a condition holds: <name> [op] <value> <timeout ms>" );

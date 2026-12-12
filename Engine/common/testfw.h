@@ -40,6 +40,8 @@ typedef struct
 // provided by the server (sv_cmds.c) and the client (cl_cmds.c): return true when the name is theirs
 qboolean SV_TestGet( const char *name, int argc, const char **argv, testval_t *out );
 qboolean CL_TestGet( const char *name, int argc, const char **argv, testval_t *out );
+int CL_TestSnapshot( const char *name, int *w, int *h, char *msg, int size );	// cl_scrn.c: 0, or the code of the skip / failure
+void Test_SnapDone( int ok, const char *file, int w, int h );	// the picture was taken (or not)
 qboolean CL_TestOp( int op, float *v );	// the client DLL: 1 mouse, 2 sticks, 3 last command, 4 reset peaks
 
 qboolean Sys_TestsFolderExists( void );		// D:\tests

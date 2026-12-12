@@ -570,6 +570,42 @@ int CL_IsDead( void )
 	return ( gHUD.m_Health.m_iHealth <= 0 ) ? 1 : 0;
 }
 
+#ifdef _XBOX
+/*
+================
+the test framework (Engine/common/testfw.c)
+
+What the last command held, and the largest move since the test marked a start (peaks keep the sign).
+Ops: 1 mouse move (v: dx dy), 2 sticks (v: lx ly rx ry, v[4]: on), 3 read (v: fwd side fwd_peak side_peak buttons), 4 reset the peaks.
+================
+*/
+static struct { float fwd, side, fwdPeak, sidePeak; int buttons; } s_testCmd;
+
+static void XBTest_Record( const usercmd_t *cmd )
+{
+	s_testCmd.fwd = cmd->forwardmove;
+	s_testCmd.side = cmd->sidemove;
+	s_testCmd.buttons = cmd->buttons;
+	if( fabs( cmd->forwardmove ) > fabs( s_testCmd.fwdPeak )) s_testCmd.fwdPeak = cmd->forwardmove;
+	if( fabs( cmd->sidemove ) > fabs( s_testCmd.sidePeak )) s_testCmd.sidePeak = cmd->sidemove;
+}
+
+extern "C" int StaticIN_XBoxTest( int op, float *v )
+{
+	switch( op )
+	{
+	case 1: XBKbm_InjectMouse(( int )v[0], ( int )v[1] ); return 1;
+	case 2: IN_XBoxTestStick(( int )v[4], v ); return 1;
+	case 3:
+		v[0] = s_testCmd.fwd; v[1] = s_testCmd.side; v[2] = s_testCmd.fwdPeak; v[3] = s_testCmd.sidePeak;
+		v[4] = ( float )s_testCmd.buttons;
+		return 1;
+	case 4: s_testCmd.fwdPeak = s_testCmd.sidePeak = 0.0f; return 1;
+	}
+	return 0;
+}
+#endif
+
 /*
 ================
 CL_CreateMove
@@ -686,6 +722,9 @@ void StaticCL_CreateMove( float frametime, usercmd_t *cmd, int active )
 		oldangles = viewangles;
 	}
 
+#ifdef _XBOX
+	XBTest_Record( cmd );
+#endif
 }
 
 /*

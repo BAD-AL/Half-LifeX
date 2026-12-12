@@ -211,6 +211,17 @@
 			// test framework
 			else if(( m = FORMATS.testBegin.exec( msg )))
 			{
+				// the same test run twice in one log: keep the earlier run under its own name, count the new one fresh
+				var prev = res.tests.byName[m[1]];
+				if( prev && prev.began )
+				{
+					var k = 1, oldKey;
+					while( res.tests.byName[( oldKey = m[1] + ' (run ' + k + ')' )] ) k++;
+					res.tests.byName[oldKey] = prev;
+					prev.name = oldKey;
+					res.tests.order[res.tests.order.indexOf( m[1] )] = oldKey;
+					delete res.tests.byName[m[1]];
+				}
 				curTest = test( m[1] );
 				curTest.began = true;
 			}

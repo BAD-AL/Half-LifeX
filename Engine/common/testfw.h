@@ -40,11 +40,15 @@ typedef struct
 // provided by the server (sv_cmds.c) and the client (cl_cmds.c): return true when the name is theirs
 qboolean SV_TestGet( const char *name, int argc, const char **argv, testval_t *out );
 qboolean CL_TestGet( const char *name, int argc, const char **argv, testval_t *out );
+qboolean CL_TestOp( int op, float *v );	// the client DLL: 1 mouse, 2 sticks, 3 last command, 4 reset peaks
 
 qboolean Sys_TestsFolderExists( void );		// D:\tests
 void Test_Init( void );				// registers the commands and cvars (only when D:\tests exists)
 void Test_UnknownCommand( const char *text );	// an unknown command line while a test runs (outside a game)
 qboolean Test_Waiting( void );			// Cbuf_Execute: a testwait / testwaitfor is pending
+void Test_Draw( void );				// top left of the screen: the running test, or how the last one ended
+int Cbuf_Size( void );				// cmd.c: the command buffer, so injected keys run before the rest of the script
+void Cbuf_MoveToFront( int from );
 void Test_Frame( void );				// once a frame: watchdog, frame rate
 
 // the settings (config.cfg, opengl.cfg, video.cfg) are not written while a test runs

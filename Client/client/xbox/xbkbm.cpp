@@ -307,6 +307,14 @@ void XBKbm_MouseDelta( int *dx, int *dy )
 	s_moveX = s_moveY = 0;
 }
 
+// test framework (kbm_mouse): the same accumulator the mouse fills
+void XBKbm_InjectMouse( int dx, int dy )
+{
+	s_moveX += dx;
+	s_moveY += dy;
+	s_moveSince = GetTickCount();
+}
+
 
 // Keys that are down. The XDK keeps 64 key events in its queue, and a held key adds a repeat every 100 ms (only the
 // newest key repeats: the others are quiet while they are held, so quiet does not mean released). A level change

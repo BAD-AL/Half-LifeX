@@ -139,6 +139,27 @@ void Cbuf_InsertText( const char *text )
 	}
 }
 
+#ifdef _XBOX
+// The test framework: Key_Event adds the command of a binding ("+forward 119") to the END of the buffer, behind the rest of a
+// running script, so an injected key would only act when the script is over. These two take what it added and run it next.
+int Cbuf_Size( void )
+{
+	return cmd_text.cursize;
+}
+
+void Cbuf_MoveToFront( int from )
+{
+	char	tmp[256];
+	int	n = cmd_text.cursize - from;
+
+	if( n <= 0 || n >= (int)sizeof( tmp )) return;
+	memcpy( tmp, cmd_text.data + from, n );
+	tmp[n] = 0;
+	cmd_text.cursize = from;
+	Cbuf_InsertText( tmp );
+}
+#endif
+
 /*
 ============
 Cbuf_Execute

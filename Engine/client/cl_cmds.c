@@ -536,6 +536,45 @@ qboolean CL_TestGet( const char *name, int argc, const char **argv, testval_t *o
 		o->z = RI.viewangles[2];
 		return true;
 	}
+
+	// what the last usercmd held (Client input.cpp). fwd / side are in the units the engine sends (+-32767 for full speed),
+	// _raw is what the server receives after the engine rescales (about 400 for full speed), _peak the largest since testmark
+	if( !Q_stricmp( name, "fwd" ) || !Q_stricmp( name, "side" ) || !Q_stricmp( name, "fwd_raw" ) || !Q_stricmp( name, "side_raw" )
+	|| !Q_stricmp( name, "fwd_peak" ) || !Q_stricmp( name, "fwd_raw_peak" ) || !Q_stricmp( name, "side_peak" )
+	|| !Q_stricmp( name, "buttons" ) || !Q_stricmp( name, "attack" ) || !Q_stricmp( name, "jump" )
+	|| !Q_stricmp( name, "duck" ) || !Q_stricmp( name, "use" ))
+	{
+		float	v[8];
+		int	b;
+
+		if( !CL_TestOp( 3, v ))
+		{
+			o->err = TEST_E_NOT_READY;
+			return true;
+		}
+		b = (int)v[4];
+		if( !Q_stricmp( name, "fwd" )) o->v = v[0];
+		else if( !Q_stricmp( name, "side" )) o->v = v[1];
+		else if( !Q_stricmp( name, "fwd_raw" )) o->v = v[0] * 400.0f / 32767.0f;
+		else if( !Q_stricmp( name, "side_raw" )) o->v = v[1] * 400.0f / 32767.0f;
+		else if( !Q_stricmp( name, "fwd_peak" )) o->v = v[2];
+		else if( !Q_stricmp( name, "fwd_raw_peak" )) o->v = v[2] * 400.0f / 32767.0f;
+		else if( !Q_stricmp( name, "side_peak" )) o->v = v[3];
+		else if( !Q_stricmp( name, "buttons" )) o->v = (float)b;
+		else if( !Q_stricmp( name, "attack" )) o->v = ( b & 1 ) ? 1.0f : 0.0f;
+		else if( !Q_stricmp( name, "jump" )) o->v = ( b & 2 ) ? 1.0f : 0.0f;
+		else if( !Q_stricmp( name, "duck" )) o->v = ( b & 4 ) ? 1.0f : 0.0f;
+		else o->v = ( b & 32 ) ? 1.0f : 0.0f;	// use
+		return true;
+	}
 	return false;
+}
+
+// the commands of the test framework that reach into the client DLL (see StaticIN_XBoxTest in Client/client/input.cpp)
+qboolean CL_TestOp( int op, float *v )
+{
+	if( !clgame.dllFuncs.IN_XBoxTest )
+		return false;
+	return clgame.dllFuncs.IN_XBoxTest( op, v ) != 0;
 }
 #endif

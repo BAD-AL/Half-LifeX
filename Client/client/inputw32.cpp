@@ -355,10 +355,29 @@ void IN_XBoxGamepadThumbs ( float frametime, usercmd_t *cmd ) //MARTY
 IN_XBoxGamepad
 ===========
 */
+// the test framework (padstick): sticks as if the pad had made them, in the units the pad gives (-32768..32767)
+static int s_testStickOn;
+static float s_testStick[4];
+
+void IN_XBoxTestStick( int on, const float *v )
+{
+	s_testStickOn = on;
+	for( int i = 0; i < 4; i++ )
+		s_testStick[i] = on ? v[i] : 0.0f;
+}
+
 int StaticIN_XBoxGamepadButtons ( XBGamepadButtons_t *pGamepadButtons, int key )
 {
 	//XBGamepadInfo_t gamepadInfo; // MARTY - Made global
 	int ret = UpdateGamepad(&g_gamepadInfo, key);
+
+	if( s_testStickOn )
+	{
+		g_gamepadInfo.fThumbLX = s_testStick[0];
+		g_gamepadInfo.fThumbLY = s_testStick[1];
+		g_gamepadInfo.fThumbRX = s_testStick[2];
+		g_gamepadInfo.fThumbRY = s_testStick[3];
+	}
 	
 	// Put the button pointers into a button only struct
 	if(pGamepadButtons)

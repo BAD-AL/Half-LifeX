@@ -72,6 +72,14 @@ eq( 'range 203', CheckTestLog.codeRange( 203 ), 'skip' );
 eq( 'range 300', CheckTestLog.codeRange( 300 ), 'abort' );
 eq( 'range 0', CheckTestLog.codeRange( 0 ), 'ok' );
 
+
+// the same test run twice in one log: two separate runs, not one with doubled counts
+var twice = CheckTestLog.analyze( [ 'TEST a BEGIN', 'TEST a step=1 PASS code=0 "x"', 'TEST a END pass=1 fail=0 skip=0 ms=5',
+	'TEST a BEGIN', 'TEST a step=1 FAIL code=103 "y"', 'TEST a END pass=0 fail=1 skip=0 ms=5' ].join( String.fromCharCode( 10 ) ) ).tests;
+eq( 'twice: two entries', twice.order.length, 2 );
+eq( 'twice: first run passes', twice.byName['a (run 1)'].pass, 1 );
+eq( 'twice: second run fails', twice.byName['a'].fail, 1 );
+
 // options: a higher floor makes the real tour fail on its tightest map
 var hi = CheckTestLog.analyze( fs.readFileSync( path.join( __dirname, 'fixtures', 'real_tour_opfor.log' ), 'latin1' ), { playFloorKB: 2000 } );
 eq( 'play floor 2000 fails', hi.summary.counts.fail > 0, true );

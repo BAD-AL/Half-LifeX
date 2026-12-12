@@ -25,6 +25,7 @@ The log is flushed at once for lines with "TEST " in them (sys_xbox.c). tools/ch
 
 #include "common.h"
 #include "testfw.h"
+#include "mathlib.h"
 #include <math.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -60,6 +61,10 @@ static struct
 	char		savedName[TEST_MAXSAVED][40];
 	char		savedValue[TEST_MAXSAVED][64];
 	int		numSaved;
+
+	double		endAt;			// when the last test ended, and what it said (shown for a while)
+	char		endText[96];
+	qboolean	endFail;
 
 	int		frames;			// frame rate over the last second
 	double		fpsStart;
@@ -133,6 +138,8 @@ static void Test_Log( const char *level, int code, const char *fmt, ... )
 	Cvar_SetValue( "test_step", (float)t.step );
 }
 
+static void Test_ReleaseAll( void );
+
 static void Test_Finish( void )
 {
 	char	summary[96];
@@ -141,6 +148,7 @@ static void Test_Finish( void )
 	if( !t.active ) return;
 
 	t.waitKind = WAIT_NONE;
+	Test_ReleaseAll();
 	for( i = 0; i < t.numSaved; i++ )
 		Cvar_Set( t.savedName[i], t.savedValue[i] );
 	t.numSaved = 0;
@@ -154,6 +162,9 @@ static void Test_Finish( void )
 	Cvar_SetValue( "test_result", (float)t.firstFail );
 	Cvar_SetValue( "test_serial", (float)++t.serial );
 	t.active = false;
+	t.endAt = Sys_DoubleTime();
+	Q_strncpy( t.endText, summary, sizeof( t.endText ));
+	t.endFail = t.fail > 0 || t.firstFail > 0;
 }
 
 // stop the test now: what is left of the script is dropped
@@ -574,6 +585,344 @@ void Test_UnknownCommand( const char *text )
 	Test_Log( "FAIL", TEST_E_BAD_ARGS, "unknown command: %s", cmd );
 }
 
+/*
+================
+input injection
+
+kbm_inject <key> down|up|tap [ms]	a key event, the same call the keyboard and the pad make (Sys_SendKeyEvents -> Key_Event)
+padinject <button> 0|1			a pad button (A B X Y BLACK WHITE LTRIG RTRIG START BACK LSTICK RSTICK DPAD_UP ...)
+padstick <lx> <ly> <rx> <ry>		the sticks, -32768..32767 as the pad gives them (the client reads them in place of the pad)
+kbm_mouse <dx> <dy>			mouse movement, as the USB mouse adds it
+
+What a test holds down is let go when it ends or aborts, so no key stays down afterwards.
+================
+*/
+void Key_Event( int key, qboolean down );
+
+#define TEST_MAXHELD	24
+
+static int	held[TEST_MAXHELD];		// keys the test has down
+static int	numHeld;
+static struct { int key; double at; } taps[TEST_MAXHELD];
+static int	numTaps;
+static qboolean	stickOn;
+
+static void Test_KeyDown( int key )
+{
+	int	i;
+
+	int	mark = Cbuf_Size();
+
+	for( i = 0; i < numHeld; i++ )
+		if( held[i] == key ) break;
+	if( i == numHeld && numHeld < TEST_MAXHELD ) held[numHeld++] = key;
+	Key_Event( key, true );
+	Cbuf_MoveToFront( mark );	// the binding ("+forward 119") goes in the buffer behind the script: run it now
+}
+
+static void Test_KeyUp( int key )
+{
+	int	i;
+
+	for( i = 0; i < numHeld; i++ )
+	{
+		if( held[i] != key ) continue;
+		held[i] = held[--numHeld];
+		break;
+	}
+	{
+		int	mark = Cbuf_Size();
+
+		Key_Event( key, false );
+		Cbuf_MoveToFront( mark );
+	}
+}
+
+static void Test_ReleaseAll( void )
+{
+	float	v[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
+	while( numHeld > 0 )
+		Key_Event( held[--numHeld], false );
+	numTaps = 0;
+	if( stickOn )
+	{
+		CL_TestOp( 2, v );
+		stickOn = false;
+	}
+}
+
+static int Test_KeyNumber( const char *name, qboolean pad )
+{
+	int	k;
+
+	// a pad button first: "A" and "Y" are also keyboard keys
+	if( pad )
+	{
+		k = Key_StringToKeynum( va( "XBOX_%s", name ));
+		if( k >= 0 ) return k;
+	}
+	return Key_StringToKeynum( name );
+}
+
+static void Test_KbmInject_f( void )
+{
+	const char	*act;
+	int		k, ms = 60;
+
+	if( Cmd_Argc() < 3 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: kbm_inject <key> down|up|tap [ms]" );
+		return;
+	}
+	k = Test_KeyNumber( Cmd_Argv( 1 ), false );
+	act = Cmd_Argv( 2 );
+	if( k < 0 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "kbm_inject: no key called %s", Cmd_Argv( 1 ));
+		return;
+	}
+	if( Cmd_Argc() > 3 ) ms = Q_atoi( Cmd_Argv( 3 ));
+
+	if( !Q_stricmp( act, "down" )) Test_KeyDown( k );
+	else if( !Q_stricmp( act, "up" )) Test_KeyUp( k );
+	else if( !Q_stricmp( act, "tap" ))
+	{
+		Test_KeyDown( k );
+		// the wheel is an event, not a held key
+		if( numTaps < TEST_MAXHELD )
+		{
+			taps[numTaps].key = k;
+			taps[numTaps++].at = Sys_DoubleTime() + ms / 1000.0;
+		}
+	}
+	else Test_Log( "FAIL", TEST_E_BAD_ARGS, "kbm_inject: %s is not down, up or tap", act );
+}
+
+static void Test_PadInject_f( void )
+{
+	int	k;
+
+	if( Cmd_Argc() < 3 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: padinject <button> 0|1" );
+		return;
+	}
+	k = Test_KeyNumber( Cmd_Argv( 1 ), true );
+	if( k < 0 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "padinject: no button called %s", Cmd_Argv( 1 ));
+		return;
+	}
+	if( Q_atoi( Cmd_Argv( 2 ))) Test_KeyDown( k );
+	else Test_KeyUp( k );
+}
+
+static void Test_PadStick_f( void )
+{
+	float	v[8];
+	int	i;
+
+	if( Cmd_Argc() < 5 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: padstick <lx> <ly> <rx> <ry>" );
+		return;
+	}
+	for( i = 0; i < 4; i++ )
+		{
+		v[i] = Q_atof( Cmd_Argv( i + 1 ));
+		if( v[i] < -32768.0f ) v[i] = -32768.0f;
+		if( v[i] > 32767.0f ) v[i] = 32767.0f;
+	}
+	v[4] = 1.0f;
+	if( !CL_TestOp( 2, v ))
+	{
+		Test_Log( "FAIL", TEST_E_NOT_READY, "padstick: the client is not loaded" );
+		return;
+	}
+	stickOn = ( v[0] != 0.0f || v[1] != 0.0f || v[2] != 0.0f || v[3] != 0.0f );
+	if( !stickOn )
+	{
+		v[4] = 0.0f;	// all zero: hand the sticks back to the pad
+		CL_TestOp( 2, v );
+	}
+}
+
+static void Test_KbmMouse_f( void )
+{
+	float	v[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
+	if( Cmd_Argc() < 3 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: kbm_mouse <dx> <dy>" );
+		return;
+	}
+	v[0] = Q_atof( Cmd_Argv( 1 ));
+	v[1] = Q_atof( Cmd_Argv( 2 ));
+	if( !CL_TestOp( 1, v ))
+		Test_Log( "FAIL", TEST_E_NOT_READY, "kbm_mouse: the client is not loaded" );
+}
+
+/*
+================
+marks and comparisons
+
+testmark <name>			remembers where the player is and where the view points; also restarts the _peak getters
+testmoved <mark> <dir> <min> <max>	the distance moved since the mark along forward|back|right|left (as the view pointed at the mark,
+				level) or any (all three axes) must be within [min, max]
+testangles_delta <mark> yaw|pitch <expected> [tol]	how far the view has turned since the mark (-180..180) must be expected +- tol
+testbind <key> "<command>"		the key's binding must be exactly this (testbind <key> "" for none)
+================
+*/
+#define TEST_MAXMARKS	6
+
+static struct { char name[16]; qboolean used; float org[3]; float ang[3]; } marks[TEST_MAXMARKS];
+
+static qboolean Test_GetVec( const char *name, float *out )
+{
+	testval_t	o;
+	const char	*argv[1];
+
+	argv[0] = name;
+	if( !Test_Get( name, 1, argv, &o ) || o.err || !o.isVec )
+		return false;
+	out[0] = o.x; out[1] = o.y; out[2] = o.z;
+	return true;
+}
+
+static void Test_Mark_f( void )
+{
+	const char	*name = ( Cmd_Argc() > 1 ) ? Cmd_Argv( 1 ) : "start";
+	float		v[8];
+	int		i, slot = -1;
+
+	for( i = 0; i < TEST_MAXMARKS; i++ )
+	{
+		if( marks[i].used && !Q_stricmp( marks[i].name, name )) { slot = i; break; }
+		if( !marks[i].used && slot < 0 ) slot = i;
+	}
+	if( slot < 0 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "testmark: all %d marks are in use", TEST_MAXMARKS );
+		return;
+	}
+	memset( &marks[slot], 0, sizeof( marks[slot] ));
+	Q_strncpy( marks[slot].name, name, sizeof( marks[slot].name ));
+	marks[slot].used = true;
+	// no player (the menu): the origin stays zero, which testmoved then reports as not ready
+	Test_GetVec( "origin", marks[slot].org );
+	Test_GetVec( "angles", marks[slot].ang );
+	CL_TestOp( 4, v );
+}
+
+static int Test_FindMark( const char *name )
+{
+	int	i;
+
+	for( i = 0; i < TEST_MAXMARKS; i++ )
+		if( marks[i].used && !Q_stricmp( marks[i].name, name )) return i;
+	Test_Log( "FAIL", TEST_E_BAD_ARGS, "no mark called %s (testmark first)", name );
+	return -1;
+}
+
+static void Test_Moved_f( void )
+{
+	float	now[3], d[3], dist, yaw, fx, fy;
+	const char	*dir;
+	float	min, max;
+	int	m;
+
+	if( Cmd_Argc() < 5 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: testmoved <mark> forward|back|right|left|any <min> <max>" );
+		return;
+	}
+	if(( m = Test_FindMark( Cmd_Argv( 1 ))) < 0 ) return;
+	dir = Cmd_Argv( 2 );
+	min = Q_atof( Cmd_Argv( 3 ));
+	max = Q_atof( Cmd_Argv( 4 ));
+	if( !Test_GetVec( "origin", now ))
+	{
+		Test_Log( "FAIL", TEST_E_NOT_READY, "testmoved: no player" );
+		return;
+	}
+	d[0] = now[0] - marks[m].org[0];
+	d[1] = now[1] - marks[m].org[1];
+	d[2] = now[2] - marks[m].org[2];
+
+	yaw = marks[m].ang[1] * ( 3.14159265f / 180.0f );
+	fx = (float)cos( yaw ); fy = (float)sin( yaw );
+	if( !Q_stricmp( dir, "forward" )) dist = d[0] * fx + d[1] * fy;
+	else if( !Q_stricmp( dir, "back" )) dist = -( d[0] * fx + d[1] * fy );
+	else if( !Q_stricmp( dir, "right" )) dist = d[0] * fy - d[1] * fx;
+	else if( !Q_stricmp( dir, "left" )) dist = -( d[0] * fy - d[1] * fx );
+	else if( !Q_stricmp( dir, "any" )) dist = (float)sqrt( d[0] * d[0] + d[1] * d[1] + d[2] * d[2] );
+	else
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "testmoved: %s is not forward, back, right, left or any", dir );
+		return;
+	}
+
+	if( dist >= min && dist <= max ) Test_Log( "PASS", TEST_OK, "moved %s %g, wanted %g to %g", dir, dist, min, max );
+	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "moved %s %g, wanted %g to %g", dir, dist, min, max );
+}
+
+static void Test_AnglesDelta_f( void )
+{
+	float	now[3], delta, want, tol = 0.5f;
+	int	m, axis;
+
+	if( Cmd_Argc() < 4 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: testangles_delta <mark> yaw|pitch <expected> [tol]" );
+		return;
+	}
+	if(( m = Test_FindMark( Cmd_Argv( 1 ))) < 0 ) return;
+	if( !Q_stricmp( Cmd_Argv( 2 ), "yaw" )) axis = 1;
+	else if( !Q_stricmp( Cmd_Argv( 2 ), "pitch" )) axis = 0;
+	else
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "testangles_delta: %s is not yaw or pitch", Cmd_Argv( 2 ));
+		return;
+	}
+	want = Q_atof( Cmd_Argv( 3 ));
+	if( Cmd_Argc() > 4 ) tol = Q_atof( Cmd_Argv( 4 ));
+	if( !Test_GetVec( "angles", now ))
+	{
+		Test_Log( "FAIL", TEST_E_NOT_READY, "testangles_delta: no view" );
+		return;
+	}
+	delta = now[axis] - marks[m].ang[axis];
+	while( delta > 180.0f ) delta -= 360.0f;
+	while( delta < -180.0f ) delta += 360.0f;
+
+	if( fabs( delta - want ) <= tol ) Test_Log( "PASS", TEST_OK, "%s turned %g, wanted %g +- %g", Cmd_Argv( 2 ), delta, want, tol );
+	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s turned %g, wanted %g +- %g", Cmd_Argv( 2 ), delta, want, tol );
+}
+
+static void Test_Bind_f( void )
+{
+	int		k;
+	const char	*b, *want;
+
+	if( Cmd_Argc() < 2 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: testbind <key> \"<command>\"" );
+		return;
+	}
+	k = Key_StringToKeynum( Cmd_Argv( 1 ));
+	if( k < 0 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "testbind: no key called %s", Cmd_Argv( 1 ));
+		return;
+	}
+	want = ( Cmd_Argc() > 2 ) ? Cmd_Argv( 2 ) : "";
+	b = Key_GetBinding( k );
+	if( !b ) b = "";
+	if( !Q_strcmp( b, want )) Test_Log( "PASS", TEST_OK, "%s is bound to \"%s\"", Cmd_Argv( 1 ), b );
+	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s is bound to \"%s\", wanted \"%s\"", Cmd_Argv( 1 ), b, want );
+}
+
 static void Test_Wait_f( void )
 {
 	if( Cmd_Argc() < 2 )
@@ -731,6 +1080,7 @@ Once a frame, from Host_Frame: the frame rate, and the watchdog of the running t
 void Test_Frame( void )
 {
 	double	now;
+	int	i;
 
 	if( !s_on ) return;
 
@@ -743,8 +1093,50 @@ void Test_Frame( void )
 		t.fpsStart = now;
 	}
 
+	for( i = 0; i < numTaps; )
+	{
+		if( now >= taps[i].at )
+		{
+			int k = taps[i].key;
+
+			taps[i] = taps[--numTaps];
+			Test_KeyUp( k );
+		}
+		else i++;
+	}
+
 	if( t.active && now - t.start > t.limit )
 		Test_Abort( "FAIL", TEST_E_TIMEOUT, va( "test limit of %d s reached", (int)t.limit ));
+}
+
+/*
+================
+Test_Draw
+
+Top left of the screen: which test is running and its step, and for ten seconds after it, how it ended.
+================
+*/
+void Test_Draw( void )
+{
+	rgba_t	color;
+	char	line[128];
+
+	if( !s_on ) return;
+
+	if( t.active )
+	{
+		MakeRGBA( color, 255, 220, 0, 255 );
+		Q_snprintf( line, sizeof( line ), "TEST %s: step %d, %d pass %d fail%s", t.name, t.step, t.pass, t.fail, t.waitKind ? " (waiting)" : "" );
+	}
+	else if( t.endText[0] && Sys_DoubleTime() - t.endAt < 10.0 )
+	{
+		if( t.endFail ) MakeRGBA( color, 255, 80, 80, 255 );
+		else MakeRGBA( color, 80, 255, 80, 255 );
+		Q_snprintf( line, sizeof( line ), "TEST ended - %s", t.endText );
+	}
+	else return;
+
+	Con_DrawString( 6, 6, line, color );
 }
 
 qboolean Sys_TestsFolderExists( void )
@@ -782,6 +1174,14 @@ void Test_Init( void )
 	Cmd_AddCommand( "testget", Test_Get_f, "read a value into test_val, test_x/y/z, test_str" );
 	Cmd_AddCommand( "testexpect", Test_Expect_f, "compare a getter or cvar: testexpect <name> [op] <value> [tolerance]" );
 	Cmd_AddCommand( "testset", Test_Set_f, "set a cvar (made if missing): testset <cvar> <value>" );
+	Cmd_AddCommand( "kbm_inject", Test_KbmInject_f, "key event: kbm_inject <key> down|up|tap [ms]" );
+	Cmd_AddCommand( "padinject", Test_PadInject_f, "pad button: padinject <button> 0|1" );
+	Cmd_AddCommand( "padstick", Test_PadStick_f, "pad sticks: padstick <lx> <ly> <rx> <ry>" );
+	Cmd_AddCommand( "kbm_mouse", Test_KbmMouse_f, "mouse movement: kbm_mouse <dx> <dy>" );
+	Cmd_AddCommand( "testmark", Test_Mark_f, "remember position and view: testmark [name]" );
+	Cmd_AddCommand( "testmoved", Test_Moved_f, "testmoved <mark> forward|back|right|left|any <min> <max>" );
+	Cmd_AddCommand( "testangles_delta", Test_AnglesDelta_f, "testangles_delta <mark> yaw|pitch <expected> [tol]" );
+	Cmd_AddCommand( "testbind", Test_Bind_f, "the key's binding is this: testbind <key> \"<command>\"" );
 	Cmd_AddCommand( "testwait", Test_Wait_f, "hold the script back for this many ms" );
 	Cmd_AddCommand( "testwaitfor", Test_WaitFor_f, "hold the script back until a condition holds: <name> [op] <value> <timeout ms>" );
 	Cmd_AddCommand( "testneeds", Test_Needs_f, "skip the test unless: menu | game [name|any] | device keyboard|mouse" );

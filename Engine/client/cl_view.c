@@ -14,6 +14,7 @@ GNU General Public License for more details.
 */
 
 #include "common.h"
+#include "testfw.h"
 #include "client.h"
 #include "const.h"
 #include "entity_types.h"
@@ -384,6 +385,7 @@ void V_PostRender( void )
 		SCR_DrawNetGraph();
 #if defined(_XBOX)// && defined(_DEBUG) // MARTY
 		SCR_DrawMemory();
+		Test_Draw();
 #endif
 		SV_DrawOrthoTriangles();
 		CL_DrawDemoRecording();

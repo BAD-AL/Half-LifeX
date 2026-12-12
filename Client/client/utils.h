@@ -151,6 +151,8 @@ extern "C" void StaticCL_CreateMove( float frametime, struct usercmd_s *cmd, int
 extern "C" int /*DLLEXPORT*/ StaticIN_XBoxGamepadButtons( XBGamepadButtons_t *pGamepadButtons, int key );
 extern "C" int /*DLLEXPORT*/ StaticIN_XBoxKeyboardEvent( int *key, int *down, int *ch );
 extern "C" void /*DLLEXPORT*/ StaticIN_XBoxMouseDelta( int *dx, int *dy );
+extern "C" int /*DLLEXPORT*/ StaticIN_XBoxTest( int op, float *v );	// the test framework (Engine/common/testfw.c)
+void IN_XBoxTestStick( int on, const float *v );
 #endif
 
 //extern "C" int HUD_GetRenderInterface( int version, render_api_t *renderfuncs, render_interface_t *callback );

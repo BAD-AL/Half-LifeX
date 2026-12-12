@@ -731,7 +731,8 @@ const char *UI_DefaultKey( menuFramework_s *menu, int key, int down )
 
 #ifdef _XBOX
 	// an Ok / Cancel prompt is open: A is Ok and B is Cancel, B must not leave the screen behind it
-	if( down && ( key == K_XBOX_A || key == K_XBOX_B ) && menu && UI_XboxPromptKey( menu, key ))
+	if( down && ( key == K_XBOX_A || key == K_XBOX_B || key == K_ENTER || key == K_ESCAPE ) && menu
+		&& UI_XboxPromptKey( menu, ( key == K_ENTER ) ? K_XBOX_A : ( key == K_ESCAPE ) ? K_XBOX_B : key ))
 		return uiSoundNull;
 #endif
 

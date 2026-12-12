@@ -387,12 +387,12 @@ static const char *UI_Controls_KeyFunc( int key, int down )
 		if( !( uiControls.msgBox2.generic.flags & QMF_HIDDEN ))
 		{
 			// "use defaults?" prompt open: A confirms, B cancels (and never leaves the screen), like the other prompts
-			if( key == K_XBOX_B )
+			if( key == K_XBOX_B || key == K_ESCAPE )	// the keyboard: Esc is B, Enter is A
 			{
 				UI_ResetToDefaultsDialog();
 				return uiSoundNull;
 			}
-			if( key == K_XBOX_A )
+			if( key == K_XBOX_A || key == K_ENTER )
 			{
 				UI_Controls_ResetKeysList();
 				return uiSoundNull;

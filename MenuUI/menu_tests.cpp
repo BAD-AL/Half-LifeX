@@ -18,6 +18,7 @@ notes/TestPlan.html. While a game is running the menu closes first, so the test 
 #define ID_HINT		4
 #define ID_RESULT		5
 #define ID_WATCH		6
+#define ID_RUNALL		7
 
 #define TESTS_MAX		96
 #define TESTS_NAMELEN	48
@@ -30,6 +31,7 @@ typedef struct
 	menuBitmap_s	banner;
 
 	menuPicButton_s	done;
+	menuPicButton_s	runAll;
 	menuAction_s	hint;
 	menuAction_s	result;
 	menuCheckBox_s	watch;
@@ -112,6 +114,11 @@ static void UI_Tests_Callback( void *self, int event )
 				UI_CloseMenu();
 		}
 		break;
+	case ID_RUNALL:
+		CLIENT_COMMAND( FALSE, "testrunall\n" );
+		if( CL_IsActive( ))
+			UI_CloseMenu();
+		break;
 	case ID_DONE:
 		UI_PopMenu();
 		break;
@@ -154,6 +161,16 @@ static void UI_Tests_Init( void )
 	uiTests.done.generic.y = 580;
 	uiTests.done.generic.callback = UI_Tests_Callback;
 	UI_UtilSetupPicButton( &uiTests.done, PC_DONE );
+
+	uiTests.runAll.generic.id = ID_RUNALL;
+	uiTests.runAll.generic.type = QMTYPE_BM_BUTTON;
+	uiTests.runAll.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
+	uiTests.runAll.generic.name = "Run all";
+	uiTests.runAll.generic.statusText = "Run what fits here";
+	uiTests.runAll.generic.x = 72;
+	uiTests.runAll.generic.y = 530;
+	uiTests.runAll.generic.callback = UI_Tests_Callback;
+	UI_UtilSetupPicButton( &uiTests.runAll, PC_QUICKSTART );
 
 	sprintf( uiTests.hintText, "Run a test (A):" );
 	uiTests.hint.generic.id = ID_HINT;
@@ -201,6 +218,7 @@ static void UI_Tests_Init( void )
 
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.background );
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.banner );
+	UI_AddItem( &uiTests.menu, (void *)&uiTests.runAll );
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.done );
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.hint );
 	UI_AddItem( &uiTests.menu, (void *)&uiTests.result );

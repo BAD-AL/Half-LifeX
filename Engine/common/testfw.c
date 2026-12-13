@@ -75,6 +75,21 @@ static struct
 	float		fps;
 } t;
 
+// run all (testrunall): the scripts that fit the state, one after the other
+#define RUNALL_MAX	64
+static struct
+{
+	qboolean	active;
+	int		count, next, step;
+	int		pass, fail, skip;		// tests, not steps
+	char		name[RUNALL_MAX][48];
+	char		cur[48];			// the one that was started, until it has ended
+	int		serialBefore;
+	qboolean	began;
+	double		startedAt, nextAt, start;
+	char		failed[96];			// names of the failed ones, for the banner
+} ra;
+
 static qboolean	s_on;		// Test_Init has run: the folder D:\tests exists
 static convar_t	*test_val, *test_x, *test_y, *test_z, *test_str, *test_msg, *test_result, *test_name, *test_step;
 static convar_t	*test_summary, *test_serial;
@@ -1265,6 +1280,222 @@ qboolean Test_Waiting( void )
 
 /*
 ================
+testrunall
+
+Every script in D:\tests that fits the state now, in alphabetical order. A script says what it needs with its first
+"testneeds menu" or "testneeds game" line (none: it runs anywhere), and keeps itself out with a line "// runall: skip <why>"
+in its first 2 KB (scripts that fail on purpose, leave the game, or only make sense in a pair). The next one starts a second
+after the last has ended, whatever it said; a failed menu script stays where it stopped, and the next one begins with menu_main.
+================
+*/
+static int Test_RunAllCmp( const void *a, const void *b )
+{
+	return Q_stricmp(( const char * )a, ( const char * )b );
+}
+
+// 0 runs anywhere, 1 menu only, 2 game only, -1 not in run-all (or unreadable)
+static int Test_RunAllKind( const char *name )
+{
+	char		path[MAX_PATH];
+	static char	buf[2049];
+	HANDLE		h;
+	DWORD		got = 0;
+	char		*line, *next;
+	int		kind = 0;
+
+	Q_snprintf( path, sizeof( path ), "D:\\tests\\%s.cfg", name );
+	h = CreateFile( path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	if( h == INVALID_HANDLE_VALUE ) return -1;
+	if( !ReadFile( h, buf, 2048, &got, NULL )) got = 0;
+	CloseHandle( h );
+	buf[got] = 0;
+
+	for( line = buf; *line; line = next )
+	{
+		next = line;
+		while( *next && *next != '\n' && *next != '\r' ) next++;
+		while( *next == '\n' || *next == '\r' ) *next++ = 0;
+		while( *line == ' ' || *line == '\t' ) line++;
+
+		if( !Q_strnicmp( line, "// runall:", 10 ) && Q_stristr( line + 10, "skip" )) return -1;
+		if( kind == 0 && !Q_strnicmp( line, "testneeds ", 10 ))
+		{
+			const char *w = line + 10;
+
+			while( *w == ' ' ) w++;
+			if( !Q_strnicmp( w, "menu", 4 )) kind = 1;
+			else if( !Q_strnicmp( w, "game", 4 )) kind = 2;
+		}
+	}
+	return kind;
+}
+
+static void Test_RunAllLog( const char *level, int code, const char *fmt, ... )
+{
+	char	text[200];
+	va_list	args;
+
+	va_start( args, fmt );
+	Q_vsnprintf( text, sizeof( text ), fmt, args );
+	va_end( args );
+	Test_Clean( text );
+	Con_Printf( "TEST runall step=%d %s code=%d \"%s\"\n", ++ra.step, level, code, text );
+}
+
+static void Test_RunAllEnd( const char *why )
+{
+	char	summary[96];
+
+	ra.active = false;
+	Con_Printf( "TEST runall END pass=%d fail=%d skip=%d ms=%d\n", ra.pass, ra.fail, ra.skip, (int)(( Sys_DoubleTime() - ra.start ) * 1000.0 ));
+
+	if( ra.fail > 0 )
+		Q_snprintf( summary, sizeof( summary ), "run all%s: %d tests, %d failed: %s", why, ra.count, ra.fail, ra.failed );
+	else Q_snprintf( summary, sizeof( summary ), "run all%s: %d tests, %d passed, %d skipped", why, ra.count, ra.pass, ra.skip );
+	Cvar_Set( "test_summary", summary );
+	Q_strncpy( t.endText, summary, sizeof( t.endText ));
+	t.endAt = Sys_DoubleTime();
+	t.endFail = ra.fail > 0;
+}
+
+static void Test_RunAll_f( void )
+{
+	WIN32_FIND_DATA	fd;
+	HANDLE		h;
+	testval_t	o;
+	int		err, i, kind, inGame, all = 0;
+	char		found[RUNALL_MAX][48];
+	char		list[160];
+
+	if( Cmd_Argc() > 1 && !Q_stricmp( Cmd_Argv( 1 ), "stop" ))
+	{
+		if( ra.active )
+		{
+			Test_RunAllLog( "INFO", TEST_INFO, "stopped by testrunall stop" );
+			ra.cur[0] = 0;
+			Test_RunAllEnd( " (stopped)" );
+		}
+		if( t.active ) Test_Abort( "FAIL", TEST_ABORTED, "stopped by testrunall stop" );
+		return;
+	}
+
+	if( ra.active || t.active )
+	{
+		Con_Printf( "testrunall: a test is running already\n" );
+		return;
+	}
+
+	inGame = ( Test_Value( "mapready", &o, &err ) == 1 && o.v > 0.0f );
+
+	h = FindFirstFile( "D:\\tests\\*.cfg", &fd );
+	if( h != INVALID_HANDLE_VALUE )
+	{
+		do
+		{
+			int	len = (int)strlen( fd.cFileName ) - 4;
+
+			if(( fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) || len <= 0 || len >= 48 ) continue;
+			memcpy( found[all], fd.cFileName, len );
+			found[all][len] = 0;
+			all++;
+		} while( all < RUNALL_MAX && FindNextFile( h, &fd ));
+		FindClose( h );
+	}
+	qsort( found, all, 48, Test_RunAllCmp );
+
+	memset( &ra, 0, sizeof( ra ));
+	for( i = 0; i < all; i++ )
+	{
+		kind = Test_RunAllKind( found[i] );
+		if( kind < 0 || ( kind == 1 && inGame ) || ( kind == 2 && !inGame )) continue;
+		Q_strncpy( ra.name[ra.count++], found[i], 48 );
+	}
+
+	ra.start = Sys_DoubleTime();
+	Con_Printf( "TEST runall BEGIN\n" );
+	if( !ra.count )
+	{
+		Test_RunAllLog( "SKIP", TEST_SKIP_MODE, "no test fits (%s)", inGame ? "a game is running" : "no game running" );
+		Con_Printf( "TEST runall END pass=0 fail=0 skip=1 ms=0\n" );
+		return;
+	}
+
+	list[0] = 0;
+	for( i = 0; i < ra.count && Q_strlen( list ) < 120; i++ )
+	{
+		if( i ) Q_strncat( list, " ", sizeof( list ));
+		Q_strncat( list, ra.name[i], sizeof( list ));
+	}
+	Test_RunAllLog( "INFO", TEST_INFO, "%d tests (%s): %s", ra.count, inGame ? "game running" : "no game", list );
+	ra.active = true;
+	ra.nextAt = Sys_DoubleTime() + 0.5;
+}
+
+// once a frame: start the next script when the last one has ended
+static void Test_RunAllFrame( void )
+{
+	double	now;
+
+	if( !ra.active ) return;
+	now = Sys_DoubleTime();
+
+	if( t.active )
+	{
+		ra.began = true;
+		return;
+	}
+
+	if( ra.cur[0] )
+	{
+		if( t.serial != ra.serialBefore )
+		{
+			// it has ended: t still holds its counts
+			qboolean	failed = ( t.fail > 0 || t.firstFail > 0 );
+			qboolean	skipped = !failed && t.skip > 0 && t.pass == 0;
+
+			if( failed )
+			{
+				ra.fail++;
+				if( Q_strlen( ra.failed ) + Q_strlen( ra.cur ) + 2 < (int)sizeof( ra.failed ))
+				{
+					if( ra.failed[0] ) Q_strncat( ra.failed, " ", sizeof( ra.failed ));
+					Q_strncat( ra.failed, ra.cur, sizeof( ra.failed ));
+				}
+			}
+			else if( skipped ) ra.skip++;
+			else ra.pass++;
+			Test_RunAllLog( failed ? "FAIL" : ( skipped ? "SKIP" : "PASS" ), failed ? ( t.firstFail ? t.firstFail : TEST_E_WRONG_VALUE ) : ( skipped ? TEST_SKIP_MODE : TEST_OK ),
+				"%s: %d pass, %d fail, %d skip", ra.cur, t.pass, t.fail, t.skip );
+			ra.cur[0] = 0;
+			ra.nextAt = now + 1.0;
+		}
+		else if( !ra.began && now - ra.startedAt > 5.0 )
+		{
+			ra.fail++;
+			Test_RunAllLog( "FAIL", TEST_E_NOT_READY, "%s: did not start (no testbegin in 5 seconds)", ra.cur );
+			ra.cur[0] = 0;
+			ra.nextAt = now + 1.0;
+		}
+		return;
+	}
+
+	if( now < ra.nextAt ) return;
+
+	if( ra.next >= ra.count )
+	{
+		Test_RunAllEnd( "" );
+		return;
+	}
+
+	Q_strncpy( ra.cur, ra.name[ra.next++], sizeof( ra.cur ));
+	ra.serialBefore = t.serial;
+	ra.began = false;
+	ra.startedAt = now;
+	Cbuf_AddText( va( "testrun %s\n", ra.cur ));
+}
+
+/*
+================
 Test_Frame
 
 Once a frame, from Host_Frame: the frame rate, and the watchdog of the running test.
@@ -1300,6 +1531,8 @@ void Test_Frame( void )
 
 	if( t.active && now - t.start > t.limit )
 		Test_Abort( "FAIL", TEST_E_TIMEOUT, va( "test limit of %d s reached", (int)t.limit ));
+
+	Test_RunAllFrame();
 }
 
 // a step reported by the menu's test commands
@@ -1325,7 +1558,14 @@ void Test_Draw( void )
 	if( t.active )
 	{
 		MakeRGBA( color, 255, 220, 0, 255 );
-		Q_snprintf( line, sizeof( line ), "TEST %s: step %d, %d pass %d fail%s", t.name, t.step, t.pass, t.fail, t.waitKind ? " (waiting)" : "" );
+		if( ra.active )
+			Q_snprintf( line, sizeof( line ), "TEST %s (%d of %d): step %d, %d pass %d fail%s", t.name, ra.next, ra.count, t.step, t.pass, t.fail, t.waitKind ? " (waiting)" : "" );
+		else Q_snprintf( line, sizeof( line ), "TEST %s: step %d, %d pass %d fail%s", t.name, t.step, t.pass, t.fail, t.waitKind ? " (waiting)" : "" );
+	}
+	else if( ra.active )
+	{
+		MakeRGBA( color, 255, 220, 0, 255 );
+		Q_snprintf( line, sizeof( line ), "RUN ALL: %d of %d done, %d failed", ra.next - ( ra.cur[0] ? 1 : 0 ), ra.count, ra.fail );
 	}
 	else if( t.endText[0] && Sys_DoubleTime() - t.endAt < 10.0 )
 	{
@@ -1384,6 +1624,7 @@ void Test_Init( void )
 	Cmd_AddCommand( "testmoved", Test_Moved_f, "testmoved <mark> forward|back|right|left|any <min> <max>" );
 	Cmd_AddCommand( "testangles_delta", Test_AnglesDelta_f, "testangles_delta <mark> yaw|pitch <expected> [tol]" );
 	Cmd_AddCommand( "testbind", Test_Bind_f, "the key's binding is this: testbind <key> \"<command>\"" );
+	Cmd_AddCommand( "testrunall", Test_RunAll_f, "run every test that fits the state: testrunall [stop]" );
 	Cmd_AddCommand( "testsnap", Test_Snap_f, "save a picture of the screen: testsnap <name> [width height]" );
 	Cmd_AddCommand( "testpace", Test_Pace_f, "wait this many ms before every line, to watch a test: testpace <ms>" );
 	Cmd_AddCommand( "testwait", Test_Wait_f, "hold the script back for this many ms" );

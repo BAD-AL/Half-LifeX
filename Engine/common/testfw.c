@@ -1194,6 +1194,14 @@ static void Test_Needs_f( void )
 	{
 		if( Test_Value( "mapready", &o, &err ) == 1 && o.v > 0.0f )
 			Test_Abort( "SKIP", TEST_SKIP_MODE, "needs the menu, a game is running" );
+		else if( Cmd_Argc() > 2 && Q_stricmp( Cmd_Argv( 2 ), "any" ) && Q_stricmp( Cmd_Argv( 2 ), GI->gamefolder ))
+			Test_Abort( "SKIP", TEST_SKIP_GAME, va( "needs game %s, this is %s", Cmd_Argv( 2 ), GI->gamefolder ));
+	}
+	else if( !Q_stricmp( what, "save" ))
+	{
+		// testneeds save <name>: the saved game (in the save container) must be there
+		if( Cmd_Argc() < 3 || !FS_FileExists( va( "save\\%s.sav", Cmd_Argv( 2 )), true ))	// a backslash: the console file system does not match a slash here
+			Test_Abort( "SKIP", TEST_SKIP_MODE, va( "needs the saved game %s", Cmd_Argc() > 2 ? Cmd_Argv( 2 ) : "?" ));
 	}
 	else if( !Q_stricmp( what, "game" ))
 	{
@@ -1211,7 +1219,7 @@ static void Test_Needs_f( void )
 		if( Test_Value( "kbm", &o, &err ) != 1 || !((int)o.v & bit ))
 			Test_Abort( "SKIP", TEST_SKIP_DEVICE, va( "needs a USB %s", bit == 2 ? "mouse" : "keyboard" ));
 	}
-	else Test_Log( "FAIL", TEST_E_BAD_ARGS, "testneeds menu | game [name|any] | device keyboard|mouse" );
+	else Test_Log( "FAIL", TEST_E_BAD_ARGS, "testneeds menu [game] | game [name|any] | save <name> | device keyboard|mouse" );
 }
 
 // testrun <name>: D:\tests\<name>.cfg goes to the front of the command buffer, as exec does

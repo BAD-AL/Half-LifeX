@@ -434,7 +434,7 @@ static int Test_Value( const char *spec, testval_t *o, int *err )
 static qboolean Test_IsOp( const char *s )
 {
 	return !Q_strcmp( s, "=" ) || !Q_strcmp( s, "==" ) || !Q_strcmp( s, "!=" ) || !Q_strcmp( s, "<" ) || !Q_strcmp( s, ">" ) ||
-		!Q_strcmp( s, "<=" ) || !Q_strcmp( s, ">=" ) || !Q_strcmp( s, "&" );
+		!Q_strcmp( s, "<=" ) || !Q_strcmp( s, ">=" ) || !Q_strcmp( s, "&" ) || !Q_strcmp( s, "!&" );
 }
 
 static qboolean Test_Compare( const testval_t *o, const char *op, const char *want, float tol )
@@ -461,6 +461,7 @@ static qboolean Test_Compare( const testval_t *o, const char *op, const char *wa
 		if( !Q_strcmp( op, "<=" )) return g <= w;
 		if( !Q_strcmp( op, ">=" )) return g >= w;
 		if( !Q_strcmp( op, "&" )) return (( (int)g & (int)w ) == (int)w );
+		if( !Q_strcmp( op, "!&" )) return (( (int)g & (int)w ) == 0 );	// none of these bits
 		if( !Q_strcmp( op, "!=" )) return fabs( g - w ) > tol;
 		return fabs( g - w ) <= tol;
 	}

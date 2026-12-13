@@ -1367,7 +1367,8 @@ qboolean SV_TestGet( const char *name, int argc, const char **argv, testval_t *o
 	}
 
 	if( Q_stricmp( name, "origin" ) && Q_stricmp( name, "velocity" ) && Q_stricmp( name, "speed" ) && Q_stricmp( name, "health" ) &&
-		Q_stricmp( name, "armor" ) && Q_stricmp( name, "flags" ) && Q_stricmp( name, "onground" ) && Q_stricmp( name, "ducking" ))
+		Q_stricmp( name, "armor" ) && Q_stricmp( name, "flags" ) && Q_stricmp( name, "onground" ) && Q_stricmp( name, "ducking" ) &&
+		Q_stricmp( name, "weapons" ) && Q_stricmp( name, "movetype" ) && Q_stricmp( name, "suit" ))
 		return false;
 
 	if( !ent )
@@ -1397,6 +1398,9 @@ qboolean SV_TestGet( const char *name, int argc, const char **argv, testval_t *o
 	else if( !Q_stricmp( name, "flags" )) o->v = (float)ent->v.flags;
 	else if( !Q_stricmp( name, "onground" )) o->v = ( ent->v.flags & FL_ONGROUND ) ? 1.0f : 0.0f;
 	else if( !Q_stricmp( name, "ducking" )) o->v = ( ent->v.flags & FL_DUCKING ) ? 1.0f : 0.0f;
+	else if( !Q_stricmp( name, "weapons" )) o->v = (float)( ent->v.weapons & 0xFFFFFF );	// bit mask: 1 << the weapon id (shotgun 7, so 128); without the suit flag (bit 31), a float cannot hold it
+	else if( !Q_stricmp( name, "suit" )) o->v = ( (unsigned int)ent->v.weapons & 0x80000000U ) ? 1.0f : 0.0f;	// the HEV suit flag, bit 31
+	else if( !Q_stricmp( name, "movetype" )) o->v = (float)ent->v.movetype;	// 3 walk, 8 noclip
 	return true;
 }
 #endif

@@ -16,6 +16,9 @@ GNU General Public License for more details.
 #include "common.h"
 #include "input.h"
 #include "client.h"
+#ifdef _XBOX
+#include "testfw.h"
+#endif
 
 #ifdef _XBOX
 #define KEYCOUNT 512
@@ -594,6 +597,30 @@ void Key_Init( void )
 Key_AddKeyCommands
 ===================
 */
+#ifdef _XBOX
+// A key pressed by a person while a test script waits (testwait, testwaitfor): the command buffer is not run during a wait,
+// so a binding added to it would only run after the wait, usually after the key is up again. While a test runs, run it now.
+// (Keys the test sends itself come from inside a script line: those are queued and moved to the front, see testfw.c.)
+static void Key_QueueBinding( const char *line )
+{
+	char	copy[1024];
+	int	len;
+
+	if( Test_IsActive( ) && !Cbuf_IsExecuting( ))
+	{
+		Q_strncpy( copy, line, sizeof( copy ));
+		len = (int)Q_strlen( copy );
+		while( len > 0 && ( copy[len - 1] == '\n' || copy[len - 1] == '\r' )) copy[--len] = 0;
+		Cmd_ExecuteString( copy );
+		return;
+	}
+	Cbuf_AddText( line );
+}
+#define KEY_QUEUE( s )	Key_QueueBinding( s )
+#else
+#define KEY_QUEUE( s )	Cbuf_AddText( s )
+#endif
+
 void Key_AddKeyCommands( int key, const char *kb, qboolean down )
 {
 	char	button[1024];
@@ -614,13 +641,13 @@ void Key_AddKeyCommands( int key, const char *kb, qboolean down )
 				// button commands add keynum as a parm
 				if( down ) Q_sprintf( cmd, "%s %i\n", button, key );
 				else Q_sprintf( cmd, "-%s %i\n", button + 1, key );
-				Cbuf_AddText( cmd );
+				KEY_QUEUE( cmd );
 			}
 			else if( down )
 			{
 				// down-only command
-				Cbuf_AddText( button );
-				Cbuf_AddText( "\n" );
+				Q_snprintf( cmd, sizeof( cmd ), "%s\n", button );
+				KEY_QUEUE( cmd );
 			}
 
 			buttonPtr = button;

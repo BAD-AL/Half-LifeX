@@ -601,6 +601,7 @@ extern "C" int StaticIN_XBoxTest( int op, float *v )
 		v[4] = ( float )s_testCmd.buttons;
 		return 1;
 	case 4: s_testCmd.fwdPeak = s_testCmd.sidePeak = 0.0f; return 1;
+	case 5: v[0] = ( float )XBKbm_Devices(); return 1;
 	}
 	return 0;
 }

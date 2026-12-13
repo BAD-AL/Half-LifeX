@@ -528,6 +528,20 @@ extern int glReadPixelRect( int x, int y, int w, int h, unsigned char *pixels );
 qboolean CL_TestGet( const char *name, int argc, const char **argv, testval_t *o )
 {
 #ifdef _XBOX
+	// kbm: which USB devices are open: 1 a keyboard, 2 a mouse, 3 both (testneeds device)
+	if( !Q_stricmp( name, "kbm" ))
+	{
+		float	v[8];
+
+		if( !CL_TestOp( 5, v ))
+		{
+			o->err = TEST_E_NOT_READY;
+			return true;
+		}
+		o->v = v[0];
+		return true;
+	}
+
 	// pixel <x> <y> [w h]: the average color of a block of the screen (up to 16 x 16, 1 x 1 unless given): x = red, y = green,
 	// z = blue, 0..255. Screen pixels from the top left. This is the picture of the last frames, not the one being drawn: wait a
 	// few frames after the screen changes. The test banner is in the top left corner while a test runs: don't look there.

@@ -51,6 +51,7 @@ qboolean Test_IsActive( void );			// between testbegin and testend
 qboolean Test_Waiting( void );			// Cbuf_Execute: a testwait / testwaitfor is pending
 void Test_Report( const char *level, int code, const char *text );	// the menu's test commands: one step in the log
 void Test_Draw( void );				// top left of the screen: the running test, or how the last one ended
+qboolean Cbuf_IsExecuting( void );		// cmd.c: a script line is running
 int Cbuf_Size( void );				// cmd.c: the command buffer, so injected keys run before the rest of the script
 void Cbuf_MoveToFront( int from );
 void Test_Frame( void );				// once a frame: watchdog, frame rate

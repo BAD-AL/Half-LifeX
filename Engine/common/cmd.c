@@ -165,6 +165,16 @@ void Cbuf_MoveToFront( int from )
 Cbuf_Execute
 ============
 */
+#ifdef _XBOX
+static int	cbuf_depth;
+
+// true while Cbuf_Execute is running a line (a key event from inside a script command, as opposed to the input loop)
+qboolean Cbuf_IsExecuting( void )
+{
+	return cbuf_depth > 0;
+}
+#endif
+
 void Cbuf_Execute( void )
 {
 	char	*text;
@@ -172,13 +182,13 @@ void Cbuf_Execute( void )
 	int	i, quotes;
 	char	*comment;
 #ifdef _XBOX
-	static int	running;
+	int			running = cbuf_depth;
 
 	// Some commands ask for "execute now" (the menu's Adv controls does, for +mlook). That runs the buffer again from inside
 	// the command, and with it the rest of a test script before the command has finished. While a test runs, leave the rest
 	// to the loop that is already going.
 	if( running && Test_IsActive( )) return;
-	running++;
+	cbuf_depth++;
 #endif
 
 	while( cmd_text.cursize )
@@ -255,7 +265,7 @@ void Cbuf_Execute( void )
 		}
 	}
 #ifdef _XBOX
-	running--;
+	cbuf_depth--;
 #endif
 }
 

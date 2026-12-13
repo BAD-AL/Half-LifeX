@@ -13,6 +13,19 @@
 
 static HANDLE s_keyboard[XBKBM_PORTS];		// open keyboard handle per controller port (a keyboard that is not opened sends nothing)
 static HANDLE s_mouse[XBKBM_PORTS];		// open mouse handle per controller port
+
+// bit 1: a keyboard is open on some port, bit 2: a mouse (testneeds device, testget kbm)
+int XBKbm_Devices( void )
+{
+	int port, mask = 0;
+
+	for( port = 0; port < XBKBM_PORTS; port++ )
+	{
+		if( s_keyboard[port] ) mask |= 1;
+		if( s_mouse[port] ) mask |= 2;
+	}
+	return mask;
+}
 static DWORD s_mouseLast[XBKBM_PORTS];		// packet number of the last state seen
 static BYTE s_mouseButtons[XBKBM_PORTS];
 static BOOL s_keyboardUp;				// the key queue exists

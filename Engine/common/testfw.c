@@ -62,6 +62,7 @@ static struct
 	char		savedValue[TEST_MAXSAVED][64];
 	int		numSaved;
 	int		pace;			// ms before every line (testpace), 0 for none
+	char		say[96];			// testsay: what the person at the console is asked to do, shown under the banner
 
 	qboolean	snapPending;		// testsnap asked for a picture, the frame has not been read yet
 	double		snapDeadline;
@@ -489,6 +490,7 @@ static void Test_Begin_f( void )
 	t.step = t.pass = t.fail = t.skip = t.info = t.firstFail = 0;
 	t.numSaved = 0;
 	t.pace = 0;
+	t.say[0] = 0;
 	t.snapPending = false;
 	t.waitKind = WAIT_NONE;
 	t.start = Sys_DoubleTime();
@@ -997,13 +999,48 @@ static void Test_AnglesDelta_f( void )
 	if(( m = Test_FindMark( Cmd_Argv( 1 ))) < 0 ) return;
 	if( !Q_stricmp( Cmd_Argv( 2 ), "yaw" )) axis = 1;
 	else if( !Q_stricmp( Cmd_Argv( 2 ), "pitch" )) axis = 0;
+	else if( !Q_stricmp( Cmd_Argv( 2 ), "view" )) axis = 2;	// either of the two, for "any"
 	else
 	{
 		Test_Log( "FAIL", TEST_E_BAD_ARGS, "testangles_delta: %s is not yaw or pitch", Cmd_Argv( 2 ));
 		return;
 	}
-	want = Q_atof( Cmd_Argv( 3 ));
 	if( Cmd_Argc() > 4 ) tol = Q_atof( Cmd_Argv( 4 ));
+	if( !Q_stricmp( Cmd_Argv( 3 ), "any" ))
+	{
+		// testangles_delta <mark> yaw|pitch any <least>: turned at least that many degrees, either way (a person moves the mouse)
+		float	least = ( Cmd_Argc() > 4 ) ? tol : 1.0f;
+
+		if( !Test_GetVec( "angles", now ))
+		{
+			Test_Log( "FAIL", TEST_E_NOT_READY, "testangles_delta: no view" );
+			return;
+		}
+		if( axis == 2 )
+		{
+			// view: the larger of the two turns (a person can not move a mouse along one axis only)
+			float	dy = now[1] - marks[m].ang[1], dp = now[0] - marks[m].ang[0];
+
+			while( dy > 180.0f ) dy -= 360.0f;
+			while( dy < -180.0f ) dy += 360.0f;
+			delta = ( fabs( dy ) >= fabs( dp )) ? dy : dp;
+		}
+		else
+		{
+			delta = now[axis] - marks[m].ang[axis];
+			while( delta > 180.0f ) delta -= 360.0f;
+			while( delta < -180.0f ) delta += 360.0f;
+		}
+		if( fabs( delta ) >= least ) Test_Log( "PASS", TEST_OK, "%s turned %g, wanted at least %g either way", Cmd_Argv( 2 ), delta, least );
+		else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s turned %g, wanted at least %g either way", Cmd_Argv( 2 ), delta, least );
+		return;
+	}
+	if( axis == 2 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "testangles_delta: view goes with any: testangles_delta <mark> view any <least>" );
+		return;
+	}
+	want = Q_atof( Cmd_Argv( 3 ));
 	if( !Test_GetVec( "angles", now ))
 	{
 		Test_Log( "FAIL", TEST_E_NOT_READY, "testangles_delta: no view" );
@@ -1038,6 +1075,17 @@ static void Test_Bind_f( void )
 	if( !b ) b = "";
 	if( !Q_strcmp( b, want )) Test_Log( "PASS", TEST_OK, "%s is bound to \"%s\"", Cmd_Argv( 1 ), b );
 	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s is bound to \"%s\", wanted \"%s\"", Cmd_Argv( 1 ), b, want );
+}
+
+// testsay "<text>": ask the person at the console for something (a key to hold): the text is shown under the banner and written to
+// the log. testsay with no text clears it. The only place a test talks to a human, for the tests that need a real USB device.
+static void Test_Say_f( void )
+{
+	const char	*text = ( Cmd_Argc() > 1 ) ? Cmd_Argv( 1 ) : "";
+
+	Q_strncpy( t.say, text, sizeof( t.say ));
+	Test_Clean( t.say );
+	if( t.say[0] ) Test_Log( "INFO", TEST_INFO, "say: %s", t.say );
 }
 
 // testsnap <name> [width height]: a picture of the screen as D:\shots\<name>.bmp, the size of the screen unless a size is given
@@ -1576,6 +1624,16 @@ void Test_Draw( void )
 	else return;
 
 	Con_DrawString( 6, 6, line, color );
+
+	// what the person is asked to do (testsay), in white under the banner
+	if( t.active && t.say[0] )
+	{
+		rgba_t	white;
+
+		MakeRGBA( white, 255, 255, 255, 255 );
+		Q_snprintf( line, sizeof( line ), "DO: %s", t.say );
+		Con_DrawString( 6, 24, line, white );
+	}
 }
 
 qboolean Sys_TestsFolderExists( void )
@@ -1625,6 +1683,7 @@ void Test_Init( void )
 	Cmd_AddCommand( "testangles_delta", Test_AnglesDelta_f, "testangles_delta <mark> yaw|pitch <expected> [tol]" );
 	Cmd_AddCommand( "testbind", Test_Bind_f, "the key's binding is this: testbind <key> \"<command>\"" );
 	Cmd_AddCommand( "testrunall", Test_RunAll_f, "run every test that fits the state: testrunall [stop]" );
+	Cmd_AddCommand( "testsay", Test_Say_f, "ask the person at the console to do something: testsay <text> (no text clears it)" );
 	Cmd_AddCommand( "testsnap", Test_Snap_f, "save a picture of the screen: testsnap <name> [width height]" );
 	Cmd_AddCommand( "testpace", Test_Pace_f, "wait this many ms before every line, to watch a test: testpace <ms>" );
 	Cmd_AddCommand( "testwait", Test_Wait_f, "hold the script back for this many ms" );

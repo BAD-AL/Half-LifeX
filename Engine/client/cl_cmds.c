@@ -521,8 +521,61 @@ CL_TestGet
 The client's part of "testget" (testfw.c): what the view and the keys are doing.
 =================
 */
+#ifdef _XBOX
+extern int glReadPixelRect( int x, int y, int w, int h, unsigned char *pixels );	// xbox/fakeglx01.cpp
+#endif
+
 qboolean CL_TestGet( const char *name, int argc, const char **argv, testval_t *o )
 {
+#ifdef _XBOX
+	// pixel <x> <y> [w h]: the average color of a block of the screen (up to 16 x 16, 1 x 1 unless given): x = red, y = green,
+	// z = blue, 0..255. Screen pixels from the top left. This is the picture of the last frames, not the one being drawn: wait a
+	// few frames after the screen changes. The test banner is in the top left corner while a test runs: don't look there.
+	if( !Q_stricmp( name, "pixel" ))
+	{
+		unsigned char	buf[16 * 16 * 3];
+		int		x, y, w = 1, h = 1, i, n, sum[3] = { 0, 0, 0 };
+
+		if( argc != 3 && argc != 5 )
+		{
+			o->err = TEST_E_BAD_ARGS;
+			Q_strncpy( o->s, "usage: testget pixel <x> <y> [w h]", sizeof( o->s ));
+			return true;
+		}
+		x = Q_atoi( argv[1] );
+		y = Q_atoi( argv[2] );
+		if( argc == 5 )
+		{
+			w = Q_atoi( argv[3] );
+			h = Q_atoi( argv[4] );
+		}
+		if( w < 1 || h < 1 || w > 16 || h > 16 )
+		{
+			o->err = TEST_E_BAD_ARGS;
+			Q_strncpy( o->s, "pixel: the block is 1 to 16 pixels each way", sizeof( o->s ));
+			return true;
+		}
+		if( !glReadPixelRect( x, y, w, h, buf ))
+		{
+			o->err = TEST_E_OUT_OF_RANGE;
+			Q_strncpy( o->s, "pixel: the block is outside the screen, or there was no memory to read it", sizeof( o->s ));
+			return true;
+		}
+		n = w * h;
+		for( i = 0; i < n; i++ )
+		{
+			sum[0] += buf[i * 3 + 0];
+			sum[1] += buf[i * 3 + 1];
+			sum[2] += buf[i * 3 + 2];
+		}
+		o->isVec = true;
+		o->x = (float)sum[0] / n;
+		o->y = (float)sum[1] / n;
+		o->z = (float)sum[2] / n;
+		return true;
+	}
+#endif
+
 	if( !Q_stricmp( name, "menuup" ))
 	{
 		o->v = ( cls.key_dest == key_menu ) ? 1.0f : 0.0f;

@@ -2392,6 +2392,72 @@ public:
 		return result;
 	}
 
+	// Reads a w x h block of the back buffer with its top left corner at x, y (screen pixels, y counted from the top) as
+	// R, G, B bytes, top row first. The block is read 1:1 (no scaling) through a small surface, a few hundred bytes. Returns 0 if
+	// the block is not inside the screen or there is no memory for the surface (the test framework: testget pixel).
+	int glReadPixelRect (int x, int y, int w, int h, unsigned char *pixels)
+	{
+		LPDIRECT3DSURFACE8 bbsurf = NULL;
+		LPDIRECT3DSURFACE8 locksurf = NULL;
+		D3DSURFACE_DESC desc;
+		D3DLOCKED_RECT lockrect;
+		RECT src;
+		int result = 0;
+		int bw = (w + 3) & ~3, bh = (h + 3) & ~3;
+		int x0 = x, y0 = y;
+
+		if (bw < 4) bw = 4;
+		if (bh < 4) bh = 4;
+		if (x < 0 || y < 0 || w < 1 || h < 1)
+			return 0;
+
+		internalEnd();
+
+		m_pD3DDev->GetBackBuffer ( -1, D3DBACKBUFFER_TYPE_MONO, &bbsurf);
+		if (!bbsurf)
+			return 0;
+
+		bbsurf->GetDesc(&desc);
+		if (x + w > (int)desc.Width || y + h > (int)desc.Height || bw > (int)desc.Width || bh > (int)desc.Height)
+		{
+			RELEASENULL(bbsurf);
+			return 0;
+		}
+
+		// the surface is 4 x 4 at least: slide the block so it stays inside the screen
+		if (x0 + bw > (int)desc.Width) x0 = desc.Width - bw;
+		if (y0 + bh > (int)desc.Height) y0 = desc.Height - bh;
+		src.left = x0; src.top = y0; src.right = x0 + bw; src.bottom = y0 + bh;
+
+		if (SUCCEEDED (m_pD3DDev->CreateImageSurface(bw, bh, D3DFMT_LIN_X8R8G8B8, &locksurf)) && locksurf)
+		{
+			if (SUCCEEDED (D3DXLoadSurfaceFromSurface (locksurf, NULL, NULL, bbsurf, NULL, &src, D3DX_FILTER_NONE, 0))
+				&& SUCCEEDED (locksurf->LockRect(&lockrect, NULL, D3DLOCK_READONLY)))
+			{
+				for (int row = 0; row < h; row++)
+				{
+					unsigned char *line = (unsigned char *) lockrect.pBits + (row + y - y0) * lockrect.Pitch + (x - x0) * 4;
+
+					for (int col = 0; col < w; col++)
+					{
+						// X8R8G8B8 in memory: B, G, R, X
+						pixels[0] = line[col * 4 + 2];
+						pixels[1] = line[col * 4 + 1];
+						pixels[2] = line[col * 4 + 0];
+						pixels += 3;
+					}
+				}
+
+				locksurf->UnlockRect();
+				result = 1;
+			}
+		}
+
+		RELEASENULL(locksurf);
+		RELEASENULL(bbsurf);
+		return result;
+	}
+
 	inline void glRotatef (GLfloat angle, GLfloat x, GLfloat y, GLfloat z)
 	{
 		SetRenderStateDirty();
@@ -3901,6 +3967,11 @@ void /*APIENTRY*/glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, 
 int /*APIENTRY*/ glReadPixelsScaled (int dstWidth, int dstHeight, unsigned char *pixels)
 {
 	return gFakeGL->glReadPixelsScaled(dstWidth, dstHeight, pixels);
+}
+
+int /*APIENTRY*/ glReadPixelRect (int x, int y, int w, int h, unsigned char *pixels)
+{
+	return gFakeGL->glReadPixelRect(x, y, w, h, pixels);
 }
 
 void /*APIENTRY*/ glRotatef (GLfloat angle, GLfloat x, GLfloat y, GLfloat z)

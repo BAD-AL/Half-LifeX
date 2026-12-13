@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_SHOW_INFO	8
 #define ID_TEXTURES	9
 #define ID_RESOLUTION	10
+#define ID_BRIGHTNESS	11
 
 typedef struct
 {
@@ -50,6 +51,7 @@ typedef struct
 
 	menuSlider_s	screenSize;
 	menuSlider_s	gammaIntensity;
+	menuSlider_s	brightness;
 	menuCheckBox_s	fastSky;
 	menuCheckBox_s	hiTextures;
 	menuCheckBox_s	showInfo;
@@ -101,6 +103,9 @@ static void UI_VidOptions_GetConfig( void )
 	}
 	else uiVidOptions.gammaIntensity.curValue = RemapVal( CVAR_GET_FLOAT( "gamma" ), 1.8f, 3.0f, 0.0f, 1.0f );
 
+	// brightness 0 (off) .. 3: below 1 it lifts the dark end, above 1 it multiplies all the light
+	uiVidOptions.brightness.curValue = bound( 0.0f, CVAR_GET_FLOAT( "brightness" ) / 3.0f, 1.0f );
+
 	if( CVAR_GET_FLOAT( "r_fastsky" ))
 		uiVidOptions.fastSky.enabled = 1;
 
@@ -139,6 +144,7 @@ static void UI_VidOptions_UpdateConfig( void )
 	if( CVAR_GET_FLOAT( "gl_ignorehwgamma" ))
 		PIC_SetGamma( uiVidOptions.hTestImage, RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 1.8f, 3.0f ));
 	else CVAR_SET_FLOAT( "gamma", RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 1.8f, 3.0f ));
+	CVAR_SET_FLOAT( "brightness", uiVidOptions.brightness.curValue * 3.0f );
 }
 
 static void UI_VidOptions_SetConfig( void )
@@ -155,6 +161,7 @@ static void UI_VidOptions_SetConfig( void )
 	if( CVAR_GET_FLOAT( "gl_ignorehwgamma" ))
 		CVAR_SET_FLOAT( "gamma", RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 1.8f, 3.0f ));
 	else CVAR_SET_FLOAT( "gamma", RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 1.8f, 3.0f ));
+	CVAR_SET_FLOAT( "brightness", uiVidOptions.brightness.curValue * 3.0f );
 }
 
 /*
@@ -195,10 +202,16 @@ static void UI_VidOptions_Ownerdraw( void *self )
 
 	// the picture is a plain texture that the engine's gamma does not touch, so show the gamma setting by dimming it:
 	// the top of the slider (3.0) is the picture as stored, the bottom (1.8) is 60% of it
-	int		level = (int)( 255.0f * RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 0.6f, 1.0f ));
+	float		shown = RemapVal( uiVidOptions.gammaIntensity.curValue, 0.0f, 1.0f, 0.6f, 1.0f );
+	int		level = (int)( 255.0f * shown );
 	int		tint = 0xFF000000 | ( level << 16 ) | ( level << 8 ) | level;
 
 	UI_DrawPic( item->x + viewport[0], item->y + viewport[1], viewport[2], viewport[3], tint, ((menuBitmap_s *)self)->pic );
+
+	// brightness: the same picture again, added on top. Adding light is the one way to get brighter than the picture as stored
+	int		add = (int)( 255.0f * 0.8f * uiVidOptions.brightness.curValue );
+	if( add > 0 )
+		UI_DrawPicAdditive( item->x + viewport[0], item->y + viewport[1], viewport[2], viewport[3], 0xFF000000 | ( add << 16 ) | ( add << 8 ) | add, ((menuBitmap_s *)self)->pic );
 	UI_DrawRectangleExt( item->x, item->y, item->width, item->height, color, uiVidOptions.outlineWidth );
 }
 
@@ -317,6 +330,18 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.gammaIntensity.maxValue = 1.0;
 	uiVidOptions.gammaIntensity.range = 0.05f;
 
+	uiVidOptions.brightness.generic.id = ID_BRIGHTNESS;
+	uiVidOptions.brightness.generic.type = QMTYPE_SLIDER;
+	uiVidOptions.brightness.generic.flags = QMF_PULSEIFFOCUS|QMF_DROPSHADOW;
+	uiVidOptions.brightness.generic.name = "Brightness";
+	uiVidOptions.brightness.generic.x = 72;
+	uiVidOptions.brightness.generic.y = 410;
+	uiVidOptions.brightness.generic.callback = UI_VidOptions_Callback;
+	uiVidOptions.brightness.generic.statusText = "Brighten dark levels (0 is off, the default): the left half lifts the dark parts, the right half brightens everything";
+	uiVidOptions.brightness.minValue = 0.0;
+	uiVidOptions.brightness.maxValue = 1.0;
+	uiVidOptions.brightness.range = 0.05f;
+
 	uiVidOptions.fastSky.generic.id = ID_SIMPLE_SKY;
 	uiVidOptions.fastSky.generic.type = QMTYPE_CHECKBOX;
 	uiVidOptions.fastSky.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
@@ -340,7 +365,7 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.showInfo.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_ACT_ONRELEASE|QMF_MOUSEONLY|QMF_DROPSHADOW;
 	uiVidOptions.showInfo.generic.name = "Show debug info";
 	uiVidOptions.showInfo.generic.x = 72;
-	uiVidOptions.showInfo.generic.y = 545;
+	uiVidOptions.showInfo.generic.y = 580;
 	uiVidOptions.showInfo.generic.callback = UI_VidOptions_Callback;
 	uiVidOptions.showInfo.generic.statusText = "show the frame rate, resolution and free memory at the top of the screen";
 
@@ -348,7 +373,7 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.textures.generic.type = QMTYPE_SPINCONTROL;
 	uiVidOptions.textures.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiVidOptions.textures.generic.x = 100;	// the arrows are drawn 39 to the left of this; 100 puts their edge on the slider track (the track outline sticks out to the left of the slider x)
-	uiVidOptions.textures.generic.y = 430;
+	uiVidOptions.textures.generic.y = 485;
 	uiVidOptions.textures.generic.width = 330;
 	uiVidOptions.textures.generic.height = 26;
 	uiVidOptions.textures.generic.callback = UI_VidOptions_Callback;
@@ -357,7 +382,7 @@ static void UI_VidOptions_Init( void )
 	uiVidOptions.resolution.generic.type = QMTYPE_SPINCONTROL;
 	uiVidOptions.resolution.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiVidOptions.resolution.generic.x = 100;	// the arrows are drawn 39 to the left of this; 100 puts their edge on the slider track (the track outline sticks out to the left of the slider x)
-	uiVidOptions.resolution.generic.y = 480;
+	uiVidOptions.resolution.generic.y = 530;
 	uiVidOptions.resolution.generic.width = 330;
 	uiVidOptions.resolution.generic.height = 26;
 	uiVidOptions.resolution.generic.callback = UI_VidOptions_Callback;
@@ -383,6 +408,7 @@ static void UI_VidOptions_Init( void )
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.done );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.screenSize );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.gammaIntensity );
+	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.brightness );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.fastSky );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.hiTextures );
 	UI_AddItem( &uiVidOptions.menu, (void *)&uiVidOptions.testImage );

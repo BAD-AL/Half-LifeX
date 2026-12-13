@@ -17,6 +17,7 @@ dword PE_FunctionFromName( void *module, const char *name );	// save games: C++ 
 const char *PE_NameForFunction( void *module, dword function );
 void PE_FreeLibrary( void *module );
 void PE_Report( const char *when );	// log what the DLL has used so far
+int PE_SelfCheck( const char *what );	// checks of the replacement functions for the test scripts: 1 holds, 0 does not
 void PE_Init( void );		// "pereport" console command
 
 // protected calls into the DLL: an exception is logged (with the place inside the DLL) instead of ending the game

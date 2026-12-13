@@ -428,8 +428,10 @@ static void PE_ParseExports( pe_module_t *m, dword expRVA, dword expSize )
 	PE_Log( "%s: %d exported functions, %d names", m->tag, m->numFuncs, m->numNames );
 }
 
-void *PE_LoadLibrary( const char *path, const char *tag )
+void *PE_LoadLibrary( const char *pathIn, const char *tag )
 {
+	char		pathBuf[MAX_SYSPATH];
+	const char	*path = pathIn;
 	const byte	*data;
 	long		filesize = 0;
 	pe_module_t	*m;
@@ -448,6 +450,16 @@ void *PE_LoadLibrary( const char *path, const char *tag )
 	}
 
 	PE_Init();
+
+	// liblist.gam may say "dll/hl.dll" (Half-Payne): the console file system only finds a name with backslashes
+	{
+		int	i;
+
+		Q_strncpy( pathBuf, pathIn, sizeof( pathBuf ));
+		for( i = 0; pathBuf[i]; i++ )
+			if( pathBuf[i] == '/' ) pathBuf[i] = '\\';
+		path = pathBuf;
+	}
 
 	PE_Log( "loading %s as \"%s\"", path, tag );
 	// only the game's own folder: another game's DLL (the valve folder is always searched too) must not run in its place
@@ -887,6 +899,7 @@ static void SHIM shim_Sleep( DWORD ms ) { HIT( "Sleep" ); Sleep( ms ); }
 static DWORD SHIM shim_WaitForSingleObject( HANDLE h, DWORD ms ) { HIT( "WaitForSingleObject" ); return WaitForSingleObject( h, ms ); }
 static LONG SHIM shim_InterlockedIncrement( LONG volatile *p ) { return InterlockedIncrement( (LONG *)p ); }
 static LONG SHIM shim_InterlockedDecrement( LONG volatile *p ) { return InterlockedDecrement( (LONG *)p ); }
+static LONG SHIM shim_InterlockedExchange( LONG volatile *p, LONG v ) { return InterlockedExchange( (LONG *)p, v ); }
 // the C runtime of the game DLLs uses these to convert the (empty) environment block and a few names. Own versions
 // with the documented contract (n == -1: up to and including the terminator; no buffer: only the size is returned),
 // treating the text as Latin-1, so what the C runtime then allocates always matches what is written.
@@ -943,13 +956,38 @@ static DWORD SHIM shim_GetTimeZoneInformation( LPTIME_ZONE_INFORMATION tz )
 }
 
 // ---- files: the game itself uses the engine's file system; this is the C runtime's fopen and friends
+// The console's file system wants a full path with a drive and backslashes. A DLL written for Windows hands over paths with forward
+// slashes, paths that start with a slash ("/mod/file") and paths relative to the Half-Life folder ("mod\file"). The game folders are
+// on D: (the folder the game was started from), and GetCurrentDirectory reports D:\, so those all map to D:\...
+static const char *PE_FixPath( const char *in, char *out, int size )
+{
+	int	i = 0, n;
+
+	if( !in ) return in;
+	n = (int)Q_strlen( in );
+	if( !( n >= 2 && in[1] == ':' ))	// no drive
+	{
+		while( in[0] == '/' || in[0] == '\\' ) in++;	// the leading slash
+		Q_strncpy( out, "D:\\", size );
+		i = 3;
+	}
+	for( ; *in && i < size - 1; in++, i++ )
+		out[i] = ( *in == '/' ) ? '\\' : *in;
+	out[i] = 0;
+	return out;
+}
+
 static HANDLE SHIM shim_CreateFileA( LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES sa, DWORD disp, DWORD attr, HANDLE tmpl )
 {
 	static int logged = 0;
-	HANDLE	h = CreateFileA( name, access, share, sa, disp, attr, tmpl );
+	char	path[MAX_SYSPATH];
+	HANDLE	h = CreateFileA( PE_FixPath( name, path, sizeof( path )), access, share, sa, disp, attr, tmpl );
 
-	if( logged++ < 16 )
-		PE_Log( "CreateFile( \"%s\", access %X, disposition %u ) = %s", name, access, disp, h == INVALID_HANDLE_VALUE ? "failed" : "ok" );
+	DWORD	err = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+
+	if( logged++ < 64 )
+		PE_Log( "CreateFile( \"%s\" -> \"%s\", access %X, share %X, disposition %u, attributes %X ) = %s (error %u)", name ? name : "(null)", path, access, share, disp, attr, h == INVALID_HANDLE_VALUE ? "failed" : "ok", err );
+	if( err ) SetLastError( err );
 	return h;
 }
 
@@ -975,7 +1013,39 @@ static DWORD SHIM shim_SetFilePointer( HANDLE h, LONG lo, PLONG hi, DWORD how ) 
 static BOOL SHIM shim_SetEndOfFile( HANDLE h ) { return SetEndOfFile( h ); }
 static BOOL SHIM shim_FlushFileBuffers( HANDLE h ) { return FlushFileBuffers( h ); }
 static BOOL SHIM shim_CloseHandle( HANDLE h ) { if( PE_IS_FAKE_STD( h )) return TRUE; return CloseHandle( h ); }
-static BOOL SHIM shim_CreateDirectoryA( LPCSTR path, LPSECURITY_ATTRIBUTES sa ) { HIT( "CreateDirectoryA" ); return CreateDirectoryA( path, sa ); }
+static BOOL SHIM shim_CreateDirectoryA( LPCSTR path, LPSECURITY_ATTRIBUTES sa )
+{
+	static int logged = 0;
+	char	fixed[MAX_SYSPATH];
+	BOOL	ok = CreateDirectoryA( PE_FixPath( path, fixed, sizeof( fixed )), sa );
+	DWORD	err = ok ? 0 : GetLastError();
+
+	if( logged++ < 64 )
+		PE_Log( "CreateDirectory( \"%s\" -> \"%s\" ) = %s (error %u)", path ? path : "(null)", fixed, ok ? "ok" : "failed", err );
+	if( err ) SetLastError( err );
+	return ok;
+}
+
+// listing a folder (the C runtime's _findfirst, or a DLL that scans for maps, sounds, scripts)
+static HANDLE SHIM shim_FindFirstFileA( LPCSTR pattern, LPVOID fd )
+{
+	static int	logged = 0;
+	char		path[MAX_SYSPATH];
+	HANDLE		h = FindFirstFile( PE_FixPath( pattern, path, sizeof( path )), (WIN32_FIND_DATA *)fd );
+
+	DWORD		err = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+
+	if( logged++ < 64 )
+	{
+		if( h == INVALID_HANDLE_VALUE ) PE_Log( "FindFirstFile( \"%s\" -> \"%s\" ) = nothing found (error %u)", pattern ? pattern : "(null)", path, err );
+		else PE_Log( "FindFirstFile( \"%s\" -> \"%s\" ) = found \"%s\"", pattern ? pattern : "(null)", path, ((WIN32_FIND_DATA *)fd)->cFileName );
+	}
+	if( err ) SetLastError( err );
+	return h;
+}
+
+static BOOL SHIM shim_FindNextFileA( HANDLE h, LPVOID fd ) { return FindNextFile( h, (WIN32_FIND_DATA *)fd ); }
+static BOOL SHIM shim_FindClose( HANDLE h ) { return FindClose( h ); }
 
 static HANDLE SHIM shim_GetStdHandle( DWORD which )
 {
@@ -1252,6 +1322,7 @@ static pe_import_t pe_shims[] =
 	SHIM_ENTRY( TlsFree ), SHIM_ENTRY( TlsGetValue ), SHIM_ENTRY( TlsSetValue ), SHIM_ENTRY( UnhandledExceptionFilter ),
 	SHIM_ENTRY( VirtualAlloc ), SHIM_ENTRY( VirtualFree ), SHIM_ENTRY( WaitForSingleObject ), SHIM_ENTRY( WideCharToMultiByte ),
 	SHIM_ENTRY( WriteFile ),
+	SHIM_ENTRY( FindClose ), SHIM_ENTRY( FindFirstFileA ), SHIM_ENTRY( FindNextFileA ), SHIM_ENTRY( InterlockedExchange ),
 	// ADVAPI32 (registry), Opposing Force only
 	SHIM_ENTRY( RegCloseKey ), SHIM_ENTRY( RegDeleteKeyA ), SHIM_ENTRY( RegOpenKeyExA ), SHIM_ENTRY( RegQueryValueExA ),
 	{ NULL, NULL }
@@ -1273,6 +1344,126 @@ static void PE_TrapInstall( void )
 	SetUnhandledExceptionFilter( PE_UnhandledFilter );
 	pe_filterSet = true;
 	PE_Log( "exception logging is on" );
+}
+
+/*
+=============
+PE_SelfCheck
+
+checks of the replacement functions that a test script can ask for: testexpect "pecheck <name>" 1
+what: table, interlocked, findstruct, find, files. Returns 1 when it holds, 0 when not. The details go to the log.
+=============
+*/
+int PE_SelfCheck( const char *what )
+{
+	int	i, j;
+
+	if( !what ) return 0;
+
+	if( !Q_stricmp( what, "table" ))
+	{
+		// every function this check is about is in the table the loader resolves imports against
+		static const char *names[] = { "CreateFileA", "CreateDirectoryA", "FindFirstFileA", "FindNextFileA", "FindClose", "InterlockedExchange" };
+		int	missing = 0;
+
+		for( i = 0; i < sizeof( names ) / sizeof( names[0] ); i++ )
+		{
+			for( j = 0; pe_shims[j].name; j++ )
+				if( !Q_strcmp( pe_shims[j].name, names[i] )) break;
+			if( !pe_shims[j].name ) { PE_Log( "selfcheck table: %s has no replacement", names[i] ); missing++; }
+		}
+		return missing == 0;
+	}
+
+	if( !Q_stricmp( what, "interlocked" ))
+	{
+		LONG	v = 5, old = shim_InterlockedExchange( &v, 9 );
+
+		PE_Log( "selfcheck interlocked: returned %d (expected 5), value now %d (expected 9)", old, v );
+		return old == 5 && v == 9;
+	}
+
+	if( !Q_stricmp( what, "findstruct" ))
+	{
+		// the DLL reads the file name at the offset of the Windows structure; the console's header must agree
+		WIN32_FIND_DATA	fd;
+		int		off = (int)( (char *)fd.cFileName - (char *)&fd );
+
+		PE_Log( "selfcheck findstruct: sizeof %d, cFileName at %d (Windows: 320 and 44)", (int)sizeof( fd ), off );
+		return sizeof( fd ) == 320 && off == 44;
+	}
+
+	if( !Q_stricmp( what, "find" ))
+	{
+		// list D:\tests\*.cfg through the replacements the way a DLL would, then a pattern nothing matches
+		WIN32_FIND_DATA	fd;
+		HANDLE		h;
+		int		n = 0, bad = 0, closeOk, nomatch;
+
+		memset( &fd, 0, sizeof( fd ));
+		h = shim_FindFirstFileA( "/tests/*.cfg", &fd );
+		if( h == INVALID_HANDLE_VALUE ) { PE_Log( "selfcheck find: FindFirstFile found nothing in /tests (error %u)", GetLastError() ); return 0; }
+		do
+		{
+			int len = (int)Q_strlen( fd.cFileName );
+
+			n++;
+			if( len < 5 || Q_stricmp( fd.cFileName + len - 4, ".cfg" )) bad++;
+		} while( shim_FindNextFileA( h, &fd ));
+		closeOk = shim_FindClose( h );
+		h = shim_FindFirstFileA( "/tests/*.nonexistent", &fd );
+		nomatch = ( h == INVALID_HANDLE_VALUE );
+		if( !nomatch ) shim_FindClose( h );
+		PE_Log( "selfcheck find: %d file(s) listed, %d with a wrong name, close %s, a pattern with no match %s", n, bad, closeOk ? "ok" : "failed", nomatch ? "gives nothing (right)" : "found something (wrong)" );
+		return n >= 1 && !bad && closeOk && nomatch;
+	}
+
+	if( !Q_stricmp( what, "files" ))
+	{
+		// forward slashes and a leading slash: make a folder, make it again (must fail, already there), write a file and read it back
+		const char	*data = "abc";
+		char		back[8];
+		DWORD		got = 0, err;
+		HANDLE		h;
+		int		mk, again, wrote = 0, read = 0;
+
+		int		rm1, rm2, rm3, rm4;
+		DWORD		e1, e2, e3, e4;
+
+		// leftovers of an earlier run first (their results are not part of the check)
+		rm1 = RemoveDirectory( "D:\tests\pecheck_dir" ); e1 = rm1 ? 0 : GetLastError();
+		rm2 = ( remove( "D:\tests\pecheck.tmp" ) == 0 ); e2 = rm2 ? 0 : GetLastError();
+		mk = shim_CreateDirectoryA( "/tests/pecheck_dir", NULL );
+		err = mk ? 0 : GetLastError();
+		again = shim_CreateDirectoryA( "/tests/pecheck_dir", NULL );
+		if( !mk && err == ERROR_ALREADY_EXISTS ) mk = 2;	// left by an earlier run (this console cannot remove it with RemoveDirectory): it exists, which is the answer
+		err = GetLastError();
+		rm3 = RemoveDirectory( "D:\tests\pecheck_dir" ); e3 = rm3 ? 0 : GetLastError();
+
+		h = shim_CreateFileA( "/tests/pecheck.tmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+		if( h != INVALID_HANDLE_VALUE )
+		{
+			wrote = shim_WriteFile( h, data, 3, &got, NULL ) && got == 3;
+			shim_CloseHandle( h );
+		}
+		memset( back, 0, sizeof( back ));
+		h = shim_CreateFileA( "/tests/pecheck.tmp", GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+		if( h != INVALID_HANDLE_VALUE )
+		{
+			got = 0;
+			read = shim_ReadFile( h, back, 3, &got, NULL ) && got == 3 && !Q_strncmp( back, data, 3 );
+			shim_CloseHandle( h );
+		}
+		rm4 = ( remove( "D:\tests\pecheck.tmp" ) == 0 ); e4 = rm4 ? 0 : GetLastError();
+		PE_Log( "selfcheck files: clean up before: folder %s (error %u), file %s (error %u); after: folder %s (error %u), file %s (error %u)",
+			rm1 ? "removed" : "not removed", e1, rm2 ? "removed" : "not removed", e2, rm3 ? "removed" : "not removed", e3, rm4 ? "removed" : "not removed", e4 );
+		PE_Log( "selfcheck files: folder made %s, made again %s (error %u, expected 183), file written %s, read back %s",
+			mk == 2 ? "ok (it was there from an earlier run)" : mk ? "ok" : "FAILED", again ? "ok (wrong)" : "refused (right)", err, wrote ? "ok" : "FAILED", read ? "ok" : "FAILED" );
+		return mk && !again && err == ERROR_ALREADY_EXISTS && wrote && read;
+	}
+
+	PE_Log( "selfcheck: unknown check \"%s\"", what );
+	return 0;
 }
 
 /*

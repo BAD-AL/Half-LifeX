@@ -25,6 +25,7 @@ The log is flushed at once for lines with "TEST " in them (sys_xbox.c). tools/ch
 
 #include "common.h"
 #include "testfw.h"
+#include "pe_loader.h"
 #include "mathlib.h"
 #include <math.h>
 #include <stdlib.h>
@@ -240,6 +241,15 @@ static qboolean Test_EngineGet( const char *name, int argc, const char **argv, t
 	if( !Q_stricmp( name, "fps" ))
 	{
 		o->v = t.fps;
+		return true;
+	}
+	if( !Q_stricmp( name, "pecheck" ))
+	{
+		// testexpect "pecheck <table|interlocked|findstruct|find|files>" 1: the loader's replacement functions
+		if( argc < 2 )
+			o->err = TEST_E_BAD_ARGS;
+		else
+			o->v = (float)PE_SelfCheck( argv[1] );
 		return true;
 	}
 	if( !Q_stricmp( name, "key" ) || !Q_stricmp( name, "bind" ))

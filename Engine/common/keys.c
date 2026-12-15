@@ -62,8 +62,8 @@ keyname_t keynames[] =
 {"F3",		K_F3,		"menu_loadgame"	},
 {"F4",		K_F4,		"menu_controls"	},
 {"F5",		K_F5,		"menu_creategame"	},
-{"F6",		K_F6,		"savequick"	},
-{"F7",		K_F7,		"loadquick"	},
+{"F6",		K_F6,		"save quick"	},
+{"F7",		K_F7,		"load quick"	},
 {"F8",		K_F8,		"stop"		},
 {"F9",		K_F9,		""		},
 {"F10",		K_F10,		"menu_main"	},
@@ -374,7 +374,7 @@ static void Key_XboxControllerDefaults( void )
 		{ K_XBOX_B,	"lockon" },	// tap: lock the view onto the closest enemy, tap again to let go
 		{ K_XBOX_X,	"+reload" },
 		{ K_XBOX_Y,	"+use" },
-		{ K_XBOX_BACK,	"savequick" },
+		{ K_XBOX_BACK,	"save quick" },	// the controls list's own name for it, so the row shows this button
 		{ K_XBOX_LSTICK,	"togglewalk" },	// tap: walk on / off (slows the movement and the right stick for fine aiming)
 		{ K_XBOX_RSTICK,	"impulse 100" },	// flashlight
 		{ K_XBOX_LTRIG,	"+duck" },
@@ -410,8 +410,7 @@ static void Key_XboxControllerDefaults( void )
 		{ '5',	"slot5" },
 		{ '6',	"slot6" },
 		{ '7',	"slot7" },
-		{ K_F5,	"savequick" },
-		{ K_F9,	"loadquick" },
+		{ K_F9,	"load quick" },	// (F6 is "save quick" in the key names above: a second keyboard key for it would hide the pad button in the list)
 		{ K_MOUSE1,	"+attack" },
 		{ K_MOUSE2,	"+attack2" },
 		{ K_MWHEELUP,	"invprev" },
@@ -518,6 +517,64 @@ void Key_Bind_f( void )
 	Key_SetBinding( b, cmd );
 }
 
+#ifdef _XBOX
+// the pad buttons the player may leave without a job: everything but Start and the stick clicks
+static qboolean Key_IsRebindablePadButton( int key )
+{
+	switch( key )
+	{
+	case K_XBOX_A: case K_XBOX_B: case K_XBOX_X: case K_XBOX_Y:
+	case K_XBOX_BLACK: case K_XBOX_WHITE: case K_XBOX_LTRIG: case K_XBOX_RTRIG: case K_XBOX_BACK:
+	case K_DPAD_UP: case K_DPAD_DOWN: case K_DPAD_LEFT: case K_DPAD_RIGHT:
+		return true;
+	}
+	return false;
+}
+#endif
+
+static char	*key_snapshot[KEYCOUNT];
+static qboolean	key_snapshotted;
+
+// a test may bind and unbind as it likes: the player's own bindings come back when it ends
+void Key_SnapshotBindings( void )
+{
+	int	i;
+
+	Key_RestoreBindings();	// an earlier snapshot that was never put back
+
+	for( i = 0; i < KEYCOUNT; i++ )
+		key_snapshot[i] = keys[i].binding ? copystring( keys[i].binding ) : NULL;
+	key_snapshotted = true;
+}
+
+void Key_RestoreBindings( void )
+{
+	int	i;
+
+	if( !key_snapshotted ) return;
+
+	for( i = 0; i < KEYCOUNT; i++ )
+	{
+		Key_SetBinding( i, key_snapshot[i] ? key_snapshot[i] : "" );
+		if( key_snapshot[i] )
+		{
+			Mem_Free( key_snapshot[i] );
+			key_snapshot[i] = NULL;
+		}
+	}
+	key_snapshotted = false;
+}
+
+qboolean Key_SaveBindingsTo( const char *name )
+{
+	file_t	*f = FS_Open( name, "w", false );
+
+	if( !f ) return false;
+	Key_WriteBindings( f );
+	FS_Close( f );
+	return true;
+}
+
 /*
 ============
 Key_WriteBindings
@@ -536,7 +593,15 @@ void Key_WriteBindings( file_t *f )
 	for( i = 0; i < /*256*/KEYCOUNT; i++ )  // MARTY
 	{
 		if( !COM_CheckString( keys[i].binding ))
+		{
+#ifdef _XBOX
+			// "unbindall" above gives every empty pad button its default again: say which ones were cleared on purpose
+			// (Start and the two sticks always keep their jobs, so they are not listed)
+			if( Key_IsRebindablePadButton( i ))
+				FS_Printf( f, "unbind %s\n", Key_KeynumToString( i ));
+#endif
 			continue;
+		}
 
 		FS_Printf( f, "bind %s \"%s\"\n", Key_KeynumToString( i ), keys[i].binding );
 	}
@@ -568,6 +633,10 @@ void Key_Bindlist_f( void )
 
 ==============================================================================
 */
+#ifdef _XBOX
+static convar_t	*key_log;	// xbox_logkeys: a line in the log for every button press and what it does (the Cheats menu's "Log buttons")
+#endif
+
 /*
 ===================
 Key_Init
@@ -584,6 +653,10 @@ void Key_Init( void )
 	Cmd_AddCommand( "resetkeys", Key_Reset_f, "reset all keys to their default values" );
 	Cmd_AddCommand( "bindlist", Key_Bindlist_f, "display current key bindings" );
 	Cmd_AddCommand( "makehelp", Key_EnumCmds_f, "write help.txt that contains all console cvars and cmds" ); 
+
+#ifdef _XBOX
+	key_log = Cvar_Get( "xbox_logkeys", "0", 0, "1: write a line to the log for every button press and the action it has (for testing the controls)" );
+#endif
 
 	// setup default binding. "unbindall" from config.cfg will be reset it
 	for( kn = keynames; kn->name; kn++ ) Key_SetBinding( kn->keynum, kn->binding ); 
@@ -697,6 +770,19 @@ void Key_Event( int key, qboolean down )
 	// key was pressed before engine was run
 	if( !keys[key].down && !down )
 		return;
+
+#ifdef _XBOX
+	if( key_log && key_log->value )
+	{
+		const char *act = keys[key].binding;
+		static const char *where[] = { "console", "game", "menu", "message" };
+
+		// the press (not its auto-repeats) and, for a held action (+attack ...), the release
+		if(( down && !keys[key].down ) || ( !down && act && act[0] == '+' ))
+			Con_Printf( "BUTTON %s %s -> %s [%s]\n", Key_KeynumToString( key ), down ? "down" : "up",
+				COM_CheckString( act ) ? act : "(nothing)", where[bound( 0, cls.key_dest, 3 )] );
+	}
+#endif
 
 	kb = keys[key].binding;
 	keys[key].down = down;

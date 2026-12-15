@@ -136,19 +136,7 @@ bool cSysInputXbox::UpdateGamepad(XBGamepadInfo_t *pGamepadInfo, int key)
 
 bool cSysInputXbox::GetButtons(XBGamepadInfo_t *pGamepadInfo, int key)
 {
-	// Button combo to return to the Xbox Dashboard
-	if( m_DefaultGamepad.bAnalogButtons[XINPUT_GAMEPAD_LEFT_TRIGGER] > 0 )
-	{
-		if( m_DefaultGamepad.bAnalogButtons[XINPUT_GAMEPAD_RIGHT_TRIGGER] > 0 )
-        {
-			if( m_DefaultGamepad.bPressedAnalogButtons[XINPUT_GAMEPAD_BLACK] )
-            {
-				pGamepadInfo->iKey = K_XBOX_QCOMBO;
-				pGamepadInfo->iButtonDown = 1;
-				return true;
-			}
-		}
-    }
+	// No dashboard combo here: the console resets itself on left trigger + right trigger + Back + Start, before the game could react
 
 //Check Analog buttons
 if(key <= 7)

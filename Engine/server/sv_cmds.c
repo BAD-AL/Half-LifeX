@@ -402,6 +402,11 @@ SV_Save_f
 
 ==============
 */
+#ifdef _XBOX
+static qboolean sv_quickSaveGo;	// "savequick" has shown its message and waited a frame: now the save itself
+void SV_QuickSave_f( void );
+#endif
+
 void SV_Save_f( void )
 {
 	switch( Cmd_Argc( ))
@@ -410,6 +415,15 @@ void SV_Save_f( void )
 		SV_SaveGame( "new" );
 		break;
 	case 2:
+#ifdef _XBOX
+		// a button bound to "save quick" (that is what the controls list writes) gets the message and the pause too
+		if( !Q_stricmp( Cmd_Argv( 1 ), "quick" ) && !sv_quickSaveGo )
+		{
+			SV_QuickSave_f();
+			break;
+		}
+		sv_quickSaveGo = false;
+#endif
 		SV_SaveGame( Cmd_Argv( 1 ));
 		break;
 	default:
@@ -432,6 +446,9 @@ void SV_QuickSave_f( void )
 {
 #ifdef _XBOX
 	CL_CenterPrint( "Quick saving...", 0.25f );	// the console can't be opened on Xbox
+#endif
+#ifdef _XBOX
+	sv_quickSaveGo = true;	// the "save quick" that comes after the wait is the real one
 #endif
 	Cbuf_AddText( "echo Quick Saving...; wait; save quick" );
 }

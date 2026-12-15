@@ -110,6 +110,15 @@ UI_Controls_GetKeyBindings
 #define UI_KEYSCAN	256
 #endif
 
+// the engine's own defaults used to say "savequick" / "loadquick" where the list says "save quick" / "load quick": the same action
+static bool UI_Controls_SameCommand( const char *a, const char *b )
+{
+	if( !stricmp( a, b )) return true;
+	if(( !stricmp( a, "savequick" ) && !stricmp( b, "save quick" )) || ( !stricmp( a, "save quick" ) && !stricmp( b, "savequick" ))) return true;
+	if(( !stricmp( a, "loadquick" ) && !stricmp( b, "load quick" )) || ( !stricmp( a, "load quick" ) && !stricmp( b, "loadquick" ))) return true;
+	return false;
+}
+
 static void UI_Controls_GetKeyBindings( const char *command, int *twoKeys )
 {
 	int		i, count = 0;
@@ -122,7 +131,7 @@ static void UI_Controls_GetKeyBindings( const char *command, int *twoKeys )
 		b = KEY_GetBinding( i );
 		if( !b ) continue;
 
-		if( !stricmp( command, b ))
+		if( UI_Controls_SameCommand( command, b ))
 		{
 			twoKeys[count] = i;
 			count++;
@@ -372,6 +381,23 @@ static const char *UI_Controls_KeyFunc( int key, int down )
 				)
 			{
 				const char *bindName = uiControls.keysBind[uiControls.keysList.curItem];
+				int	n = 0, k;
+
+				// a row shows two keys: when it has two already, the new key replaces them (otherwise a third would work unseen)
+				for( k = 0; k < UI_KEYSCAN; k++ )
+				{
+					const char *kb = KEY_GetBinding( k );
+					if( kb && UI_Controls_SameCommand( bindName, kb )) n++;
+				}
+				if( n >= 2 )
+				{
+					for( k = 0; k < UI_KEYSCAN; k++ )
+					{
+						const char *kb = KEY_GetBinding( k );
+						if( kb && UI_Controls_SameCommand( bindName, kb )) KEY_SetBinding( k, "" );
+					}
+				}
+
 				sprintf( cmd, "bind \"%s\" \"%s\"\n", KEY_KeynumToString( key ), bindName );
 				CLIENT_COMMAND( TRUE, cmd );
 			}
@@ -583,6 +609,7 @@ static void UI_Controls_Init( void )
 	uiControls.hintMessage.generic.y = 225;
 
 	uiControls.keysList.generic.id = ID_KEYLIST;
+	uiControls.keysList.generic.name = "keylist";	// the tests find the list by this (ui_select)
 	uiControls.keysList.generic.type = QMTYPE_SCROLLLIST;
 	uiControls.keysList.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_SMALLFONT;
 	uiControls.keysList.generic.x = 360;

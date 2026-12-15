@@ -174,6 +174,7 @@ static void Test_Finish( void )
 		Cvar_Set( t.savedName[i], t.savedValue[i] );
 	t.numSaved = 0;
 
+	Key_RestoreBindings();
 	Host_SettingsLocked = false;
 
 	Con_Printf( "TEST %s END pass=%d fail=%d skip=%d ms=%d\n", t.name, t.pass, t.fail, t.skip, (int)(( Sys_DoubleTime() - t.start ) * 1000.0 ));
@@ -241,6 +242,15 @@ static qboolean Test_EngineGet( const char *name, int argc, const char **argv, t
 	if( !Q_stricmp( name, "fps" ))
 	{
 		o->v = t.fps;
+		return true;
+	}
+	if( !Q_stricmp( name, "savefile" ))
+	{
+		// testexpect "savefile <name>" 1: the saved game save\<name>.sav exists
+		if( argc < 2 )
+			o->err = TEST_E_BAD_ARGS;
+		else
+			o->v = FS_FileExists( va( "save\\%s.sav", argv[1] ), true ) ? 1.0f : 0.0f;
 		return true;
 	}
 	if( !Q_stricmp( name, "pecheck" ))
@@ -508,6 +518,7 @@ static void Test_Begin_f( void )
 	t.limit = TEST_DEFAULT_LIMIT / 1000.0;
 	t.active = true;
 	Host_SettingsLocked = true;	// the user's settings files are not touched while a test changes cvars
+	Key_SnapshotBindings();	// ... nor the bindings: they come back at the end
 
 	Cvar_Set( "test_name", t.name );
 	Con_Printf( "TEST %s BEGIN\n", t.name );
@@ -1063,6 +1074,20 @@ static void Test_AnglesDelta_f( void )
 
 	if( fabs( delta - want ) <= tol ) Test_Log( "PASS", TEST_OK, "%s turned %g, wanted %g +- %g", Cmd_Argv( 2 ), delta, want, tol );
 	else Test_Log( "FAIL", TEST_E_WRONG_VALUE, "%s turned %g, wanted %g +- %g", Cmd_Argv( 2 ), delta, want, tol );
+}
+
+// testkeyfile <name>: write the bindings the way config.cfg does, into <name> (then "unbindall" and "exec <name>" is a restart)
+static void Test_KeyFile_f( void )
+{
+	if( Cmd_Argc() < 2 )
+	{
+		Test_Log( "FAIL", TEST_E_BAD_ARGS, "usage: testkeyfile <name>" );
+		return;
+	}
+	if( Key_SaveBindingsTo( Cmd_Argv( 1 )))
+		Test_Log( "PASS", TEST_OK, "the bindings are written to %s", Cmd_Argv( 1 ));
+	else
+		Test_Log( "FAIL", TEST_E_WRONG_VALUE, "could not write %s", Cmd_Argv( 1 ));
 }
 
 static void Test_Bind_f( void )
@@ -1712,3 +1737,4 @@ void Test_Init( void )
 }
 
 #endif // _XBOX
+	Cmd_AddCommand( "testkeyfile", Test_KeyFile_f, "write the bindings as config.cfg does: testkeyfile <name>" );

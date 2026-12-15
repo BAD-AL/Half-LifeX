@@ -400,14 +400,15 @@ void Sys_SendKeyEvents( void )
 
 	int i;
 
-	if( sys_quitAsked ) Sys_Quit();
+	if( sys_quitAsked )
+	{
+		Con_Printf( "quit: asked for by the Quit game menu entry\n" );
+		Sys_Quit();
+	}
 	for(i = 0; i <= 15; i++) //check all the buttons
 	{
 		if(clgame.dllFuncs.IN_XBoxGamepadButtons(&XBGamepadButton, i))
 		{
-			if(XBGamepadButton.iKey == K_XBOX_QCOMBO)
-				Sys_Quit();
-
 			Key_Event(XBGamepadButton.iKey, XBGamepadButton.iButtonDown);
 		}
 	}
@@ -675,6 +676,7 @@ void Sys_Quit( void )
 #ifdef _XBOX
 	LD_LAUNCH_DASHBOARD LaunchData = { XLD_LAUNCH_DASHBOARD_MAIN_MENU };
 
+	Con_Printf( "Sys_Quit: leaving for the dashboard\n" );
 	Sys_LogFlushAlways();
 	Host_Shutdown();	
 	Sys_CloseLog();

@@ -3,8 +3,8 @@
 <link rel="stylesheet" href="../half-life-theme.css"></head><body>
 <header class="hl-header"><div class="hl-logo"><b>&lambda;</b> Half-LifeX</div><nav class="hl-nav"><a href="../TestIdeas.html">Test ideas</a><a href="README.html" class="here">Test theory</a></nav></header>
 
-<h1>Test theory: sample tests written before the tools exist</h1>
-<p>The <code>.cfg</code> files in this folder are tests written as if every command we want already existed. None of them runs today. Writing them shows which commands, state and checks the framework needs. Each file says what it needs at the top. Commands marked <code>(new)</code> in the comments do not exist yet.</p>
+<h1>Test theory: the design, and the sample tests written before the tools</h1>
+<p>The <code>.cfg</code> files in this folder are tests written as if every command we want already existed, before any of it was built. <b>The framework is built now</b> (phases 0 to 5 of <a href="../TestPlan.html">TestPlan.html</a>) and most of these samples run, in changed form, as real scripts in <code>test/tests</code>; the files here are kept as the design record and are <i>not</i> run. Commands marked <code>(new)</code> in the comments were new when they were written. <b>For what exists and how to use it, read the section &ldquo;Test tools&rdquo; in the ReadMe and the scripts in <code>test/tests</code>.</b></p>
 
 <h2>The sample tests</h2>
 <table>
@@ -23,6 +23,16 @@
 <tr><td><code>game_cheats_state.cfg</code></td><td>In game, state</td><td>Getters for map, game, health, armor, flags, weapon, ammo, origin, velocity; noclip movement; the <code>cvar</code> getter; an <code>if</code>/<code>else</code> assertion with <code>testlog</code>.</td></tr>
 <tr><td><code>game_usb_device.cfg</code></td><td>Semi-manual</td><td>The real USB read: <code>testneeds device</code>, <code>testsay</code> prompts, <code>key</code>/<code>bind</code>/<code>kbm</code> getters, skip without a mouse.</td></tr>
 <tr><td><code>sys_memory_fps_abort.cfg</code>, <code>sys_after_abort.cfg</code></td><td>System</td><td>Per-game tight-map table, <code>freemem</code>/<code>minmem</code>/<code>fps</code> floors, snapshot only when it fits (<code>SKIP 203</code>), <code>testabort</code> and a second test that proves input was released.</td></tr>
+</table>
+
+<h3>Which sample became which real script</h3>
+<table>
+<tr><th>Sample here</th><th>Real script in <code>test/tests</code></th><th>Notes</th></tr>
+<tr><td><code>ui_audio_values</code>, <code>ui_advcontrols_hidden</code>, <code>ui_navigation_state</code>, <code>game_kbd_move</code>, <code>game_mouse_look</code>, <code>game_pad_defaults</code>, <code>game_pad_stick</code></td><td>the same names</td><td>Rewritten with the real screen names and labels; they pass on the console.</td></tr>
+<tr><td><code>game_cheats_state</code>, <code>game_save_load</code>, <code>sys_after_abort</code></td><td>the same names</td><td>Cheats: <code>weapons</code> (low 24 bits), <code>movetype</code>, <code>suit</code> getters. Save and load use a save named <code>testfw</code> and the check is the position, not damage.</td></tr>
+<tr><td><code>game_usb_device</code></td><td><code>game_usb_keyboard</code>, <code>game_usb_mouse</code></td><td>Split so each device is tested and skipped on its own.</td></tr>
+<tr><td><code>sys_memory_fps_abort</code></td><td><code>sys_memory_fps</code>, <code>sys_tight_opfor</code>, <code>sys_hold_abort</code></td><td>One generic floor for any map; the tight map of Opposing Force on its own (Blue Shift and Half-Life are not tight at 480p).</td></tr>
+<tr><td><code>ui_mouse_cursor</code>, <code>ui_font_select</code>, <code>ui_dialog_keys</code></td><td>not built</td><td>Not built yet: they need a <code>cursor</code> getter, a way to focus the font spin control and a prompt getter. <code>ui_screens_smoke</code> and <code>ui_snap_screens</code> cover the screens in the meantime.</td></tr>
 </table>
 
 <h2>How a value is verified</h2>
@@ -50,9 +60,10 @@
 <tr><td><code>testmark</code>, <code>testmoved</code>, <code>testangles_delta</code>, <code>testsame</code></td><td>new</td><td>Remember game state, then check displacement, view change or unchanged values. They log <code>TEST VAL</code> and judge on the device with the limits given.</td></tr>
 <tr><td><code>testpixel</code>, <code>testsnap</code></td><td>new</td><td>Probe a pixel; snapshot with a name.</td></tr>
 <tr><td><code>testlimit &lt;ms&gt;</code>, <code>testabort ["reason"]</code>, <code>testsay "&lt;text&gt;"</code></td><td>new</td><td>A watchdog for the whole test (ABORTED 300 / TIMEOUT 100); end the test now, release injected input and restore settings; show a toast and log an INFO line (used only by the semi-manual test).</td></tr>
-<tr><td><code>testneeds menu | game [name|any] | device keyboard|mouse</code></td><td>new</td><td>The requirement forms the samples use. A device that is not open gives SKIP_DEVICE (202).</td></tr>
+<tr><td><code>testneeds menu [game] | game [name|any] | save &lt;name&gt; | device keyboard|mouse</code></td><td>built</td><td>The requirement forms. Another game: SKIP 200; wrong mode or a missing saved game: 201; a device that is not open: 202.</td></tr>
+<tr><td><code>testrunall [stop]</code>, <code>testpace &lt;ms&gt;</code>, <code>testend home</code></td><td>built</td><td>Run every script that fits the state (a script opts out with <code>// runall: skip &lt;why&gt;</code>); a pause before each line while the <code>test_watch</code> setting is on; end the test and go back to the main menu.</td></tr>
 <tr><td><code>testpixelref x y</code>, getter <code>pixeldiff x y</code>, getter <code>cursor</code></td><td>new</td><td>Remember a pixel, then ask whether it changed (0/1); the menu cursor position. The first needs no snapshot.</td></tr>
-<tr><td><code>testget</code> operators</td><td>new</td><td><code>testexpect</code> also takes <code>&amp;</code> (bit test, for <code>flags</code>, <code>buttons</code>, <code>kbm</code>).</td></tr>
+<tr><td><code>testget</code> operators</td><td>built</td><td><code>testexpect</code> also takes <code>&amp;</code> (all of these bits set, for <code>flags</code>, <code>buttons</code>, <code>kbm</code>) and <code>!&amp;</code> (none of them).</td></tr>
 <tr><td><code>testbind</code></td><td>new</td><td>Check a key's binding.</td></tr>
 </table>
 <p>That is about thirty commands, but they are small and most are one-liners over existing functions. The sample tests show a few of them (<code>testtextheight</code>, <code>ui_expect_screen_prompt</code>, <code>resetkeys_defaults</code>) that are probably not worth building; they are marked in the files as optional.</p>
@@ -72,7 +83,7 @@
 <p><b>Flags and rules.</b> No <code>FCVAR_ARCHIVE</code> (or the test state ends up in the user's <code>config.cfg</code>). No user-info or server-info flags (those go out over the network code). Not changeable by the server. Strings from the game (map and weapon names, item labels) are stripped of <code>"</code>, <code>;</code> and newlines before they are stored, because a <code>$cvar</code> substitution that held them could split a command. They are cut at about 127 characters and kept in static buffers, so logging never allocates.</p>
 
 <h2><code>testget</code> names</h2>
-<p>A proposal. The source column is where the value is expected to come from and has not been checked against the code. Names that take arguments are written with them.</p>
+<p>The names were a proposal; most are built (see <code>testfw.c</code>, <code>sv_cmds.c</code>, <code>cl_cmds.c</code>), and a name that is not built gives <code>UNKNOWN_GET</code> (107). The source column is where the value was expected to come from. Names that take arguments are written with them.</p>
 <table>
 <tr><th>Name</th><th>Result</th><th>Source (expected)</th><th>Used for</th></tr>
 <tr><th colspan="4">Level and game</th></tr>
@@ -87,6 +98,7 @@
 <tr><td><code>health</code>, <code>armor</code>, <code>ammo</code>, <code>flags</code></td><td><code>test_val</code></td><td><code>v.health</code>, <code>v.armorvalue</code>, the current weapon's ammo, <code>v.flags</code></td><td>save and load, god mode</td></tr>
 <tr><td><code>onground</code>, <code>ducking</code></td><td>0/1</td><td><code>FL_ONGROUND</code>, <code>FL_DUCKING</code></td><td>jump, duck</td></tr>
 <tr><td><code>weapon</code></td><td><code>test_str</code></td><td>current weapon name</td><td>wheel and slot keys</td></tr>
+<tr><td><code>weapons</code>, <code>movetype</code>, <code>suit</code></td><td><code>test_val</code></td><td><code>v.weapons</code> (low 24 bits: a float cannot hold the suit flag, bit 31), <code>v.movetype</code> (3 walk, 8 noclip), the suit flag</td><td>cheats: give, noclip</td></tr>
 <tr><th colspan="4">View and usercmd (client side)</th></tr>
 <tr><td><code>angles</code></td><td><code>test_x</code> pitch, <code>test_y</code> yaw, <code>test_z</code> roll</td><td>client view angles</td><td>mouse look</td></tr>
 <tr><td><code>fwd</code>, <code>side</code></td><td><code>test_val</code></td><td>last usercmd value after the 32767 scaling</td><td>the WASD bug</td></tr>

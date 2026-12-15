@@ -4,7 +4,7 @@
 <header class="hl-header"><div class="hl-logo"><b>&lambda;</b> Half-LifeX</div><nav class="hl-nav"><a href="customize-look.html">Customize the look</a><a href="menus_and_controller.html">Menus and controller</a><a href="memory_savings.html">Memory savings</a><a href="TestIdeas.html" class="here">Test ideas</a><a href="TestPlan.html">Test plan</a><a href="test_theory/README.html">Test theory</a><a href="../ReadMe.md">Readme</a></nav></header>
 
 <h1>Test ideas</h1>
-<p><b>Status:</b> ideas only. The framework that came out of them is described in <a href="test_theory/README.html">test_theory</a> (sample tests, command and getter lists, result codes), and the order of work is in <a href="TestPlan.html">TestPlan.html</a>. This page is the survey of what we have and what can be tested.</p>
+<p><b>Status:</b> the framework that came out of these ideas is built (see <a href="TestPlan.html">TestPlan.html</a> and the &ldquo;Test tools&rdquo; section of the ReadMe); this page is still the survey it was made from. The design is described in <a href="test_theory/README.html">test_theory</a> (sample tests, command and getter lists, result codes), and the order of work is in <a href="TestPlan.html">TestPlan.html</a>. This page is the survey of what we have and what can be tested.</p>
 <p>This is a plan, not an implementation: no test code exists yet. It lists what was added on the <code>opfor</code> branch, what can be checked by a machine, and in what order it is worth building. The aim is a small set of tests that catch the bugs we actually had, not full coverage. Items marked <b>(verify)</b> are assumptions to check before building on them.</p>
 
 <h2>What we have to work with</h2>
@@ -32,7 +32,7 @@
 <li><b>Menu commands:</b> <code>ui_press</code>, <code>ui_set</code>, <code>ui_focus</code>, <code>ui_key</code>, <code>ui_expect</code>, <code>ui_expect_screen</code>, <code>ui_dump</code>, working on labels not positions, and a name for every screen.</li>
 <li><b>Screenshots and pixels:</b> <code>snapshot [name]</code>, and a one-pixel probe (<code>testget pixel</code>, <code>testpixelref</code> / <code>pixeldiff</code>) that costs no memory.</li>
 <li><b>Safety:</b> settings are saved before a test and restored after it, and the settings file is not written meanwhile; injected input is released when a test ends or is aborted; every test has a time limit.</li>
-<li><b>A host-side analyzer</b> (<code>tools\check_test_log.html</code>, plain JavaScript that runs in a browser, so it needs no install; Node is optional) reads the log (and snapshots) and prints a pass/fail list. It also checks manual sessions from the <code>kbm_debug</code> lines.</li>
+<li><b>A host-side analyzer</b> (<code>test\analysis\check_test_log.html</code>, plain JavaScript that runs in a browser, so it needs no install; Node is optional) reads the log (and snapshots) and prints a pass/fail list. It also checks manual sessions from the <code>kbm_debug</code> lines.</li>
 </ol>
 <p>Screenshots cost memory: a 640 x 480 capture needs about 2.1 MB at once (a 1.2 MB surface plus a 0.9 MB buffer), and <code>of4a3</code> has 1.6 MB free. Take snapshots in the menus and on maps with room, use the pixel probe elsewhere, and record a skip (code 203) when there is not enough memory.</p>
 
@@ -58,7 +58,7 @@
 <p><b>How:</b> a <code>tests\</code> folder with one <code>.cpp</code> per unit and a tiny assert macro, built with the PC compiler (MinGW or MSVC, whichever is installed) and run by a script; no framework is needed. The seam: <code>xbkbm.cpp</code> gets <code>#ifdef XBKBM_HOST</code> replacements for the three XDK calls it uses (<code>XInputGetState</code>-style read, <code>GetTickCount</code>, log). <b>(verify)</b> how many XDK types it uses.</p>
 
 <h2>Layer 2: system tests with a script (xemu first, console second)</h2>
-<p>Each test is a cfg script started by hand from the <b>Tests</b> screen, printing <code>testlog</code> lines through the test commands. The analyzer reads the log afterwards. Sample versions of S1 to S13 and more are in <a href="test_theory/README.html">test_theory</a>. The picture column says where a snapshot adds something the log cannot say; many checks can use a pixel probe or a menu getter instead.</p>
+<p>Each test is a cfg script started by hand from the <b>Tests</b> screen (or all at once with <b>Run all</b>), printing <code>testlog</code> lines through the test commands. The analyzer reads the log afterwards. Sample versions of S1 to S13 and more are in <a href="test_theory/README.html">test_theory</a>. The picture column says where a snapshot adds something the log cannot say; many checks can use a pixel probe or a menu getter instead.</p>
 <table>
 <tr><th>#</th><th>Test</th><th>Steps</th><th>Pass when (log / picture)</th></tr>
 <tr><td>S1</td><td>Boot and menu smoke</td><td>Start, wait for the main menu, snapshot.</td><td>Log has <code>UI folder: D:\UI\</code> and no new <code>couldn't load</code> lines beyond the known <code>min_*</code>/<code>cls_*</code>. Picture is not black (mean brightness above a threshold) and shows the splash.</td></tr>

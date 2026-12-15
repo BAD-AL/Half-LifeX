@@ -29,8 +29,9 @@ The game data is not included. Copy the game folders from your own copies of the
   entities the disc release's library lacks (see Known issues).
 - **Opposing Force:** all 38 campaign maps (Boot camp to the end) load, save and open the pause menu on the Steam
   release with its HD pack, with no crash. All its weapons make their sounds and effects, and the M249 and the sniper rifle
-  can be selected. Lowest free memory while playing: 1.0 MB on `of4a3` (it has no headroom, so expect trouble there in a
-  long fight), then 2.1 MB on `of4a2`, 3.0 MB on `of1a1`; the other maps have 3 MB or more. The Opposing Force
+  can be selected. Lowest free memory while playing (latest tour, 480p, with the HD pack): 1.6 MB on `of4a3` (little
+  headroom, so expect trouble there in a long fight), then 2.7 MB on `of4a2`, 3.6 MB on `of1a1`, and 3.8-3.9 MB on
+  `of3a5`, `of4a4` and `of5a4`; the other maps have 5.5 MB or more. The Opposing Force
   server code is the game's own `opfor.dll`, run by a small loader inside the XBE; see
   [notes/opfor_changes.html](notes/opfor_changes.html).
 - **Saving and loading:** quick save, named saves, load, delete. Saves show up in the Xbox dashboard.
@@ -44,7 +45,7 @@ The game data is not included. Copy the game folders from your own copies of the
 Each game is a folder next to `default.xbe`, named as it is in the install: **`valve`** (Half-Life), **`bshift`** (Blue
 Shift) and **`gearbox`** (Opposing Force). Nothing needs to be renamed or edited. Steam releases (loose files, no `.pak`)
 and disc releases both work. A folder counts as a game when it holds `config.cfg`, `progs.dat`, a `pak0.pak`,
-`liblist.gam` or `gameinfo.txt`.
+`liblist.gam` or `gameinfo.txt`. You can also try adding mod folders next to the valve folder, some of them do work well.
 
 - With two or more games, the main menu has a **game spinner**: left / right go through the games (with a picture and
   the name), A restarts into the one shown. New game, Hazard course and Load game belong to the game that is running and
@@ -58,34 +59,14 @@ and disc releases both work. A folder counts as a game when it holds `config.cfg
 - **Saves are not interchangeable** between the built-in library and a retail DLL (they name the game functions
   differently). After the DLL in use changes for a folder, start a new game; an old save loads with scripted things (doors,
   triggers) dead.
-- **Menu pictures:** the Steam folders do not contain the menu pictures (check boxes, arrows, slider and so on). Put
-  your own in `D:\UI\gfx\shell\`, which every game falls back to. For every way to change the look (title background,
-  game pictures, colors, fonts) see [notes/customize-look.html](notes/customize-look.html).
+- **Menu pictures:** the Steam folders do not contain the menu pictures (check boxes, arrows, slider and so on). This
+  repository ships free replacements (CC0, public domain) in `deploy_assets\UI`: copy that `UI` folder next to
+  `default.xbe` (it becomes `D:\UI\gfx\shell\`, which every game falls back to). To use Valve's own pictures instead,
+  copy them from the CD version's `valve\gfx\shell` (or `bshift`, `gearbox`) over the files there;
+  `deploy_assets\UI\README.txt` explains this. Without these pictures the menu draws with missing textures. For every
+  way to change the look (title background, game pictures, colors, fonts) see
+  [notes/customize-look.html](notes/customize-look.html).
 - **Memory:** a game folder is only read. Settings and saves go to the Xbox's own storage (see Storage below).
-
-### The map list (optional)
-
-The Cheats menu lists the maps of the running game, each labelled `name - title`, and the memory tour visits them; no
-file is needed. A **`maplist.txt`** in the game folder (`D:\bshift\maplist.txt`, exactly that name) is only for putting
-the maps in play order with chapter names. One line per chapter, written `Chapter name | map map map`; a line starting
-with `//` is a comment, and a map that is not in the game is skipped. This is the file for Blue Shift:
-
-```
-// Half-Life: Blue Shift - maps for the memory tour (in this order) and labels for the Cheats menu.
-// One chapter per line: Chapter name | map map map
-Tram | ba_tram1 ba_tram2 ba_tram3
-Security | ba_security1 ba_security2
-Maintenance | ba_maint ba_elevator
-Canal | ba_canal1 ba_canal1b ba_canal2 ba_canal3
-Yard | ba_yard1 ba_yard2 ba_yard3a ba_yard3b ba_yard3 ba_yard4 ba_yard4a ba_yard5 ba_yard5a
-Teleport | ba_teleport1 ba_teleport2
-Xen | ba_xen1 ba_xen2 ba_xen3 ba_xen4 ba_xen5 ba_xen6
-Power | ba_power1 ba_power2
-Finale | ba_outro
-Hazard Course | ba_hazard1 ba_hazard2 ba_hazard3 ba_hazard4 ba_hazard5 ba_hazard6
-```
-
-The same file format works for any other game folder, for example to reorder or rename Half-Life's chapters.
 
 ## HD models (optional)
 
@@ -140,6 +121,13 @@ bindings until then):
 
 A weapon chosen with the D-pad is selected by firing, as on the PC. There is no quick load button; use the Load menu.
 
+In menus: up / down / left / right move the focus, **A** activates, **B** goes back, the triggers page through lists,
+**Y** deletes a save in the Save and Load screens. A on an action in Controls waits for the next button; Start cancels.
+In an Ok / Cancel prompt, **A** is always Ok and **B** is always Cancel; there is nothing to highlight.
+
+In a game the menu's last item is **Quit to main menu** (after a confirmation). The title menu has no Quit, as no
+Xbox game exits to the dashboard from its own menu.
+
 ### Keyboard and mouse
 
 A USB keyboard and mouse work with a controller-port-to-USB adapter (one device per port; a hub is not tested). They
@@ -178,13 +166,6 @@ load); hold it again if you still want it.
 To see what the keyboard sends, put an empty file `kb_debug.txt` in the game folder: every key, button press and move
 value is then written to the log (`enable_log.txt`).
 
-In menus: up / down / left / right move the focus, **A** activates, **B** goes back, the triggers page through lists,
-**Y** deletes a save in the Save and Load screens. A on an action in Controls waits for the next button; Start cancels.
-In an Ok / Cancel prompt, **A** is always Ok and **B** is always Cancel; there is nothing to highlight.
-
-In a game the menu's last item is **Quit to main menu** (after a confirmation). The title menu has no Quit, as no
-Xbox game exits to the dashboard from its own menu.
-
 ## Files next to the XBE (all optional)
 
 Create these empty files in the game folder (`D:\` when the game runs). Without them none of it is visible.
@@ -193,6 +174,7 @@ Create these empty files in the game folder (`D:\` when the game runs). Without 
 |---|---|
 | `enable_cheats.txt` | Adds a **Cheats** button to the in-game main menu and turns `sv_cheats` on. God mode, No clip, No target, Low gravity, All weapons, Health + armor, and a list of every map (with the map's title) that changes level and keeps your inventory. Jumping into a map skips what the game does on arrival, so some start positions need No clip. |
 | `enable_log.txt` | The game writes `halflifex.log` in the game folder. Each line starts with the free memory in KB. Memory reports (pools, large allocations, textures) are written when a level loads, when the client becomes active, on a fatal error and with the `memreport` command. The log is flushed about once a second (every line for the first 30 seconds, and at once for crash information), so a crash loses at most the last second. This should only work on OG XBOX hardware when the game is run from the HDD. From a disc image use the Cheats menu's Log to control (below).|
+|tests/ (folder) | We have the ability to run some tests. they are kept as .cfg files in the test folder. More infor about testing is under the test folder.|
 
 **Logging to a memory card (or from an ISO):** `enable_log.txt` needs a game folder that can be written. From a disc
 image it can't, so with `enable_cheats.txt` present the Cheats menu has a **Log to** control (below Done): None, HDD,
@@ -205,9 +187,8 @@ memory card images, lists what is on them and exports the log. On a real console
 otherwise the log isn't started and a message says how much room there is. A card log stops at 2.75 MB with a "Log
 stopped: card is full" message and the control shows "(full)" (a whole Memory tour is well under that).
 
-**Not usable on a real console yet:** a real memory card is very slow to write, and the test below flushed the log on
-every line (it is now about once a second, which has not been tried on a card), so the game froze for seconds during level loads (a load stalled the sound for 8.8 s and was given up on). Use
-the hard drive (`enable_log.txt`) on hardware. Card logging is for emulators such as xemu, where it works well.
+**Not usable on a real console:** a real memory card is very slow to write. Use the hard drive (`enable_log.txt`) on hardware. 
+Card logging is for emulators such as xemu, where it works well.
 Tested in xemu with cards in two slots, the log rotation, the Memory tour and the deletion of old logs; the 2.75 MB
 stop has not been tested.
 
@@ -237,6 +218,43 @@ so after a crash the last one names the map. `maptour stop` ends it. A whole run
 
 The FPS counter and the free-memory readout at the top right of the screen are off by default. Turn them on with "Show
 debug info" in Configuration / Video / Video options. (A `config.cfg` saved by an earlier build keeps its old setting.)
+
+## Test tools (for developers)
+
+Scripts that run the game and the menus by themselves, check what they find and write the results to the log. They are
+off unless the folder `D:\tests` exists next to `default.xbe`; without it nothing is registered and the menu has no Tests
+item. The scripts to run are in [test/tests](test/tests) (copy that folder with its subfolders to `D:\tests`). They are sorted by
+what they need: `any` (menu or game), `menu`, `game`, `prompts` (a person takes part) and `manual` (set up or run by hand).
+
+- **Run them:** the main menu (and the pause menu in a game) has a **Tests** item. It lists the scripts of one folder: the spinner
+  picks the folder (it starts on `menu + any` in the menu and `game + any` in a game), **A** runs the script highlighted.
+  **Run all** runs the scripts of the folder shown, in turn, and shows a summary; it is greyed out for `manual`, whose scripts
+  are run one at a time. A script that needs special conditions is not in `menu` or `game`: it sits in `prompts`, and asks
+  you to set things up first (for example `prompts/game_move_open_floor` asks you to stand on open floor, best on `ba_yard5a`). **Watch the test** (on by default) slows the menu scripts so a person can follow them. A running test
+  shows its name and step at the top left, and a white "DO:" line when it needs a person to do something.
+- **Results:** the log (`enable_log.txt`, or **Log to** in Cheats) gets `TEST <name> step=<n> PASS|FAIL|SKIP|INFO code=<n>`
+  lines and `TEST <name> END pass= fail= skip=`. `bun test/analysis/check_test_log_cli.js <halflifex.log>` reads them and
+  prints a report ([test/analysis/README.html](test/analysis/README.html)). With the log on, the main menu has a
+  **Quit game** button, so a test run can end cleanly and the whole log is written.
+- **What there is:** framework checks (`fw_*`), menu scripts (`ui_*`: navigation, audio values, hidden options, the Controls list, the Tests folders, screen
+  pictures, pixel colors), game scripts (`game_*`: keyboard, mouse, pad movement, cheats, save and load, pictures,
+  default bindings), system scripts (`sys_*`: memory and frame rate, the tight map of Opposing Force, aborting a
+  test with keys held, a full shutdown). The `prompts` folder holds the scripts that need a person (`game_usb_keyboard`,
+  `game_usb_mouse`, `game_move_open_floor`); `manual` holds the abort and shutdown scripts, `sys_tight_opfor` (Opposing Force
+  only) and `game_key_after_restart` (needs a restart). A few scripts that fail on purpose or are diagnostics also stay out of
+  Run all (`// runall: skip` in the script's first lines). Run from the console: `testrun game/game_save_load`,
+  `testrunall game any`.
+- **Stalls:** a running test that makes no progress for 4 s logs `stall? ...` lines (the wait it is in, the command buffer
+  depth and the next line), so a stuck script names itself in the log.
+- **Skips are not failures:** a script that needs another game, the menu or a game, a USB device or free memory ends with
+  `SKIP` and a code (200 another game, 201 wrong mode, 202 no device, 203 not enough memory).
+- **Pictures:** `testsnap <name> [w h]` writes `D:\shots\<name>.bmp` (default: the screen size, 3.5 MB of free memory
+  needed; a smaller size such as 320 240 needs far less, and the script gets a SKIP when there is no room).
+- **Writing a script:** [notes/test_theory/README.html](notes/test_theory/README.html) lists the commands (`testbegin`,
+  `testexpect`, `testwaitfor`, `kbm_inject`, `padinject`, `ui_press`, ...) and the getters; the scripts in `test/tests`
+  are working examples. The plan and what was built in each phase: [notes/TestPlan.html](notes/TestPlan.html).
+
+The settings files are not written while a test runs (a script that changes a setting puts it back at its end).
 
 ## What changed from the original port
 
@@ -291,7 +309,7 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
 
   The **Adv controls** button is the mouse and keyboard screen (Mouse sensitivity, Reverse mouse, Look spring, Crosshair and Autoaim; see above).
   Controls has one **Done** button (bindings are saved as you set them, so there is nothing to cancel).
-- **Lock On** (right stick click by default, listed in Controls as "Lock on to enemy (tap)"): the view turns smoothly
+- **Lock On** (B by default, listed in Controls as "Lock on to enemy (tap)"): the view turns smoothly
   onto the closest visible enemy in front of you and follows it until you tap again, it dies, or it stays out of sight
   for 1.5 s. Friends are not targeted. The game's bullet aim assist is unchanged. The PS2 version of Half-Life also had
   a lock-on feature, but this is not the same implementation: it is our own, written for this port.
@@ -323,7 +341,7 @@ debug info" in Configuration / Video / Video options. (A `config.cfg` saved by a
 - Blue Shift from the disc release: `env_warpball`, `trigger_playerfreeze` and `monster_rosenberg` are not in the game
   library built into the XBE (the log says `No spawn function for ...`), so the warp effects and the scenes that use
   them are missing. The Steam release runs its own DLL, which has them.
-- Opposing Force `of4a3` has about 1 MB free while playing at 480p. Combat uses more than the tour's idle 15 seconds
+- Opposing Force `of4a3` has about 1.6 MB free while playing at 480p (and 1.0 MB at the lowest point of loading). Combat uses more than the tour's idle 15 seconds
   show; it has not been played through at length.
 - A save written under one game DLL (the built-in library or a retail DLL) can't be loaded under the other; start a
   new game. For example the Steam Blue Shift DLL could not restore the quick save of an earlier build: its doors and
@@ -343,12 +361,3 @@ These included libraries need to be compiled first:
 - MenuUI: the main menu for Xash3D, replicating the original WON menu.
 
 Then build the Engine. The Xbox XDK (build 5933 with Visual Studio .NET 2003 was used) is required and is not included.
-
-## Developer notes
-
-- [notes/memory_savings.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/memory_savings.html): every memory reduction, how it was measured, and the memory tour results for all 95 campaign maps.
-- [notes/customize-look.html](notes/customize-look.html): every way to change the look of the menus (pictures, colors, fonts, the `D:\UI\` folder).
-- [notes/opfor_changes.html](notes/opfor_changes.html): how Opposing Force runs (the retail DLL loader, client events, the game selector, Steam data, HD packs) and its memory results.
-- [notes/client_dll_report.html](notes/client_dll_report.html): why the retail client DLL is not loaded, and what the built-in client has to do instead.
-- [notes/modcheck.html](notes/modcheck.html): a page that tells you what a mod's DLLs need.
-- [notes/menus_and_controller.html](https://htmlpreview.github.io/?https://github.com/BAD-AL/Half-LifeX/blob/xbox-menus/notes/menus_and_controller.html): how the menus were reworked for the pad, and how the cheats menu works.

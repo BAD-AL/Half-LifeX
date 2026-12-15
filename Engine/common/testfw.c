@@ -305,7 +305,7 @@ static qboolean Test_EngineGet( const char *name, int argc, const char **argv, t
 	return false;
 }
 
-// the menu's getters (screen, depth, focus, cursor, item <label> <attribute>): the "ui_get" command of the menu DLL answers in
+// the menu's getters (screen, depth, focus, cursor, item <label> <attribute>, has <list> <start of a row>): the "ui_get" command of the menu DLL answers in
 // test_val / test_str and says which in test_ui
 static qboolean Test_UiGet( const char *name, int argc, const char **argv, testval_t *o )
 {
@@ -314,7 +314,7 @@ static qboolean Test_UiGet( const char *name, int argc, const char **argv, testv
 	int	i;
 
 	if( Q_stricmp( name, "screen" ) && Q_stricmp( name, "depth" ) && Q_stricmp( name, "focus" )
-	&& Q_stricmp( name, "cursor" ) && Q_stricmp( name, "item" ))
+	&& Q_stricmp( name, "cursor" ) && Q_stricmp( name, "item" ) && Q_stricmp( name, "has" ))
 		return false;
 	if( !Cmd_Exists( "ui_get" ))
 	{
@@ -1257,6 +1257,16 @@ static void Test_Needs_f( void )
 	else Test_Log( "FAIL", TEST_E_BAD_ARGS, "testneeds menu [game] | game [name|any] | save <name> | device keyboard|mouse" );
 }
 
+// D:\tests\<name>, for a name that may have a folder in front of it (game/game_save_load.cfg)
+static void Test_ScriptPath( char *path, int size, const char *name )
+{
+	char	*p;
+
+	Q_snprintf( path, size, "D:\\tests\\%s", name );
+	for( p = path; *p; p++ )
+		if( *p == '/' ) *p = '\\';
+}
+
 // testrun <name>: D:\tests\<name>.cfg goes to the front of the command buffer, as exec does
 static void Test_Run_f( void )
 {
@@ -1273,15 +1283,21 @@ static void Test_Run_f( void )
 	}
 	for( p = Cmd_Argv( 1 ); *p; p++ )
 	{
-		if(!(( *p >= 'a' && *p <= 'z' ) || ( *p >= 'A' && *p <= 'Z' ) || ( *p >= '0' && *p <= '9' ) || *p == '_' || *p == '-' || *p == '.' ))
+		// a folder is written with a slash: game/game_save_load
+		if(!(( *p >= 'a' && *p <= 'z' ) || ( *p >= 'A' && *p <= 'Z' ) || ( *p >= '0' && *p <= '9' ) || *p == '_' || *p == '-' || *p == '.' || *p == '/' ))
 		{
 			Con_Printf( "TEST run: bad file name %s\n", Cmd_Argv( 1 ));
 			return;
 		}
 	}
+	if( Q_strstr( Cmd_Argv( 1 ), ".." ))
+	{
+		Con_Printf( "TEST run: bad file name %s\n", Cmd_Argv( 1 ));
+		return;
+	}
 	Q_strncpy( name, Cmd_Argv( 1 ), sizeof( name ));
 	if( !Q_stristr( name, ".cfg" )) Q_strncat( name, ".cfg", sizeof( name ));
-	Q_snprintf( path, sizeof( path ), "D:\\tests\\%s", name );
+	Test_ScriptPath( path, sizeof( path ), name );
 
 	h = CreateFile( path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 	if( h == INVALID_HANDLE_VALUE )
@@ -1374,7 +1390,9 @@ qboolean Test_Waiting( void )
 ================
 testrunall
 
-Every script in D:\tests that fits the state now, in alphabetical order. A script says what it needs with its first
+The scripts that fit the state now, in alphabetical order: from the folders named (testrunall game any), or with no name from
+D:\tests\any, the folder for the state (game or menu) and loose files in D:\tests. The folder "manual" is never run this way.
+A script says what it needs with its first
 "testneeds menu" or "testneeds game" line (none: it runs anywhere), and keeps itself out with a line "// runall: skip <why>"
 in its first 2 KB (scripts that fail on purpose, leave the game, or only make sense in a pair). The next one starts a second
 after the last has ended, whatever it said; a failed menu script stays where it stopped, and the next one begins with menu_main.
@@ -1395,7 +1413,7 @@ static int Test_RunAllKind( const char *name )
 	char		*line, *next;
 	int		kind = 0;
 
-	Q_snprintf( path, sizeof( path ), "D:\\tests\\%s.cfg", name );
+	Test_ScriptPath( path, sizeof( path ), va( "%s.cfg", name ));
 	h = CreateFile( path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
 	if( h == INVALID_HANDLE_VALUE ) return -1;
 	if( !ReadFile( h, buf, 2048, &got, NULL )) got = 0;
@@ -1455,7 +1473,8 @@ static void Test_RunAll_f( void )
 	WIN32_FIND_DATA	fd;
 	HANDLE		h;
 	testval_t	o;
-	int		err, i, kind, inGame, all = 0;
+	int		err, i, f, kind, inGame, all = 0, nfold = 0;
+	const char	*folders[4];
 	char		found[RUNALL_MAX][48];
 	char		list[160];
 
@@ -1479,16 +1498,49 @@ static void Test_RunAll_f( void )
 
 	inGame = ( Test_Value( "mapready", &o, &err ) == 1 && o.v > 0.0f );
 
-	h = FindFirstFile( "D:\\tests\\*.cfg", &fd );
-	if( h != INVALID_HANDLE_VALUE )
+	// the folders to take the scripts from: the ones named, else "any" and the one for the state, plus loose files in D:\tests
+	if( Cmd_Argc() > 1 )
 	{
+		for( i = 1; i < Cmd_Argc() && nfold < 4; i++ )
+		{
+			if( !Q_stricmp( Cmd_Argv( i ), "manual" ))
+			{
+				Con_Printf( "testrunall: the folder manual is run by hand, one test at a time\n" );
+				return;
+			}
+			folders[nfold++] = Cmd_Argv( i );
+		}
+	}
+	else
+	{
+		folders[nfold++] = "";
+		folders[nfold++] = "any";
+		folders[nfold++] = inGame ? "game" : "menu";
+	}
+
+	for( f = 0; f < nfold; f++ )
+	{
+		const char	*dir = folders[f];
+		char		pattern[MAX_PATH];
+
+		if( !dir[0] ) Q_strncpy( pattern, "D:\\tests\\*.cfg", sizeof( pattern ));
+		else Q_snprintf( pattern, sizeof( pattern ), "D:\\tests\\%s\\*.cfg", dir );
+
+		h = FindFirstFile( pattern, &fd );
+		if( h == INVALID_HANDLE_VALUE )
+		{
+			if( dir[0] ) Con_Printf( "TEST runall: no folder %s\n", dir );
+			continue;
+		}
 		do
 		{
 			int	len = (int)strlen( fd.cFileName ) - 4;
+			int	dlen = dir[0] ? (int)strlen( dir ) + 1 : 0;
 
-			if(( fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) || len <= 0 || len >= 48 ) continue;
-			memcpy( found[all], fd.cFileName, len );
-			found[all][len] = 0;
+			if(( fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) || len <= 0 || dlen + len >= 48 ) continue;
+			if( dir[0] ) Q_snprintf( found[all], 48, "%s/", dir );
+			memcpy( found[all] + dlen, fd.cFileName, len );
+			found[all][dlen + len] = 0;
 			all++;
 		} while( all < RUNALL_MAX && FindNextFile( h, &fd ));
 		FindClose( h );
@@ -1773,6 +1825,7 @@ void Test_Init( void )
 	Cmd_AddCommand( "testmark", Test_Mark_f, "remember position and view: testmark [name]" );
 	Cmd_AddCommand( "testmoved", Test_Moved_f, "testmoved <mark> forward|back|right|left|any <min> <max>" );
 	Cmd_AddCommand( "testangles_delta", Test_AnglesDelta_f, "testangles_delta <mark> yaw|pitch <expected> [tol]" );
+	Cmd_AddCommand( "testkeyfile", Test_KeyFile_f, "write the bindings as config.cfg does: testkeyfile <name>" );
 	Cmd_AddCommand( "testbind", Test_Bind_f, "the key's binding is this: testbind <key> \"<command>\"" );
 	Cmd_AddCommand( "testrunall", Test_RunAll_f, "run every test that fits the state: testrunall [stop]" );
 	Cmd_AddCommand( "testsay", Test_Say_f, "ask the person at the console to do something: testsay <text> (no text clears it)" );
@@ -1785,4 +1838,3 @@ void Test_Init( void )
 }
 
 #endif // _XBOX
-	Cmd_AddCommand( "testkeyfile", Test_KeyFile_f, "write the bindings as config.cfg does: testkeyfile <name>" );

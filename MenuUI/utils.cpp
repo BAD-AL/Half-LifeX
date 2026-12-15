@@ -2354,6 +2354,7 @@ static const char *s_xboxBannerTitles[][2] =
 	{ "head_newgame",		"New game" },
 	{ "head_save",		"Save game" },
 	{ "head_saveload",		"Save/load game" },
+	{ "head_tests",		"Tests" },
 	{ "head_video",		"Video" },
 	{ "head_vidmodes",		"Video modes" },
 	{ "head_vidoptions",	"Video options" },

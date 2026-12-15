@@ -179,6 +179,66 @@ static void UI_Test_Press_f( void )
 	UI_KeyEvent( K_XBOX_A, 0 );
 }
 
+// a row of a list begins with a text: the colour codes (^6 ... ^7) are not counted, case does not matter
+static bool UI_Test_RowStarts( const char *row, const char *start )
+{
+	int	n = (int)strlen( start );
+
+	while( *row )
+	{
+		if( row[0] == '^' && row[1] >= '0' && row[1] <= '9' )
+		{
+			row += 2;
+			continue;
+		}
+		break;
+	}
+	return !strnicmp( row, start, n );
+}
+
+// the row of a list that begins with a text, or -1
+static int UI_Test_FindRow( menuScrollList_s *sl, const char *start )
+{
+	for( int i = 0; sl->itemNames && i < sl->numItems; i++ )
+		if( sl->itemNames[i] && UI_Test_RowStarts( sl->itemNames[i], start ))
+			return i;
+	return -1;
+}
+
+// ui_select <list> "<start of a row>": the row becomes the current one of that list (the lists have a one-word name: keylist, testlist)
+static void UI_Test_Select_f( void )
+{
+	menuFramework_s	*menu = UI_Test_Menu( "ui_select" );
+	menuCommon_s	*item;
+	menuScrollList_s	*sl;
+	const char	*start = UI_Test_Label( 2, CMD_ARGC() - 1 );
+	int		row;
+
+	if( !menu ) return;
+	if( CMD_ARGC() < 3 )
+	{
+		UI_Test_Report( "FAIL", T_BAD_ARGS, "usage: ui_select <list> \"<start of a row>\"" );
+		return;
+	}
+	if(( item = UI_Test_Item( menu, "ui_select", CMD_ARGV( 1 ))) == NULL ) return;
+	if( item->type != QMTYPE_SCROLLLIST )
+	{
+		UI_Test_Report( "FAIL", T_BAD_ARGS, "ui_select: \"%s\" is not a list", CMD_ARGV( 1 ));
+		return;
+	}
+	sl = (menuScrollList_s *)item;
+	row = UI_Test_FindRow( sl, start );
+	if( row < 0 )
+	{
+		UI_Test_Report( "FAIL", T_NO_ITEM, "ui_select: no row \"%s\" in %s", start, CMD_ARGV( 1 ));
+		return;
+	}
+	sl->curItem = row;
+	if( sl->curItem < sl->topItem ) sl->topItem = sl->curItem;
+	if( sl->numRows > 0 && sl->curItem >= sl->topItem + sl->numRows ) sl->topItem = sl->curItem - sl->numRows + 1;
+	UI_Test_Report( "PASS", T_PASS, "%s: row %d is \"%s\"", CMD_ARGV( 1 ), row, start );
+}
+
 static void UI_Test_KeyReset_f( void )
 {
 	UI_Test_ResetKeys();
@@ -423,6 +483,19 @@ static void UI_Test_Get_f( void )
 		CVAR_SET_STRING( "test_str", ( item && item->name ) ? item->name : "" );
 		UI_Test_Answer( "str" );
 	}
+	else if( !stricmp( what, "has" ) && CMD_ARGC() >= 4 )
+	{
+		// has <list> <start of a row>: 1 when the list has such a row, else 0 (a check that a row is there, or is not)
+		menuCommon_s *item = UI_Test_Find( menu, CMD_ARGV( 2 ));
+
+		if( !item || item->type != QMTYPE_SCROLLLIST )
+		{
+			UI_Test_Answer( "noitem" );
+			return;
+		}
+		CVAR_SET_FLOAT( "test_val", UI_Test_FindRow(( menuScrollList_s * )item, UI_Test_Label( 3, CMD_ARGC() - 1 )) >= 0 ? 1.0f : 0.0f );
+		UI_Test_Answer( "num" );
+	}
 	else if( !stricmp( what, "item" ) && CMD_ARGC() >= 4 )
 	{
 		// item <label words> <attribute>
@@ -475,6 +548,7 @@ void UI_Test_Init( void )
 	Cmd_AddCommand( "ui_expect", UI_Test_Expect_f );
 	Cmd_AddCommand( "ui_expect_screen", UI_Test_ExpectScreen_f );
 	Cmd_AddCommand( "ui_dump", UI_Test_Dump_f );
+	Cmd_AddCommand( "ui_select", UI_Test_Select_f );
 	Cmd_AddCommand( "ui_get", UI_Test_Get_f );
 	Cmd_AddCommand( "ui_keyreset", UI_Test_KeyReset_f );
 

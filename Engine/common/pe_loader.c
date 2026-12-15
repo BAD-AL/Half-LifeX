@@ -1401,8 +1401,8 @@ int PE_SelfCheck( const char *what )
 		int		n = 0, bad = 0, closeOk, nomatch;
 
 		memset( &fd, 0, sizeof( fd ));
-		h = shim_FindFirstFileA( "/tests/*.cfg", &fd );
-		if( h == INVALID_HANDLE_VALUE ) { PE_Log( "selfcheck find: FindFirstFile found nothing in /tests (error %u)", GetLastError() ); return 0; }
+		h = shim_FindFirstFileA( "/tests/any/*.cfg", &fd );
+		if( h == INVALID_HANDLE_VALUE ) { PE_Log( "selfcheck find: FindFirstFile found nothing in /tests/any (error %u)", GetLastError() ); return 0; }
 		do
 		{
 			int len = (int)Q_strlen( fd.cFileName );
@@ -1431,14 +1431,14 @@ int PE_SelfCheck( const char *what )
 		DWORD		e1, e2, e3, e4;
 
 		// leftovers of an earlier run first (their results are not part of the check)
-		rm1 = RemoveDirectory( "D:\tests\pecheck_dir" ); e1 = rm1 ? 0 : GetLastError();
-		rm2 = ( remove( "D:\tests\pecheck.tmp" ) == 0 ); e2 = rm2 ? 0 : GetLastError();
+		rm1 = RemoveDirectory( "D:\\tests\\pecheck_dir" ); e1 = rm1 ? 0 : GetLastError();
+		rm2 = ( remove( "D:\\tests\\pecheck.tmp" ) == 0 ); e2 = rm2 ? 0 : GetLastError();
 		mk = shim_CreateDirectoryA( "/tests/pecheck_dir", NULL );
 		err = mk ? 0 : GetLastError();
 		again = shim_CreateDirectoryA( "/tests/pecheck_dir", NULL );
 		if( !mk && err == ERROR_ALREADY_EXISTS ) mk = 2;	// left by an earlier run (this console cannot remove it with RemoveDirectory): it exists, which is the answer
 		err = GetLastError();
-		rm3 = RemoveDirectory( "D:\tests\pecheck_dir" ); e3 = rm3 ? 0 : GetLastError();
+		rm3 = RemoveDirectory( "D:\\tests\\pecheck_dir" ); e3 = rm3 ? 0 : GetLastError();
 
 		h = shim_CreateFileA( "/tests/pecheck.tmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
 		if( h != INVALID_HANDLE_VALUE )
@@ -1454,7 +1454,7 @@ int PE_SelfCheck( const char *what )
 			read = shim_ReadFile( h, back, 3, &got, NULL ) && got == 3 && !Q_strncmp( back, data, 3 );
 			shim_CloseHandle( h );
 		}
-		rm4 = ( remove( "D:\tests\pecheck.tmp" ) == 0 ); e4 = rm4 ? 0 : GetLastError();
+		rm4 = ( remove( "D:\\tests\\pecheck.tmp" ) == 0 ); e4 = rm4 ? 0 : GetLastError();
 		PE_Log( "selfcheck files: clean up before: folder %s (error %u), file %s (error %u); after: folder %s (error %u), file %s (error %u)",
 			rm1 ? "removed" : "not removed", e1, rm2 ? "removed" : "not removed", e2, rm3 ? "removed" : "not removed", e3, rm4 ? "removed" : "not removed", e4 );
 		PE_Log( "selfcheck files: folder made %s, made again %s (error %u, expected 183), file written %s, read back %s",

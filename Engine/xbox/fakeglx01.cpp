@@ -25,6 +25,53 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "xgraphics.h"
 #include <vector>
 
+// WHY THIS EXISTS: soft green (and pink) blocks showed up in the lightmaps of some maps, c1a1f in Half-Life for one, when you walked in
+// from another map, and not after loading a save. They came from the lightmap pieces the engine rewrites while lights animate (flicker,
+// pulse): small rectangles of odd sizes at odd positions (2x2, 9x15, 14x17, ... in a 128x128 texture). XGSwizzleRect put wrong pixels into
+// those. Found by showing only the lightmaps (r_lightmap 1): the blocks were there in every texture mode, and gone with r_dynamic 0, which
+// stops the rewrites. Writing the rectangle pixel by pixel ourselves made them go away. This needs no extra memory, unlike the linear copy
+// of every lightmap that this code kept before commit 6411c77 (it ran c2a5e out of memory).
+// Writes a w x h rectangle of src (pitch bytes per row) into a swizzled power-of-two texture at (x0,y0). Returns false when the size is not
+// a power of two or the pixel size is not 1, 2 or 4 bytes (the caller then uses XGSwizzleRect).
+static bool FGL_SwizzleSub( const char *src, int pitch, int w, int h, void *dst, int texW, int texH, int x0, int y0, int bytes )
+{
+	unsigned	maskU = 0, maskV = 0, bit = 1, u0 = 0, v = 0, b;
+	int		tw = texW, th = texH, x, y;
+
+	if( texW < 1 || texH < 1 || ( texW & ( texW - 1 )) || ( texH & ( texH - 1 )) || ( bytes != 1 && bytes != 2 && bytes != 4 ))
+		return false;
+
+	// the bits of x and y alternate (x first) from the lowest; when one runs out the other goes on alone
+	while( tw > 1 || th > 1 )
+	{
+		if( tw > 1 ) { maskU |= bit; bit <<= 1; tw >>= 1; }
+		if( th > 1 ) { maskV |= bit; bit <<= 1; th >>= 1; }
+	}
+
+	// spread x0 and y0 over the mask bits
+	for( b = 1, x = 0; b; b <<= 1 ) if( maskU & b ) { if(( x0 >> x ) & 1 ) u0 |= b; x++; }
+	for( b = 1, y = 0; b; b <<= 1 ) if( maskV & b ) { if(( y0 >> y ) & 1 ) v |= b; y++; }
+
+	for( y = 0; y < h; y++ )
+	{
+		const char	*row = src + y * pitch;
+		unsigned	u = u0;
+
+		for( x = 0; x < w; x++ )
+		{
+			char	*d = (char *)dst + ( u | v ) * bytes;
+			const char	*sp = row + x * bytes;
+
+			if( bytes == 4 ) *(int *)d = *(const int *)sp;
+			else if( bytes == 2 ) *(short *)d = *(const short *)sp;
+			else *d = *sp;
+			u = ( u - maskU ) & maskU;
+		}
+		v = ( v - maskV ) & maskV;
+	}
+	return true;
+}
+
 // TODO Fix these warnings instead of disableing them
 #pragma warning( disable : 4273 )
 #pragma warning( disable : 4244 )
@@ -2882,8 +2929,12 @@ public:
 
 		if( pMipMap->LockRect( level, &lrDirect, NULL, 0 ) == D3D_OK )
 		{
-			XGSwizzleRect( compatablePixels, compatablePixelsPitch, &rcSrc, lrDirect.pBits,
-				desc.Width, desc.Height, &ptDst, bytes );
+			// FGL_SwizzleSub writes the rectangle pixel by pixel into the swizzled texture (power-of-two sizes);
+			// XGSwizzleRect gave wrong colours for the small, odd-sized lightmap pieces of animated lights.
+			if( !FGL_SwizzleSub( compatablePixels, compatablePixelsPitch, width, height, lrDirect.pBits, desc.Width, desc.Height, xoffset, yoffset, bytes ))
+				XGSwizzleRect( compatablePixels, compatablePixelsPitch, &rcSrc, lrDirect.pBits,
+					desc.Width, desc.Height, &ptDst, bytes );
+
 			pMipMap->UnlockRect( level );
 		}
 		return;

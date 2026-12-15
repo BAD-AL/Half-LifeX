@@ -52,6 +52,9 @@ qboolean Test_Waiting( void );			// Cbuf_Execute: a testwait / testwaitfor is pe
 void Test_Report( const char *level, int code, const char *text );	// the menu's test commands: one step in the log
 void Test_Draw( void );				// top left of the screen: the running test, or how the last one ended
 qboolean Cbuf_IsExecuting( void );		// cmd.c: a script line is running
+void Cbuf_ResetDepth( void );			// cmd.c: after an aborted frame nothing is inside Cbuf_Execute
+int Cbuf_Depth( void );				// cmd.c: how deep Cbuf_Execute is (the stall report)
+const char *Cbuf_Peek( void );			// cmd.c: the start of the text waiting in the buffer (the stall report)
 int Cbuf_Size( void );				// cmd.c: the command buffer, so injected keys run before the rest of the script
 void Cbuf_MoveToFront( int from );
 void Test_Frame( void );				// once a frame: watchdog, frame rate

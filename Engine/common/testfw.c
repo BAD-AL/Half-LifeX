@@ -1593,6 +1593,52 @@ Test_Frame
 Once a frame, from Host_Frame: the frame rate, and the watchdog of the running test.
 ================
 */
+/*
+================
+Test_StallReport
+
+A running test whose script has not moved for 4 seconds (no new step, nothing taken from the command buffer) says why, once a second,
+at most 8 times: the wait it is in, the depth of Cbuf_Execute and the line it would run next. Nothing else is touched: a test that
+is only waiting (testwait, testwaitfor, testpace) is also reported, with its wait, so a long wait is not mistaken for a stall.
+================
+*/
+static void Test_StallReport( double now )
+{
+	static int	lastStep = -1, lastSize = -1, lastSerial = -1, reports;
+	static double	changedAt, nextAt;
+	char		next[72];
+	int		size = Cbuf_Size();
+	const char	*p = Cbuf_Peek();
+	int		i;
+
+	if( !t.active )
+	{
+		lastSerial = -1;
+		return;
+	}
+	if( t.step != lastStep || size != lastSize || t.serial != lastSerial )
+	{
+		lastStep = t.step;
+		lastSize = size;
+		lastSerial = t.serial;
+		changedAt = now;
+		nextAt = now + 4.0;
+		reports = 0;
+		return;
+	}
+	if( now - changedAt < 4.0 || now < nextAt || reports >= 8 ) return;
+
+	nextAt = now + 1.0;
+	reports++;
+	for( i = 0; i < (int)sizeof( next ) - 1 && p[i] && p[i] != '\n' && p[i] != '\r'; i++ )
+		next[i] = p[i];
+	next[i] = 0;
+	Test_Clean( next );
+	Test_Log( "INFO", TEST_INFO, "stall? %d s without progress: wait kind %d (%s %s %s), buffer %d bytes, Cbuf depth %d, snap %d, next \"%s\"",
+		(int)( now - changedAt ), t.waitKind, t.waitSpec, t.waitOp, t.waitValue, size, Cbuf_Depth(), t.snapPending ? 1 : 0, next );
+	lastStep = t.step;	// the report is a step too: it is not progress
+}
+
 void Test_Frame( void )
 {
 	double	now;
@@ -1623,6 +1669,8 @@ void Test_Frame( void )
 
 	if( t.active && now - t.start > t.limit )
 		Test_Abort( "FAIL", TEST_E_TIMEOUT, va( "test limit of %d s reached", (int)t.limit ));
+
+	Test_StallReport( now );
 
 	Test_RunAllFrame();
 }

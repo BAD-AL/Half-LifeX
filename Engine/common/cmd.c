@@ -173,6 +173,23 @@ qboolean Cbuf_IsExecuting( void )
 {
 	return cbuf_depth > 0;
 }
+
+// the stall report of the test framework (testfw.c): how deep Cbuf_Execute is, and the text that is waiting in the buffer
+int Cbuf_Depth( void )
+{
+	return cbuf_depth;
+}
+
+// the frame was aborted (longjmp in Host_AbortCurrentFrame): nothing is inside Cbuf_Execute any more
+void Cbuf_ResetDepth( void )
+{
+	cbuf_depth = 0;
+}
+
+const char *Cbuf_Peek( void )
+{
+	return cmd_text.cursize ? (const char *)cmd_text.data : "";
+}
 #endif
 
 void Cbuf_Execute( void )

@@ -69,11 +69,6 @@ typedef struct
 
 static uiCheats_t	uiCheats;
 
-// What the toggles were last set to. The engine commands only toggle and tell nobody, so the menu keeps count;
-// a new level starts with them off again.
-static int	s_god, s_noclip, s_notarget;
-static float	s_lastTime;
-
 // "Log to": the device the log goes to. The engine (sys_xbox.c) tells which devices exist (xbox_logavail, a bit
 // mask), where it logs now (xbox_logdev, 0 none, 1 hard drive, 2 .. 9 cards 1A .. 4B) and whether a card log
 // stopped (xbox_logfull). Leaving the menu starts the logging (logto command); after that it can't change.
@@ -215,9 +210,17 @@ static const char *UI_Cheats_ChapterOf( const char *map )
 static void UI_Cheats_Labels( void )
 {
 	sprintf( uiCheats.gravityText, "Low gravity: %s", CVAR_GET_FLOAT( "sv_gravity" ) < 800.0f ? "ON" : "off" );
-	sprintf( uiCheats.godText, "God mode: %s", s_god ? "ON" : "off" );
-	sprintf( uiCheats.noclipText, "No clip: %s", s_noclip ? "ON" : "off" );
-	sprintf( uiCheats.notargetText, "No target: %s", s_notarget ? "ON" : "off" );
+	sprintf( uiCheats.godText, "God mode: %s", CVAR_GET_FLOAT( "xbox_god" ) > 0.0f ? "ON" : "off" );
+	sprintf( uiCheats.noclipText, "No clip: %s", CVAR_GET_FLOAT( "xbox_noclip" ) > 0.0f ? "ON" : "off" );
+	sprintf( uiCheats.notargetText, "No target: %s", CVAR_GET_FLOAT( "xbox_notarget" ) > 0.0f ? "ON" : "off" );
+}
+
+// The engine commands god, noclip and notarget only toggle, and the game clears them on death or respawn, so the labels
+// follow the real state the engine publishes every frame (xbox_god, xbox_noclip, xbox_notarget in sv_main.c).
+static void UI_Cheats_Draw( void )
+{
+	UI_Cheats_Labels();
+	UI_DrawMenu( &uiCheats.menu );
 }
 
 static int UI_Cheats_CompareMaps( const void *a, const void *b )
@@ -532,18 +535,12 @@ static void UI_Cheats_Callback( void *self, int event )
 	{
 	case ID_GOD:
 		CLIENT_COMMAND( FALSE, "god\n" );
-		s_god = !s_god;
-		UI_Cheats_Labels();
 		break;
 	case ID_NOCLIP:
 		CLIENT_COMMAND( FALSE, "noclip\n" );
-		s_noclip = !s_noclip;
-		UI_Cheats_Labels();
 		break;
 	case ID_NOTARGET:
 		CLIENT_COMMAND( FALSE, "notarget\n" );
-		s_notarget = !s_notarget;
-		UI_Cheats_Labels();
 		break;
 	case ID_GRAVITY:
 		// Xen gravity: the game puts it back to normal (800) when a level loads
@@ -613,6 +610,7 @@ static void UI_Cheats_Init( void )
 
 	uiCheats.menu.vidInitFunc = UI_Cheats_Init;
 	uiCheats.menu.closeFunc = UI_Cheats_LogApply;
+	uiCheats.menu.drawFunc = UI_Cheats_Draw;	// the engine publishes the real state (xbox_god, xbox_noclip, xbox_notarget)
 
 	UI_Cheats_Labels();
 	UI_Cheats_GetMapList();
@@ -703,11 +701,6 @@ void UI_Cheats_Precache( void )
 
 void UI_Cheats_Menu( void )
 {
-	// the toggles are per level: time starting over means a new level
-	if( gpGlobals->time < s_lastTime )
-		s_god = s_noclip = s_notarget = 0;
-	s_lastTime = gpGlobals->time;
-
 	UI_Cheats_Precache();
 	UI_Cheats_Init();
 

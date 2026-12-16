@@ -24,6 +24,13 @@ cheats enabled (the game DLL reads sv_cheats once per level).
 #define ID_GRAVITY		10
 #define ID_TOUR		11
 #define ID_LOGTO		12
+#define ID_COMMANDS	13
+#define ID_CMDLIST	14
+#define ID_CMDDONE	15
+
+#define CHEAT_MAXCMDS	32
+#define CHEAT_CMDLEN	96
+#define CHEAT_CMDLABEL	48
 
 #define CHEAT_MAXMAPS	200
 #define CHEAT_MAPLEN	32
@@ -42,6 +49,7 @@ typedef struct
 	menuPicButton_s	weapons;
 	menuPicButton_s	heal;
 	menuPicButton_s	tour;
+	menuPicButton_s	commands;
 	menuPicButton_s	done;
 	menuSpinControl_s	logTo;
 
@@ -53,6 +61,7 @@ typedef struct
 	char		notargetText[32];
 	char		gravityText[32];
 
+	int		numCmds;	// lines of enable_cheats.txt that are commands
 	char		mapName[CHEAT_MAXMAPS][CHEAT_MAPLEN];
 	char		mapLabel[CHEAT_MAXMAPS][64];
 	const char	*mapPtr[CHEAT_MAXMAPS + 1];
@@ -345,6 +354,167 @@ static void UI_Cheats_GetMapList( void )
 	uiCheats.mapList.itemNames = uiCheats.mapPtr;
 }
 
+// The commands from D:\enable_cheats.txt: one per line, "Label | command" (the command may hold several, split by ;),
+// or just the command. Blank lines and lines starting with // or # are skipped. The Commands screen lists them.
+typedef struct
+{
+	menuFramework_s	menu;
+	menuBitmap_s	background;
+	menuBitmap_s	banner;
+	menuAction_s	hintMessage;
+	menuPicButton_s	done;
+	menuScrollList_s	list;
+
+	char		label[CHEAT_MAXCMDS][CHEAT_CMDLABEL];
+	char		cmd[CHEAT_MAXCMDS][CHEAT_CMDLEN];
+	const char	*ptr[CHEAT_MAXCMDS + 1];
+	int		count;
+} uiCheatCmds_t;
+
+static uiCheatCmds_t	uiCmds;
+
+static void UI_Cheats_ReadCommands( void )
+{
+	FILE	*f;
+	char	line[256];
+
+	uiCmds.count = 0;
+	uiCmds.ptr[0] = NULL;
+
+#ifdef _XBOX
+	f = fopen( "D:\\enable_cheats.txt", "rb" );
+	if( !f ) return;
+
+	while( uiCmds.count < CHEAT_MAXCMDS && fgets( line, sizeof( line ), f ))
+	{
+		char	*p = line, *bar, *end;
+		int	n = uiCmds.count;
+
+		while( *p == ' ' || *p == '\t' ) p++;
+		end = p + strlen( p );
+		while( end > p && ( end[-1] == '\r' || end[-1] == '\n' || end[-1] == ' ' || end[-1] == '\t' )) end--;
+		*end = 0;
+
+		if( !*p || *p == '#' || ( p[0] == '/' && p[1] == '/' )) continue;
+
+		bar = strchr( p, '|' );
+		if( bar )
+		{
+			char	*le = bar, *c = bar + 1;
+
+			while( le > p && ( le[-1] == ' ' || le[-1] == '\t' )) le--;
+			*le = 0;
+			while( *c == ' ' || *c == '\t' ) c++;
+			if( !*c ) continue;
+			strncpy( uiCmds.label[n], p, CHEAT_CMDLABEL - 1 );
+			strncpy( uiCmds.cmd[n], c, CHEAT_CMDLEN - 1 );
+		}
+		else
+		{
+			strncpy( uiCmds.label[n], p, CHEAT_CMDLABEL - 1 );
+			strncpy( uiCmds.cmd[n], p, CHEAT_CMDLEN - 1 );
+		}
+		uiCmds.label[n][CHEAT_CMDLABEL - 1] = 0;
+		uiCmds.cmd[n][CHEAT_CMDLEN - 1] = 0;
+		if( !uiCmds.label[n][0] ) strcpy( uiCmds.label[n], uiCmds.cmd[n] );
+
+		uiCmds.ptr[n] = uiCmds.label[n];
+		uiCmds.count++;
+		uiCmds.ptr[uiCmds.count] = NULL;
+	}
+	fclose( f );
+#endif
+}
+
+static void UI_CheatCmds_Callback( void *self, int event )
+{
+	menuCommon_s	*item = (menuCommon_s *)self;
+
+	if( event != QM_ACTIVATED ) return;
+
+	if( item->id == ID_CMDDONE )
+		UI_PopMenu();
+	else if( item->id == ID_CMDLIST && uiCmds.ptr[uiCmds.list.curItem] )
+	{
+		char	cmd[CHEAT_CMDLEN + 2];
+
+		_snprintf( cmd, sizeof( cmd ) - 1, "%s\n", uiCmds.cmd[uiCmds.list.curItem] );
+		cmd[sizeof( cmd ) - 1] = 0;
+		CLIENT_COMMAND( FALSE, cmd );
+		UI_CloseMenu();
+	}
+}
+
+static void UI_CheatCmds_Init( void )
+{
+	// keep the entries read when the menu is only rebuilt (video change)
+	int	count = uiCmds.count;
+
+	if( !count ) UI_Cheats_ReadCommands();
+
+	uiCmds.menu.vidInitFunc = UI_CheatCmds_Init;
+
+	uiCmds.background.generic.id = ID_BACKGROUND;
+	uiCmds.background.generic.type = QMTYPE_BITMAP;
+	uiCmds.background.generic.flags = QMF_INACTIVE;
+	uiCmds.background.generic.x = 0;
+	uiCmds.background.generic.y = 0;
+	uiCmds.background.generic.width = 1024;
+	uiCmds.background.generic.height = 768;
+	uiCmds.background.pic = ART_BACKGROUND;
+
+	uiCmds.banner.generic.id = ID_BANNER;
+	uiCmds.banner.generic.type = QMTYPE_BITMAP;
+	uiCmds.banner.generic.flags = QMF_INACTIVE|QMF_DRAW_ADDITIVE;
+	uiCmds.banner.generic.x = UI_BANNER_POSX;
+	uiCmds.banner.generic.y = UI_BANNER_POSY;
+	uiCmds.banner.generic.width = UI_BANNER_WIDTH;
+	uiCmds.banner.generic.height = UI_BANNER_HEIGHT;
+	uiCmds.banner.pic = ART_BANNER;
+
+	uiCmds.done.generic.id = ID_CMDDONE;
+	uiCmds.done.generic.type = QMTYPE_BM_BUTTON;
+	uiCmds.done.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
+	uiCmds.done.generic.name = "Done";
+	uiCmds.done.generic.statusText = "Go back";
+	uiCmds.done.generic.x = 72;
+	uiCmds.done.generic.y = 580;
+	uiCmds.done.generic.callback = UI_CheatCmds_Callback;
+	UI_UtilSetupPicButton( &uiCmds.done, PC_CONFIG );
+
+	uiCmds.hintMessage.generic.id = ID_MSGHINT;
+	uiCmds.hintMessage.generic.type = QMTYPE_ACTION;
+	uiCmds.hintMessage.generic.flags = QMF_INACTIVE|QMF_SMALLFONT;
+	uiCmds.hintMessage.generic.color = uiColorHelp;
+	uiCmds.hintMessage.generic.name = "Run command (A):";
+	uiCmds.hintMessage.generic.x = 560;
+	uiCmds.hintMessage.generic.y = 225;
+
+	uiCmds.list.generic.id = ID_CMDLIST;
+	uiCmds.list.generic.type = QMTYPE_SCROLLLIST;
+	uiCmds.list.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_SMALLFONT;
+	uiCmds.list.generic.x = 560;
+	uiCmds.list.generic.y = 255;
+	uiCmds.list.generic.width = 440;
+	uiCmds.list.generic.height = 360;
+	uiCmds.list.generic.callback = UI_CheatCmds_Callback;
+	uiCmds.list.itemNames = uiCmds.ptr;
+
+	UI_AddItem( &uiCmds.menu, (void *)&uiCmds.background );
+	UI_AddItem( &uiCmds.menu, (void *)&uiCmds.banner );
+	UI_AddItem( &uiCmds.menu, (void *)&uiCmds.done );
+	UI_AddItem( &uiCmds.menu, (void *)&uiCmds.hintMessage );
+	UI_AddItem( &uiCmds.menu, (void *)&uiCmds.list );
+}
+
+static void UI_CheatCmds_Menu( void )
+{
+	memset( &uiCmds, 0, sizeof( uiCmds ));
+	UI_CheatCmds_Init();
+	UI_PushMenu( &uiCmds.menu );
+	UI_SetCursorToItem( &uiCmds.menu, &uiCmds.list );
+}
+
 static void UI_Cheats_Callback( void *self, int event )
 {
 	menuCommon_s	*item = (menuCommon_s *)self;
@@ -414,6 +584,9 @@ static void UI_Cheats_Callback( void *self, int event )
 			UI_CloseMenu();
 		}
 		break;
+	case ID_COMMANDS:
+		UI_CheatCmds_Menu();
+		break;
 	case ID_DONE:
 		UI_PopMenu();
 		break;
@@ -443,6 +616,8 @@ static void UI_Cheats_Init( void )
 
 	UI_Cheats_Labels();
 	UI_Cheats_GetMapList();
+	UI_Cheats_ReadCommands();
+	uiCheats.numCmds = uiCmds.count;
 
 	uiCheats.background.generic.id = ID_BACKGROUND;
 	uiCheats.background.generic.type = QMTYPE_BITMAP;
@@ -468,14 +643,16 @@ static void UI_Cheats_Init( void )
 	UI_Cheats_SetupButton( &uiCheats.gravity, ID_GRAVITY, uiCheats.gravityText, "Float like in Xen", 380 );
 	UI_Cheats_SetupButton( &uiCheats.weapons, ID_WEAPONS, "All weapons", "All weapons and ammo", 430 );
 	UI_Cheats_SetupButton( &uiCheats.heal, ID_HEAL, "Health + armor", "A health kit and a battery", 480 );
-	UI_Cheats_SetupButton( &uiCheats.done, ID_DONE, "Done", "Go back", 580 );
+	UI_Cheats_SetupButton( &uiCheats.commands, ID_COMMANDS, "Commands", "Your own commands from enable_cheats.txt", 580 );
+	UI_Cheats_SetupButton( &uiCheats.done, ID_DONE, "Done", "Go back", uiCheats.numCmds ? 630 : 580 );
+	if( !uiCheats.numCmds ) uiCheats.commands.generic.flags |= QMF_HIDDEN;
 	UI_Cheats_SetupButton( &uiCheats.tour, ID_TOUR, "Memory tour", "Visit every campaign map from the highlighted one and log the memory (starts the log set in Log to)", 530 );
 
 	uiCheats.logTo.generic.id = ID_LOGTO;
 	uiCheats.logTo.generic.type = QMTYPE_SPINCONTROL;
 	uiCheats.logTo.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
 	uiCheats.logTo.generic.x = 72;
-	uiCheats.logTo.generic.y = 640;
+	uiCheats.logTo.generic.y = uiCheats.numCmds ? 690 : 640;
 	uiCheats.logTo.generic.width = 330;
 	uiCheats.logTo.generic.height = 26;
 	uiCheats.logTo.generic.callback = UI_Cheats_Callback;
@@ -511,6 +688,7 @@ static void UI_Cheats_Init( void )
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.weapons );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.heal );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.tour );
+	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.commands );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.done );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.logTo );
 	UI_AddItem( &uiCheats.menu, (void *)&uiCheats.hintMessage );

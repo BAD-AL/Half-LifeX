@@ -82,6 +82,7 @@ typedef struct
 #endif
 
 	// quit dialog
+	menuAction_s	logStatus;	// why the log is not running (xbox_logstatus), bottom of the screen
 	menuAction_s	msgBox;
 	menuAction_s	quitMessage;
 	menuAction_s	dlgMessage1;
@@ -106,6 +107,22 @@ static void UI_Main_Init( void );
 UI_MsgBox_Ownerdraw
 =================
 */
+#ifdef _XBOX
+// a failure of the log (enable_log.txt or Cheats, Log to): the text the engine left in xbox_logstatus
+static void UI_Main_LogStatusDraw( void *self )
+{
+	menuCommon_s	*item = (menuCommon_s *)self;
+	const char	*text = CVAR_GET_STRING( "xbox_logstatus" );
+	int		w = UI_SMALL_CHAR_WIDTH * uiStatic.scaleX, h = UI_SMALL_CHAR_HEIGHT * uiStatic.scaleY;
+
+	if( !text || !text[0] )
+		return;
+
+	UI_FillRect( item->x, item->y, item->width, item->height, uiPromptBgColor );
+	UI_DrawString( item->x + 8 * uiStatic.scaleX, item->y + 4 * uiStatic.scaleY, item->width, h, text, uiColorWhite, true, w, h, 0, true );
+}
+#endif
+
 static void UI_MsgBox_Ownerdraw( void *self )
 {
 	menuCommon_s	*item = (menuCommon_s *)self;
@@ -330,6 +347,12 @@ static void UI_Main_ActivateFunc( void )
 {
 	if ( !CL_IsActive( ))
 		uiMain.resumeGame.generic.flags |= QMF_HIDDEN;
+
+#ifdef _XBOX
+	// the log can start after this menu was built (a card named in enable_log.txt): follow it
+	if( CVAR_GET_FLOAT( "xbox_logdev" ) > 0.0f )
+		uiMain.quitGame.generic.flags &= ~QMF_HIDDEN;
+#endif
 
 	if( gpGlobals->developer )
 	{
@@ -751,6 +774,17 @@ static void UI_Main_Init( void )
 	uiMain.quitButton.focusPic = ART_CLOSEBTN_F;
 #endif
 
+#ifdef _XBOX
+	uiMain.logStatus.generic.id = ID_MSGBOX;
+	uiMain.logStatus.generic.type = QMTYPE_ACTION;
+	uiMain.logStatus.generic.flags = QMF_INACTIVE;
+	uiMain.logStatus.generic.ownerdraw = UI_Main_LogStatusDraw;
+	uiMain.logStatus.generic.x = 40;
+	uiMain.logStatus.generic.y = 712;
+	uiMain.logStatus.generic.width = 944;
+	uiMain.logStatus.generic.height = 30;
+#endif
+
 	uiMain.msgBox.generic.id = ID_MSGBOX;
 	uiMain.msgBox.generic.type = QMTYPE_ACTION;
 	uiMain.msgBox.generic.flags = QMF_INACTIVE|QMF_HIDDEN;
@@ -927,6 +961,9 @@ static void UI_Main_Init( void )
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.minimizeBtn );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.quitButton );
+#endif
+#ifdef _XBOX
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.logStatus );
 #endif
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.msgBox );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.quitMessage );

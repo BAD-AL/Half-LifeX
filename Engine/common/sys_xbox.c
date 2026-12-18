@@ -989,6 +989,46 @@ static qboolean Sys_LogOpen( const char *path, int dev, const char *extra )
 	return true;
 }
 
+// enable_log.txt may name a memory card: "1A", "1-A", "2 b" ... (controller port 1 to 4, slot A or B). Empty or anything
+// else: the log goes to D:\halflifex.log. Returns the log device of the card, or 0.
+static int s_autoCardDev = LOG_DEV_NONE;	// a card named in enable_log.txt that still has to be started
+static DWORD s_autoCardStart = 0;
+
+static int Sys_LogReadCardSpec( void )
+{
+	char	buf[64];
+	DWORD	got = 0;
+	HANDLE	h = CreateFile( XBOX_LOG_TRIGGER, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+	int	i;
+
+	if( h == INVALID_HANDLE_VALUE )
+		return LOG_DEV_NONE;
+
+	if( !ReadFile( h, buf, sizeof( buf ) - 1, &got, NULL ))
+		got = 0;
+	CloseHandle( h );
+	buf[got] = 0;
+
+	for( i = 0; buf[i]; i++ )
+	{
+		int	j = i + 1, slot;
+
+		if( buf[i] < '1' || buf[i] > '4' )
+			continue;
+
+		while( buf[j] == '-' || buf[j] == ' ' || buf[j] == '\t' )
+			j++;
+
+		if( buf[j] == 'A' || buf[j] == 'a' ) slot = 0;
+		else if( buf[j] == 'B' || buf[j] == 'b' ) slot = 1;
+		else continue;
+
+		return LOG_DEV_CARD0 + ( buf[i] - '1' ) * 2 + slot;
+	}
+
+	return LOG_DEV_NONE;
+}
+
 void Sys_InitLog( void )
 {
 	if( s_hLogFile != INVALID_HANDLE_VALUE )
@@ -996,6 +1036,11 @@ void Sys_InitLog( void )
 
 	if( GetFileAttributes( XBOX_LOG_TRIGGER ) == (DWORD)-1 )
 		return; // logging not requested
+
+	s_autoCardDev = Sys_LogReadCardSpec();
+
+	if( s_autoCardDev != LOG_DEV_NONE )
+		return; // a card: the controllers are not set up yet, Sys_LogAutoStart starts it from the frame loop
 
 	Sys_LogOpen( XBOX_LOG_FILE, LOG_DEV_HDD, "" );
 }
@@ -1014,6 +1059,8 @@ static DWORD Sys_LogFileSize( const char *path )
 
 // Starts the log on a memory card: needs 3 MB free, counting our own old logs as free since they are
 // deleted to make room. Returns false and fills err when it can't.
+static qboolean s_logCardFatal = false;	// the last Sys_LogStartCard failure will not go away by trying again (no room)
+
 static qboolean Sys_LogStartCard( int dev, char *err, int errSize )
 {
 	int		port = ( dev - LOG_DEV_CARD0 ) / 2, slot = ( dev - LOG_DEV_CARD0 ) % 2;
@@ -1022,10 +1069,17 @@ static qboolean Sys_LogStartCard( int dev, char *err, int errSize )
 	DWORD		t0, ms, freeKB, size, oldSize;
 	int		len;
 	qboolean		deleted = false;
+	DWORD		mountRc, ins, rem;
 
-	if( XMountMU( port, slot, &drive ) != ERROR_SUCCESS || !drive )
+	// the system learns of a card being plugged in through this call
+	XGetDeviceChanges( XDEVICE_TYPE_MEMORY_UNIT, &ins, &rem );
+
+	mountRc = XMountMU( port, slot, &drive );
+
+	// 85 (already assigned): the card was mounted by an earlier try, the drive letter is still given
+	if(( mountRc != ERROR_SUCCESS && mountRc != 85 ) || !drive )
 	{
-		Q_snprintf( err, errSize, "Card %s could not be opened", Sys_LogDevName( dev ));
+		Q_snprintf( err, errSize, "Card %s could not be opened (error %u, drive %c)", Sys_LogDevName( dev ), mountRc, drive ? drive : '-' );
 		return false;
 	}
 
@@ -1073,6 +1127,7 @@ static qboolean Sys_LogStartCard( int dev, char *err, int errSize )
 	else
 	{
 		Q_snprintf( err, errSize, "Card %s has only %u KB free, %u KB needed", Sys_LogDevName( dev ), freeKB, LOG_RESERVE_KB );
+		s_logCardFatal = true;
 		return false;
 	}
 
@@ -1126,10 +1181,103 @@ static void Sys_LogTo_f( void )
 	{
 		Con_Printf( "logto: %s\n", err );
 		CL_CenterPrint( err, 0.25f );
+		Cvar_Set( "xbox_logstatus", err );
 	}
 	else Cbuf_AddText( "memreport\n" ); // a log that starts late needs the memory state
 
 	Sys_LogPublish();
+}
+
+// A card named in enable_log.txt: the memory units only show up some frames after the controllers start, so this
+// is called every frame until the card is there (or 15 seconds have passed). What was printed before is not in the log.
+// what happened, also in T:\logauto.txt (the hard drive's settings folder, always writable) so it can be read over FTP
+static void Sys_LogAutoMsg( const char *msg )
+{
+	static qboolean	first = true;
+	HANDLE		h;
+	DWORD		written;
+	char		line[160];
+	int		len;
+
+	Con_Printf( "enable_log.txt: %s\n", msg );
+	CL_CenterPrint( msg, 0.25f );
+	Cvar_Set( "xbox_logstatus", msg ); // the main menu shows it
+
+	len = Q_snprintf( line, sizeof( line ), "%6u ms: %s\r\n", GetTickCount() - s_autoCardStart, msg );
+	h = CreateFile( "T:\\logauto.txt", GENERIC_WRITE, 0, NULL, first ? CREATE_ALWAYS : OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+	if( h != INVALID_HANDLE_VALUE )
+	{
+		SetFilePointer( h, 0, NULL, FILE_END );
+		WriteFile( h, line, len, &written, NULL );
+		CloseHandle( h );
+		first = false;
+	}
+}
+
+static void Sys_LogAutoOk( void )
+{
+	Sys_LogAutoMsg( va( "logging to memory card %s", Sys_LogDevName( s_autoCardDev )));
+	Cbuf_AddText( "memreport\n" );
+}
+
+void Sys_LogAutoStart( void )
+{
+	static char	lastErr[96];
+	static DWORD	lastTry = 0;
+	char		err[96];
+	int		port, slot;
+	DWORD		devs;
+
+	if( s_autoCardDev == LOG_DEV_NONE )
+		return;
+
+	if( s_autoCardStart == 0 )
+	{
+		s_autoCardStart = GetTickCount();
+		Sys_LogAutoMsg( va( "waiting for memory card %s", Sys_LogDevName( s_autoCardDev )));
+	}
+
+	if( GetTickCount() - lastTry < 500 )
+		return; // a try twice a second is plenty
+
+	lastTry = GetTickCount();
+	port = ( s_autoCardDev - LOG_DEV_CARD0 ) / 2;
+	slot = ( s_autoCardDev - LOG_DEV_CARD0 ) % 2;
+	err[0] = 0;
+	devs = XGetDevices( XDEVICE_TYPE_MEMORY_UNIT );
+
+	if( devs & ( 1 << ( port + slot * 16 )))
+	{
+		if( Sys_LogStartCard( s_autoCardDev, err, sizeof( err )))
+		{
+			Sys_LogAutoOk();
+			s_autoCardDev = LOG_DEV_NONE;
+			Sys_LogPublish();
+			return;
+		}
+
+		if( s_logCardFatal )
+		{
+			Sys_LogAutoMsg( err );
+			s_autoCardDev = LOG_DEV_NONE;
+			Sys_LogPublish();
+			return;
+		}
+
+		if( Q_strcmp( err, lastErr ))
+		{
+			Q_strncpy( lastErr, err, sizeof( lastErr ));
+			Sys_LogAutoMsg( err ); // a card that is not ready yet: tried again below
+		}
+	}
+
+	if( GetTickCount() - s_autoCardStart > 15000 )
+	{
+		Sys_LogAutoMsg( lastErr[0] ? va( "gave up: %s", lastErr )
+			: va( "gave up: no memory card in %s (devices %08X)", Sys_LogDevName( s_autoCardDev ), devs ));
+		s_autoCardDev = LOG_DEV_NONE;
+		Sys_LogPublish();
+	}
 }
 
 static void Sys_LogScan_f( void )
@@ -1140,6 +1288,7 @@ static void Sys_LogScan_f( void )
 void Sys_LogInit( void )
 {
 	Cvar_Get( "xbox_logdev", "0", 0, "where the log goes: 0 none, 1 hard drive, 2 .. 9 cards 1A .. 4B" );
+	Cvar_Get( "xbox_logstatus", "", 0, "why the log is not running, shown at the bottom of the main menu" );
 	Cvar_Get( "xbox_logfull", "0", 0, "1 when a card log stopped because the card is full" );
 	Cvar_Get( "xbox_logavail", "1", 0, "bit mask of the log devices that can be chosen" );
 	Cmd_AddCommand( "logto", Sys_LogTo_f, "start logging on a device (see the Cheats menu)" );

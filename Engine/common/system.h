@@ -106,6 +106,7 @@ void Sys_Print( const char *pMsg );
 void Sys_PrintLog( const char *pMsg );
 void Sys_InitLog( void );
 void Sys_LogInit( void );
+void Sys_LogAutoStart( void );	// starts the card log named in enable_log.txt, every frame until it is up
 void Sys_CloseLog( void );
 void Sys_LogFlushAlways( void );	// a shutdown has started: flush every line
 #ifdef _XBOX

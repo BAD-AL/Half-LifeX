@@ -520,6 +520,9 @@ void Host_Frame( float time )
 	if( !Host_FilterTime( time ))
 		return;
 
+#ifdef _XBOX
+	Sys_LogAutoStart();
+#endif
 	Host_InputFrame ();  // input frame
 	Host_ClientBegin (); // begin client
 	Host_GetCommands (); // dedicated in

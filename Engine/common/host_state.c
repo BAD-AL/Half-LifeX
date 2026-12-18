@@ -14,6 +14,7 @@ GNU General Public License for more details.
 */
 
 #include "common.h"
+#include "testfw.h"
 
 void COM_InitHostState( void )
 {
@@ -163,7 +164,18 @@ void COM_Frame( float time )
 	int	loopCount = 0;
 
 	if( setjmp( host.abortframe ))
+	{
+#ifdef _XBOX
+		// The jump left every function on the way, Cbuf_Execute too, and its counter of how deep it is was not taken back down.
+		// A counter left at 1 made every later Cbuf_Execute return at once while a test ran, so a script that waited never went on.
+		if( Cbuf_Depth() > 0 )
+		{
+			Con_Printf( "frame aborted inside the command buffer: depth %d put back to 0\n", Cbuf_Depth( ));
+			Cbuf_ResetDepth();
+		}
+#endif
 		return;
+	}
 
 	while( 1 )
 	{

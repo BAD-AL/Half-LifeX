@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Test log checker</title>
+<style>body{font:15px/1.5 Segoe UI,Arial,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;color:#222}code{background:#f4f4f4;font-family:Consolas,monospace;padding:1px 4px}</style>
+</head>
+<body>
+<h1>test/analysis</h1>
+<h2>check_test_log: reads a <code>halflifex.log</code></h2>
+<p>Plain JavaScript with no dependencies.</p>
+<ul>
+<li><b>Browser:</b> open <code>check_test_log.html</code>, drop one or more logs on it (or paste text). Nothing is uploaded.</li>
+<li><b>Command line:</b> <code>node test/analysis/check_test_log_cli.js [--play-floor KB] [--load-floor KB] &lt;log&gt; ...</code> (Bun runs it too). Exit status 1 when a log has a failure.</li>
+<li><b>Tests:</b> <code>node test/analysis/check_test_log_test.js</code> runs the analyzer over <code>fixtures/</code>; see <a href="fixtures/README.html">fixtures/README.html</a> for what each log is.</li>
+</ul>
+<p>What it checks: the memory tour (floors, save/menu result, timeouts, a tour that did not finish and the map it stopped on), PERF lines (frame rate), loader faults (<code>PE: ... EXCEPTION</code>), USB keyboard lines from <code>kbm_debug</code> (key downs without ups, lost key ups, unmapped keys, queue start errors, suspiciously small move values), the <code>TEST ...</code> lines the test framework writes (<code>BEGIN</code>, one line per step, <code>END</code>), and any other <code>Error:</code> / <code>Warning:</code> line that is not on the list of known harmless ones.</p>
+<p>The log formats are in one table (<code>FORMATS</code> in <code>check_test_log.js</code>), and the result codes in <code>CODES</code>; the codes must match <code>Engine/common/testfw.h</code>.</p>
+<p>The test scripts the framework runs are in <code>test/tests/</code>; they are copied to <code>D:\tests\</code> on the console.</p>
+</body>
+</html>

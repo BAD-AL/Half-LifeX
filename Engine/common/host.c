@@ -23,6 +23,7 @@ GNU General Public License for more details.
 #include "render_api.h"	// decallist_t
 #ifdef _HARDLINKED
 #include "host.h"
+#include "testfw.h"
 #endif
 
 typedef void (*pfnChangeGame)( const char *progname );
@@ -159,6 +160,11 @@ void Host_CheckSleep( void )
 
 void Host_NewInstance( const char *name, const char *finalmsg )
 {
+#ifdef _XBOX
+	// no restart inside the process here: the XBE is started again with the new game folder
+	Sys_XboxChangeGame(( name[0] == '#' ) ? name + 1 : name );
+	return;
+#endif
 	if( !pChangeGame ) return;
 
 	host.change_game = true;
@@ -183,6 +189,13 @@ void Host_ChangeGame_f( void )
 		return;
 	}
 
+#ifdef _XBOX
+	// the game selector: say what was asked and what is there
+	Con_Printf( "game command: '%s', running '%s', folders:", Cmd_Argv( 1 ), GI->gamefolder );
+	for( i = 0; i < SI.numgames; i++ )
+		Con_Printf( " '%s'", SI.games[i]->gamefolder );
+	Con_Printf( "\n" );
+#endif
 	// validate gamedir
 	for( i = 0; i < SI.numgames; i++ )
 	{
@@ -495,6 +508,10 @@ qboolean Host_FilterTime( float time )
 Host_Frame
 =================
 */
+#ifdef _XBOX
+void CL_PerfLine( void );
+#endif
+
 void Host_Frame( float time )
 {
 	Host_CheckSleep();
@@ -503,6 +520,9 @@ void Host_Frame( float time )
 	if( !Host_FilterTime( time ))
 		return;
 
+#ifdef _XBOX
+	Sys_LogAutoStart();
+#endif
 	Host_InputFrame ();  // input frame
 	Host_ClientBegin (); // begin client
 	Host_GetCommands (); // dedicated in
@@ -511,6 +531,8 @@ void Host_Frame( float time )
 
 #ifdef _XBOX
 	SV_MapTourFrame();
+	CL_PerfLine();
+	Test_Frame();
 #endif
 
 	host.framecount++;
@@ -910,7 +932,11 @@ int EXPORT Host_Main( const char *progname, int bChangeGame, pfnChangeGame func 
 	Netchan_Init();
 
 	// allow to change game from the console
+#ifdef _XBOX
+	if( true )
+#else
 	if( pChangeGame != NULL )
+#endif
 	{
 		Cmd_AddCommand( "game", Host_ChangeGame_f, "change game" );
 		Cvar_Get( "host_allow_changegame", "1", FCVAR_READ_ONLY, "allows to change games" );
@@ -997,6 +1023,9 @@ void EXPORT Host_Shutdown( void )
 {
 	if( host.shutdown_issued ) return;
 	host.shutdown_issued = true;
+#ifdef _XBOX
+	Sys_LogFlushAlways();
+#endif
 
 	if( host.status != HOST_ERR_FATAL ) host.status = HOST_SHUTDOWN; // prepare host to normal shutdown
 	if( !host.change_game ) Q_strncpy( host.finalmsg, "Server shutdown", sizeof( host.finalmsg ));

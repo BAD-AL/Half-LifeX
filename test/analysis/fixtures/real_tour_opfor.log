@@ -1,0 +1,537 @@
+[ 40956] GL_CheckExtension: GL_ARB_multitexture - failed
+[ 38736] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 38736] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 38736] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 38736] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 38736] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 38736] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 35352] couldn't exec joystick.cfg
+[ 35352] couldn't exec userconfig.cfg
+[ 35220] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 35132] Warning: FS_LoadSound: couldn't load "media\launch_select2"
+[ 35024] Warning: FS_LoadSound: couldn't load "media\launch_dnmenu1"
+[ 32300] PE: exception logging is on
+[ 31216] Error: can't register variable 'mapcyclefile', is already defined
+[ 31216] Error: can't register variable 'servercfgfile', is already defined
+[ 31216] Error: can't register variable 'lservercfgfile', is already defined
+[ 28380] couldn't exec userconfig.cfg
+[ 15616] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 15616] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 15616] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 15616] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 15616] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 15616] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 15592] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 15504] Warning: FS_LoadSound: couldn't load "media\launch_select2"
+[ 15184] PERF ofboot0: 34 fps average, worst frame 884 ms, sounds read 4, released 0, light style changes 14
+[ 15184] TOUR start: 38 maps from of0a0, 15 s on each
+[ 15184] TOUR begin of0a0 (1 of 38)
+[ 10468] PERF of0a0: 24 fps average, worst frame 404 ms, sounds read 5, released 0, light style changes 15
+[ 10188] PERF of0a0: 61 fps average, worst frame 53 ms, sounds read 8, released 0, light style changes 0
+[  9956] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  9956] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  9956] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  9956] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  9956] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  9956] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  9956] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  9868] PERF of0a0: 53 fps average, worst frame 842 ms, sounds read 6, released 0, light style changes 0
+[  9868] TOUR map=of0a0 loadmin=10164KB active=10468KB playmin=9868KB save=ok menu=ok
+[  9868] TOUR begin of1a1 (2 of 38)
+[  4176] PERF of1a1: 17 fps average, worst frame 500 ms, sounds read 3, released 0, light style changes 20
+[  3948] PERF of1a1: 60 fps average, worst frame 86 ms, sounds read 8, released 0, light style changes 0
+[  3672] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  3672] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  3672] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  3672] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  3672] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  3672] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  3672] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  3584] PERF of1a1: 52 fps average, worst frame 843 ms, sounds read 3, released 0, light style changes 0
+[  3584] TOUR map=of1a1 loadmin=2612KB active=4092KB playmin=3584KB save=ok menu=ok
+[  3584] TOUR begin of1a2 (3 of 38)
+[  7996] PERF of1a2: 23 fps average, worst frame 369 ms, sounds read 7, released 0, light style changes 14
+[  7984] PERF of1a2: 61 fps average, worst frame 43 ms, sounds read 2, released 0, light style changes 0
+[  7984] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  7984] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  7984] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  7984] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  7984] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  7984] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  7984] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  7896] PERF of1a2: 52 fps average, worst frame 865 ms, sounds read 1, released 0, light style changes 0
+[  7896] TOUR map=of1a2 loadmin=3584KB active=7996KB playmin=7896KB save=ok menu=ok
+[  7896] TOUR begin of1a3 (4 of 38)
+[ 11296] PERF of1a3: 30 fps average, worst frame 412 ms, sounds read 2, released 0, light style changes 16
+[ 11272] PERF of1a3: 61 fps average, worst frame 33 ms, sounds read 4, released 0, light style changes 0
+[ 11264] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 11264] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 11264] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 11264] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 11264] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 11264] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 11264] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 11176] PERF of1a3: 52 fps average, worst frame 870 ms, sounds read 3, released 0, light style changes 0
+[ 11176] TOUR map=of1a3 loadmin=7896KB active=11296KB playmin=11176KB save=ok menu=ok
+[ 11176] TOUR begin of1a4 (5 of 38)
+[ 15164] PERF of1a4: 35 fps average, worst frame 253 ms, sounds read 6, released 0, light style changes 16
+[ 15164] PERF of1a4: 61 fps average, worst frame 49 ms, sounds read 0, released 0, light style changes 0
+[ 15148] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 15148] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 15148] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 15148] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 15148] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 15148] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 15148] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 15060] TOUR map=of1a4 loadmin=11176KB active=15172KB playmin=15060KB save=ok menu=ok
+[ 15060] TOUR begin of1a4b (6 of 38)
+[ 12428] PERF of1a4: 36 fps average, worst frame 858 ms, sounds read 1, released 0, light style changes 0
+[  9316] PERF of1a4b: 49 fps average, worst frame 422 ms, sounds read 13, released 0, light style changes 29
+[  9280] PERF of1a4b: 54 fps average, worst frame 846 ms, sounds read 3, released 0, light style changes 12
+[  9280] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  9280] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  9280] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  9280] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  9280] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  9280] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  9280] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  9192] TOUR map=of1a4b loadmin=9148KB active=9632KB playmin=9192KB save=ok menu=ok
+[  9192] TOUR begin of1a5 (7 of 38)
+[ 11180] PERF of1a5: 30 fps average, worst frame 215 ms, sounds read 1, released 0, light style changes 16
+[ 10840] PERF of1a5: 58 fps average, worst frame 371 ms, sounds read 4, released 0, light style changes 0
+[ 10412] PERF of1a5: 54 fps average, worst frame 856 ms, sounds read 4, released 0, light style changes 0
+[ 10412] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 10412] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 10412] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 10412] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 10412] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 10412] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 10412] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 10324] TOUR map=of1a5 loadmin=9192KB active=10984KB playmin=10324KB save=ok menu=ok
+[ 10324] TOUR begin of1a5b (8 of 38)
+[  9368] PERF of1a5b: 22 fps average, worst frame 342 ms, sounds read 2, released 0, light style changes 17
+[  9296] PERF of1a5b: 61 fps average, worst frame 40 ms, sounds read 10, released 0, light style changes 0
+[  9264] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  9264] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  9264] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  9264] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  9264] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  9264] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  9264] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  9176] PERF of1a5b: 52 fps average, worst frame 844 ms, sounds read 4, released 0, light style changes 0
+[  9176] TOUR map=of1a5b loadmin=9368KB active=9336KB playmin=9176KB save=ok menu=ok
+[  9176] TOUR begin of1a6 (9 of 38)
+[ 10984] PERF of1a6: 28 fps average, worst frame 270 ms, sounds read 2, released 0, light style changes 16
+[ 10936] PERF of1a6: 61 fps average, worst frame 46 ms, sounds read 4, released 0, light style changes 0
+[ 10944] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 10944] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 10944] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 10944] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 10944] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 10944] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 10944] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 10856] PERF of1a6: 51 fps average, worst frame 855 ms, sounds read 1, released 0, light style changes 0
+[ 10856] TOUR map=of1a6 loadmin=9176KB active=10984KB playmin=10856KB save=ok menu=ok
+[ 10856] TOUR begin of2a1 (10 of 38)
+[ 10244] PERF of2a1: 29 fps average, worst frame 241 ms, sounds read 7, released 0, light style changes 16
+[ 10220] PERF of2a1: 61 fps average, worst frame 41 ms, sounds read 1, released 0, light style changes 0
+[ 10200] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 10200] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 10200] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 10200] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 10200] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 10200] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 10200] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 10112] PERF of2a1: 51 fps average, worst frame 858 ms, sounds read 2, released 0, light style changes 0
+[ 10112] TOUR map=of2a1 loadmin=8988KB active=10244KB playmin=10112KB save=ok menu=ok
+[ 10112] TOUR begin of2a1b (11 of 38)
+[ 10816] PERF of2a1b: 30 fps average, worst frame 379 ms, sounds read 10, released 0, light style changes 19
+[ 10816] PERF of2a1b: 61 fps average, worst frame 48 ms, sounds read 0, released 0, light style changes 0
+[ 10816] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 10816] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 10816] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 10816] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 10816] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 10816] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 10816] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 10728] TOUR map=of2a1b loadmin=9764KB active=10916KB playmin=10728KB save=ok menu=ok
+[ 10728] TOUR begin of2a2 (12 of 38)
+[  9268] PERF of2a1b: 33 fps average, worst frame 862 ms, sounds read 2, released 0, light style changes 0
+[  7100] PERF of2a2: 47 fps average, worst frame 370 ms, sounds read 7, released 0, light style changes 15
+[  7100] PERF of2a2: 52 fps average, worst frame 842 ms, sounds read 0, released 0, light style changes 0
+[  7100] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  7100] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  7100] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  7100] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  7100] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  7100] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  7100] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  7012] TOUR map=of2a2 loadmin=5932KB active=7164KB playmin=7012KB save=ok menu=ok
+[  7012] TOUR begin of2a3 (13 of 38)
+[  9880] PERF of2a3: 28 fps average, worst frame 239 ms, sounds read 3, released 0, light style changes 19
+[  9644] PERF of2a3: 36 fps average, worst frame 294 ms, sounds read 6, released 0, light style changes 0
+[  9632] PERF of2a3: 31 fps average, worst frame 852 ms, sounds read 1, released 0, light style changes 0
+[  9632] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  9632] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  9632] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  9632] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  9632] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  9632] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  9632] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  9544] TOUR map=of2a3 loadmin=7012KB active=9720KB playmin=9544KB save=ok menu=ok
+[  9544] TOUR begin of2a4 (14 of 38)
+[ 11176] PERF of2a4: 26 fps average, worst frame 364 ms, sounds read 2, released 0, light style changes 15
+[ 11176] PERF of2a4: 61 fps average, worst frame 42 ms, sounds read 2, released 0, light style changes 0
+[ 11148] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 11148] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 11148] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 11148] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 11148] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 11148] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 11148] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 11060] PERF of2a4: 50 fps average, worst frame 841 ms, sounds read 2, released 0, light style changes 0
+[ 11060] TOUR map=of2a4 loadmin=9544KB active=11176KB playmin=11060KB save=ok menu=ok
+[ 11060] TOUR begin of2a5 (15 of 38)
+[  7024] PERF of2a5: 21 fps average, worst frame 281 ms, sounds read 3, released 0, light style changes 18
+[  6972] PERF of2a5: 61 fps average, worst frame 50 ms, sounds read 5, released 0, light style changes 0
+[  6900] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  6900] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  6900] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  6900] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  6900] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  6900] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  6900] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  6812] PERF of2a5: 49 fps average, worst frame 900 ms, sounds read 7, released 0, light style changes 0
+[  6812] TOUR map=of2a5 loadmin=6768KB active=7024KB playmin=6812KB save=ok menu=ok
+[  6812] TOUR begin of2a6 (16 of 38)
+[  7000] PERF of2a6: 30 fps average, worst frame 281 ms, sounds read 1, released 0, light style changes 14
+[  6988] PERF of2a6: 61 fps average, worst frame 33 ms, sounds read 1, released 0, light style changes 0
+[  6984] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  6984] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  6984] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  6984] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  6984] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  6984] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  6984] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  6896] PERF of2a6: 50 fps average, worst frame 844 ms, sounds read 2, released 0, light style changes 0
+[  6896] TOUR map=of2a6 loadmin=5024KB active=7000KB playmin=6896KB save=ok menu=ok
+[  6896] TOUR begin of3a1 (17 of 38)
+[ 13668] PERF of3a1: 32 fps average, worst frame 289 ms, sounds read 4, released 0, light style changes 16
+[ 13672] PERF of3a1: 61 fps average, worst frame 38 ms, sounds read 2, released 0, light style changes 0
+[ 13672] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 13672] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 13672] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 13672] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 13672] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 13672] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 13672] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 13584] TOUR map=of3a1 loadmin=6896KB active=13668KB playmin=13584KB save=ok menu=ok
+[ 13584] TOUR begin of3a1b (18 of 38)
+[ 14676] PERF of3a1: 38 fps average, worst frame 845 ms, sounds read 1, released 0, light style changes 0
+[ 15608] PERF of3a1b: 52 fps average, worst frame 261 ms, sounds read 5, released 0, light style changes 30
+[ 13788] PERF of3a1: 19 fps average, worst frame 871 ms, sounds read 2, released 0, light style changes 16
+[ 13788] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 13788] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 13788] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 13788] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 13788] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 13788] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 13788] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 13700] TOUR map=of3a1b loadmin=13584KB active=15632KB playmin=13700KB save=ok menu=ok
+[ 13700] TOUR begin of3a2 (19 of 38)
+[ 13596] PERF of3a2: 30 fps average, worst frame 449 ms, sounds read 6, released 0, light style changes 18
+[ 13596] Warning: FS_LoadSound: couldn't load "holo/holostn3"
+[ 13480] PERF of3a2: 61 fps average, worst frame 41 ms, sounds read 5, released 0, light style changes 0
+[ 13460] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 13460] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 13460] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 13460] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 13460] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 13460] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 13460] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 13372] PERF of3a2: 50 fps average, worst frame 847 ms, sounds read 3, released 0, light style changes 0
+[ 13372] TOUR map=of3a2 loadmin=12896KB active=13508KB playmin=13372KB save=ok menu=ok
+[ 13372] TOUR begin of3a4 (20 of 38)
+[  6152] PERF of3a4: 21 fps average, worst frame 264 ms, sounds read 4, released 0, light style changes 14
+[  6100] PERF of3a4: 61 fps average, worst frame 39 ms, sounds read 2, released 0, light style changes 0
+[  6100] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  6100] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  6100] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  6100] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  6100] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  6100] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  6100] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  6012] PERF of3a4: 48 fps average, worst frame 1114 ms, sounds read 1, released 0, light style changes 0
+[  6012] TOUR map=of3a4 loadmin=4912KB active=6152KB playmin=6012KB save=ok menu=ok
+[  6012] TOUR begin of3a5 (21 of 38)
+[  4092] PERF of3a5: 23 fps average, worst frame 333 ms, sounds read 2, released 0, light style changes 14
+[  3968] PERF of3a5: 61 fps average, worst frame 41 ms, sounds read 6, released 0, light style changes 0
+[  3912] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  3912] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  3912] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  3912] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  3912] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  3912] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  3912] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  3824] PERF of3a5: 49 fps average, worst frame 971 ms, sounds read 5, released 0, light style changes 0
+[  3824] TOUR map=of3a5 loadmin=3036KB active=4092KB playmin=3824KB save=ok menu=ok
+[  3824] TOUR begin of3a6 (22 of 38)
+[  7136] PERF of3a6: 22 fps average, worst frame 300 ms, sounds read 4, released 0, light style changes 18
+[  7136] PERF of3a6: 61 fps average, worst frame 50 ms, sounds read 0, released 0, light style changes 0
+[  7132] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  7132] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  7132] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  7132] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  7132] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  7132] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  7132] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  7044] PERF of3a6: 48 fps average, worst frame 1066 ms, sounds read 1, released 0, light style changes 0
+[  7044] TOUR map=of3a6 loadmin=3824KB active=7136KB playmin=7044KB save=ok menu=ok
+[  7044] TOUR begin of4a1 (23 of 38)
+[  8600] PERF of4a1: 26 fps average, worst frame 299 ms, sounds read 7, released 0, light style changes 29
+[  8600] PERF of4a1: 61 fps average, worst frame 40 ms, sounds read 2, released 0, light style changes 0
+[  8600] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  8600] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  8600] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  8600] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  8600] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  8600] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  8600] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  8512] PERF of4a1: 49 fps average, worst frame 1003 ms, sounds read 1, released 0, light style changes 0
+[  8512] TOUR map=of4a1 loadmin=7044KB active=8624KB playmin=8512KB save=ok menu=ok
+[  8512] TOUR begin of4a2 (24 of 38)
+[  2972] PERF of4a2: 21 fps average, worst frame 270 ms, sounds read 8, released 0, light style changes 30
+[  2832] PERF of4a2: 61 fps average, worst frame 38 ms, sounds read 6, released 0, light style changes 48
+[  2828] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  2828] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  2828] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  2828] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  2828] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  2828] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  2828] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  2740] PERF of4a2: 48 fps average, worst frame 1150 ms, sounds read 2, released 0, light style changes 29
+[  2740] TOUR map=of4a2 loadmin=1472KB active=3032KB playmin=2740KB save=ok menu=ok
+[  2740] TOUR begin of4a3 (25 of 38)
+[  1756] PERF of4a3: 18 fps average, worst frame 399 ms, sounds read 6, released 29, light style changes 46
+[  1736] PERF of4a3: 61 fps average, worst frame 53 ms, sounds read 9, released 0, light style changes 141
+[  1724] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  1724] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  1724] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  1724] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  1724] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  1724] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  1724] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  1636] PERF of4a3: 48 fps average, worst frame 1073 ms, sounds read 4, released 0, light style changes 90
+[  1636] TOUR map=of4a3 loadmin=956KB active=1756KB playmin=1636KB save=ok menu=ok
+[  1636] TOUR begin of4a4 (26 of 38)
+[  4004] PERF of4a4: 18 fps average, worst frame 442 ms, sounds read 5, released 0, light style changes 29
+[  3964] PERF of4a4: 47 fps average, worst frame 50 ms, sounds read 2, released 0, light style changes 0
+[  3964] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  3964] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  3964] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  3964] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  3964] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  3964] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  3964] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  3876] PERF of4a4: 37 fps average, worst frame 1358 ms, sounds read 1, released 0, light style changes 0
+[  3876] TOUR map=of4a4 loadmin=1636KB active=4004KB playmin=3876KB save=ok menu=ok
+[  3876] TOUR begin of4a5 (27 of 38)
+[  8188] PERF of4a5: 31 fps average, worst frame 470 ms, sounds read 2, released 0, light style changes 15
+[  8188] PERF of4a5: 61 fps average, worst frame 40 ms, sounds read 0, released 0, light style changes 0
+[  8188] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  8188] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  8188] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  8188] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  8188] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  8188] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  8188] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  8100] TOUR map=of4a5 loadmin=3876KB active=8188KB playmin=8100KB save=ok menu=ok
+[  8100] TOUR begin of5a1 (28 of 38)
+[  8668] PERF of4a5: 31 fps average, worst frame 1382 ms, sounds read 1, released 0, light style changes 0
+[  5664] PERF of5a1: 40 fps average, worst frame 389 ms, sounds read 4, released 0, light style changes 27
+[  5664] PERF of5a1: 44 fps average, worst frame 1383 ms, sounds read 0, released 0, light style changes 0
+[  5664] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  5664] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  5664] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  5664] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  5664] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  5664] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  5664] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  5576] TOUR map=of5a1 loadmin=4460KB active=5680KB playmin=5576KB save=ok menu=ok
+[  5576] TOUR begin of5a2 (29 of 38)
+[  6592] PERF of5a2: 22 fps average, worst frame 828 ms, sounds read 1, released 0, light style changes 14
+[  6640] PERF of5a2: 58 fps average, worst frame 292 ms, sounds read 2, released 0, light style changes 0
+[  6612] PERF of5a2: 48 fps average, worst frame 1392 ms, sounds read 2, released 0, light style changes 0
+[  6612] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  6612] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  6612] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  6612] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  6612] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  6612] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  6612] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  6524] TOUR map=of5a2 loadmin=5552KB active=6640KB playmin=6524KB save=ok menu=ok
+[  6524] TOUR begin of5a3 (30 of 38)
+[  9364] PERF of5a3: 26 fps average, worst frame 270 ms, sounds read 3, released 0, light style changes 14
+[  9296] PERF of5a3: 61 fps average, worst frame 65 ms, sounds read 5, released 0, light style changes 0
+[  9292] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  9292] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  9292] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  9292] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  9292] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  9292] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  9292] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  9204] PERF of5a3: 47 fps average, worst frame 1289 ms, sounds read 2, released 0, light style changes 0
+[  9204] TOUR map=of5a3 loadmin=6524KB active=9364KB playmin=9204KB save=ok menu=ok
+[  9204] TOUR begin of5a4 (31 of 38)
+[  4564] PERF of5a4: 20 fps average, worst frame 299 ms, sounds read 8, released 0, light style changes 25
+[  4124] PERF of5a4: 32 fps average, worst frame 153 ms, sounds read 25, released 0, light style changes 0
+[  4036] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  4036] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  4036] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  4036] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  4036] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  4036] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  4036] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  3948] PERF of5a4: 27 fps average, worst frame 1545 ms, sounds read 4, released 0, light style changes 0
+[  3948] TOUR map=of5a4 loadmin=3360KB active=4436KB playmin=3948KB save=ok menu=ok
+[  3948] TOUR begin of6a1 (32 of 38)
+[  8768] PERF of6a1: 33 fps average, worst frame 396 ms, sounds read 1, released 0, light style changes 27
+[  8676] PERF of6a1: 61 fps average, worst frame 33 ms, sounds read 0, released 0, light style changes 0
+[  8684] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  8684] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  8684] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  8684] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  8684] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  8684] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  8684] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  8596] TOUR map=of6a1 loadmin=3948KB active=8768KB playmin=8596KB save=ok menu=ok
+[  8596] TOUR begin of6a2 (33 of 38)
+[ 10256] PERF of6a1: 33 fps average, worst frame 1434 ms, sounds read 1, released 0, light style changes 0
+[  8220] PERF of6a2: 46 fps average, worst frame 392 ms, sounds read 8, released 0, light style changes 15
+[  8068] PERF of6a2: 52 fps average, worst frame 1478 ms, sounds read 8, released 0, light style changes 0
+[  8056] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  8056] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  8056] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  8056] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  8056] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  8056] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  8056] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  7968] TOUR map=of6a2 loadmin=7368KB active=8348KB playmin=7968KB save=ok menu=ok
+[  7968] TOUR begin of6a3 (34 of 38)
+[  5616] PERF of6a3: 22 fps average, worst frame 818 ms, sounds read 2, released 0, light style changes 24
+[  5608] PERF of6a3: 57 fps average, worst frame 461 ms, sounds read 7, released 0, light style changes 0
+[  5608] PERF of6a3: 47 fps average, worst frame 1573 ms, sounds read 2, released 0, light style changes 0
+[  5608] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  5608] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  5608] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  5608] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  5608] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  5608] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  5608] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  5520] TOUR map=of6a3 loadmin=4732KB active=5612KB playmin=5520KB save=ok menu=ok
+[  5520] TOUR begin of6a4 (35 of 38)
+[ 11452] PERF of6a4: 27 fps average, worst frame 368 ms, sounds read 4, released 0, light style changes 14
+[ 11452] PERF of6a4: 61 fps average, worst frame 41 ms, sounds read 0, released 0, light style changes 0
+[ 11452] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 11452] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 11452] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 11452] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 11452] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 11452] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 11452] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 11364] PERF of6a4: 46 fps average, worst frame 1439 ms, sounds read 1, released 0, light style changes 0
+[ 11364] TOUR map=of6a4 loadmin=5520KB active=11452KB playmin=11364KB save=ok menu=ok
+[ 11364] TOUR begin of6a4b (36 of 38)
+[  7472] PERF of6a4b: 28 fps average, worst frame 274 ms, sounds read 4, released 0, light style changes 14
+[  7452] PERF of6a4b: 61 fps average, worst frame 35 ms, sounds read 2, released 0, light style changes 0
+[  7448] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[  7448] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[  7448] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[  7448] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[  7448] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[  7448] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[  7448] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[  7360] PERF of6a4b: 44 fps average, worst frame 1750 ms, sounds read 1, released 0, light style changes 0
+[  7360] TOUR map=of6a4b loadmin=7308KB active=7472KB playmin=7360KB save=ok menu=ok
+[  7360] TOUR begin of6a5 (37 of 38)
+[ 10736] PERF of6a5: 30 fps average, worst frame 233 ms, sounds read 6, released 0, light style changes 14
+[ 10736] PERF of6a5: 61 fps average, worst frame 47 ms, sounds read 1, released 0, light style changes 0
+[ 10740] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 10740] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 10740] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 10740] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 10740] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 10740] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 10740] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 10652] TOUR map=of6a5 loadmin=7360KB active=10736KB playmin=10652KB save=ok menu=ok
+[ 10652] TOUR begin of7a0 (38 of 38)
+[ 12708] PERF of6a5: 36 fps average, worst frame 1546 ms, sounds read 1, released 0, light style changes 0
+[ 13388] PERF of7a0: 52 fps average, worst frame 268 ms, sounds read 2, released 0, light style changes 17
+[ 13392] PERF of7a0: 48 fps average, worst frame 1479 ms, sounds read 0, released 0, light style changes 0
+[ 13392] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 13392] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 13392] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 13392] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 13392] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 13392] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 13392] Warning: FS_LoadSound: couldn't load "media\launch_upmenu1"
+[ 13304] TOUR map=of7a0 loadmin=10652KB active=13780KB playmin=13304KB save=ok menu=ok
+[ 13304] TOUR done
+[ 13304] PERF of7a0: 59 fps average, worst frame 291 ms, sounds read 1, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 24 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 29 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 22 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 27 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 20 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 25 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 26 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 31 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 25 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 29 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 23 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 27 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 21 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 25 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 28 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 23 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 25 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 30 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 23 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 28 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 38 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 26 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 28 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 24 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 26 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 30 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 24 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 29 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 23 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 27 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 20 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 25 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 26 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 23 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 25 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 30 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 23 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 28 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 21 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 25 ms, sounds read 0, released 0, light style changes 0
+[ 13304] PERF of7a0: 61 fps average, worst frame 28 ms, sounds read 0, released 0, light style changes 0
+[ 13304] Warning: FS_LoadSound: couldn't load "media\launch_select2"
+[ 13216] PERF of7a0: 61 fps average, worst frame 53 ms, sounds read 1, released 0, light style changes 0
+[ 13216] PERF of7a0: 61 fps average, worst frame 37 ms, sounds read 0, released 0, light style changes 0
+[ 13216] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 13216] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 13216] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 13216] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 13216] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 13216] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 25592] Warning: FS_LoadImage: couldn't load "gfx\shell\min_n"
+[ 25592] Warning: FS_LoadImage: couldn't load "gfx\shell\min_f"
+[ 25592] Warning: FS_LoadImage: couldn't load "gfx\shell\min_d"
+[ 25592] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_n"
+[ 25592] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_f"
+[ 25592] Warning: FS_LoadImage: couldn't load "gfx\shell\cls_d"
+[ 25592] PERF of7a0: 19 fps average, worst frame 152 ms, sounds read 0, released 0, light style changes 0

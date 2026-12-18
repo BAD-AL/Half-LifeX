@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log checker fixtures</title>
+<style>body{font:15px/1.5 Segoe UI,Arial,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;color:#222}table{border-collapse:collapse;margin:1em 0}th,td{border:1px solid #ccc;padding:4px 10px;text-align:left;vertical-align:top}th{background:#f0f0f0}code,pre{background:#f4f4f4;font-family:Consolas,monospace}code{padding:1px 4px}pre{padding:8px 12px}</style>
+</head>
+<body>
+<h1>test/analysis/fixtures</h1>
+<p>Sample logs for the log checker (<code>../check_test_log.js</code>). <code>../check_test_log_test.js</code> runs the checker over each file and compares the counts it finds with the numbers written in that test file. The files are data: do not edit them to make a check pass.</p>
+<p>Run the checks after any change to the checker, or to the engine code that writes the lines it reads:</p>
+<pre>bun test/analysis/check_test_log_test.js        (or: node test/analysis/check_test_log_test.js)</pre>
+<p>It prints <code>ok (N checks)</code>, or one <code>FAIL &lt;file&gt; &lt;what&gt;: expected X, got Y</code> line per difference.</p>
+<h2>The files</h2>
+<p><code>real_*</code> are cut-down copies of logs pulled from the console. The numbers expected for them were counted with grep, not taken from the checker, so they are an independent check.</p>
+<table>
+<tr><th>File</th><th>What it is</th><th>What it checks</th></tr>
+<tr><td><code>real_tour_opfor.log</code></td><td>a complete memory tour of the Opposing Force maps (38 of 38)</td><td>no failures; the one real warning (a missing sound); the tightest play/load free memory</td></tr>
+<tr><td><code>real_tour_opfor_crash.log</code></td><td>a tour that died after 6 of 43 maps with PE loader faults</td><td>unfinished tour, the map it stopped on, the faults</td></tr>
+<tr><td><code>real_kbm_keys.log</code></td><td>a USB keyboard session with keys, repeats and mouse moves</td><td>key down/up balance, repeats, moves, nothing stuck</td></tr>
+<tr><td><code>real_kbm_lostkeys.log</code></td><td>a keyboard session where key releases were lost</td><td>the lost-key warnings and the PERF lines</td></tr>
+</table>
+<p><code>syn_*</code> are short logs written by hand to trigger one finding each. They exist because the real logs are all healthy or all the same kind of broken.</p>
+<table>
+<tr><th>File</th><th>Triggers</th></tr>
+<tr><td><code>syn_clean.log</code></td><td>nothing: a clean start, one PERF line</td></tr>
+<tr><td><code>syn_tour_timeout.log</code></td><td>tour maps that timed out</td></tr>
+<tr><td><code>syn_tour_died.log</code></td><td>a tour that stops with PE faults</td></tr>
+<tr><td><code>syn_kbm_stuck_and_small.log</code></td><td>a key still down at the end, an unmapped key, small moves</td></tr>
+<tr><td><code>syn_kbm_queue_fail.log</code></td><td>the keyboard queue failing to start</td></tr>
+<tr><td><code>syn_tests.log</code></td><td><code>TEST</code> lines: pass, fail, skip, a test that never ends, an unknown code</td></tr>
+<tr><td><code>syn_other_errors.log</code></td><td>other Error/Warning lines, and which ones are known to be harmless</td></tr>
+</table>
+<h2>Adding a fixture</h2>
+<ol>
+<li>Put the log here. For a real one, trim it to the part that matters (the file only has to show the thing being checked) and keep the <code>[ free KB]</code> prefixes.</li>
+<li>Add a line to <code>cases</code> in <code>../check_test_log_test.js</code> with the numbers you expect. Count them yourself (grep) before you run the checker.</li>
+<li>Run the test file. If the checker disagrees, find out who is right before changing either side.</li>
+</ol>
+<p>Logs may contain latin-1 characters: the test file reads them as <code>latin1</code>. Do not save them as UTF-16 or let an editor rewrite the line ends.</p>
+</body>
+</html>

@@ -3,6 +3,7 @@
 
 #include "XBInput.h"
 #include "SysInputXbox.h"
+#include "xbkbm.h"
 
 // Deadzone for the gamepad inputs
 const SHORT XINPUT_DEADZONE = (SHORT)( 0.36f * FLOAT(0x7FFF) );
@@ -34,12 +35,18 @@ cSysInputXbox::cSysInputXbox()
 	static XDEVICE_PREALLOC_TYPE deviceTypes[] =
 	{
 		{ XDEVICE_TYPE_GAMEPAD, 4 },
-		{ XDEVICE_TYPE_MEMORY_UNIT, 1 }
+		{ XDEVICE_TYPE_MEMORY_UNIT, 1 },
+		{ NULL, 1 },	// USB mouse and keyboard (xbkbm.cpp), filled in below
+		{ NULL, 1 }
 	};
+
+	deviceTypes[2].DeviceType = (PXPP_DEVICE_TYPE)XBKbm_MouseType();
+	deviceTypes[3].DeviceType = (PXPP_DEVICE_TYPE)XBKbm_KeyboardType();
 
 	m_InputDeviceTypes = NULL;
 	m_dwNumInputDeviceTypes = 0;
 	XInitDevices( sizeof( deviceTypes ) / sizeof( deviceTypes[0] ), deviceTypes );
+	XBKbm_Init();
 	XBInput_CreateGamepads( &m_Gamepad );
 }
 
@@ -129,19 +136,7 @@ bool cSysInputXbox::UpdateGamepad(XBGamepadInfo_t *pGamepadInfo, int key)
 
 bool cSysInputXbox::GetButtons(XBGamepadInfo_t *pGamepadInfo, int key)
 {
-	// Button combo to return to the Xbox Dashboard
-	if( m_DefaultGamepad.bAnalogButtons[XINPUT_GAMEPAD_LEFT_TRIGGER] > 0 )
-	{
-		if( m_DefaultGamepad.bAnalogButtons[XINPUT_GAMEPAD_RIGHT_TRIGGER] > 0 )
-        {
-			if( m_DefaultGamepad.bPressedAnalogButtons[XINPUT_GAMEPAD_BLACK] )
-            {
-				pGamepadInfo->iKey = K_XBOX_QCOMBO;
-				pGamepadInfo->iButtonDown = 1;
-				return true;
-			}
-		}
-    }
+	// No dashboard combo here: the console resets itself on left trigger + right trigger + Back + Start, before the game could react
 
 //Check Analog buttons
 if(key <= 7)

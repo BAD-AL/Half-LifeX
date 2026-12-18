@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Half-LifeX test log checker</title>
+<style>
+body { font: 14px/1.4 Segoe UI, Arial, sans-serif; background: #1b1b1b; color: #ddd; margin: 0; padding: 16px 24px; }
+h1 { font-size: 20px; color: #ffa000; margin: 0 0 4px; } h2 { font-size: 15px; color: #ffa000; margin: 18px 0 6px; }
+p.hint { color: #999; margin: 2px 0 10px; }
+#drop { border: 2px dashed #666; border-radius: 6px; padding: 18px; text-align: center; color: #aaa; }
+#drop.over { border-color: #ffa000; color: #ffa000; }
+label { margin-right: 14px; } input[type=number] { width: 70px; background: #2a2a2a; color: #ddd; border: 1px solid #555; }
+textarea { width: 100%; height: 90px; background: #222; color: #ccc; border: 1px solid #555; font: 12px Consolas, monospace; }
+button { background: #333; color: #ddd; border: 1px solid #666; padding: 3px 10px; cursor: pointer; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 3px; font-weight: bold; }
+.pass { background: #2e7d32; color: #fff; } .failb { background: #c62828; color: #fff; }
+table { border-collapse: collapse; margin: 4px 0; } th, td { border: 1px solid #444; padding: 2px 8px; text-align: left; }
+th { background: #2a2a2a; } td.num { text-align: right; }
+.fail { color: #ff6b6b; } .warn { color: #ffcc66; } .info { color: #8ab4ff; }
+.file { margin-top: 18px; border-top: 1px solid #444; padding-top: 6px; }
+pre { background: #222; padding: 8px; overflow: auto; }
+</style></head><body>
+<h1>Half-LifeX test log checker</h1>
+<p class="hint">Drop one or more <code>halflifex.log</code> files here, or paste a log below. Nothing is uploaded: the file is read in this page.</p>
+<div id="drop">Drop log files here, or <input type="file" id="pick" multiple></div>
+<p>
+<label>Free while playing, lowest allowed (KB) <input type="number" id="playFloor" value="1000"></label>
+<label>While loading (KB) <input type="number" id="loadFloor" value="800"></label>
+<label>Frame rate warning below <input type="number" id="fpsWarn" value="15"></label>
+</p>
+<textarea id="paste" placeholder="or paste log text here and press Check"></textarea>
+<p><button id="go">Check pasted text</button> <button id="copy">Copy report</button></p>
+<div id="out"></div>
+<script src="check_test_log.js"></script>
+<script>
+var lastReport = '';
+
+function esc( s ) { return String( s ).replace( /[&<>]/g, function( c ) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; } ); }
+function options() { return { playFloorKB: +document.getElementById( 'playFloor' ).value, loadFloorKB: +document.getElementById( 'loadFloor' ).value, fpsWarn: +document.getElementById( 'fpsWarn' ).value }; }
+
+function render( name, res )
+{
+	var s = res.summary, h = [];
+	h.push( '<div class="file"><h2>' + esc( name ) + ' <span class="badge ' + ( s.ok ? 'pass' : 'failb' ) + '">' + ( s.ok ? 'PASS' : 'FAIL' ) + '</span></h2>' );
+	h.push( '<p>' + s.counts.fail + ' failure(s), ' + s.counts.warn + ' warning(s), ' + s.counts.info + ' note(s); ' + res.lines + ' lines</p>' );
+
+	if( res.tour.started )
+	{
+		h.push( '<h2>Memory tour: ' + res.tour.maps.length + ' of ' + res.tour.expected + ' maps' + ( res.tour.done ? '' : ' (not finished)' ) + '</h2>' );
+		if( s.lowestPlay ) h.push( '<p>Lowest while playing: <b>' + s.lowestPlay.playKB + ' KB</b> on ' + esc( s.lowestPlay.map ) + '. Lowest while loading: <b>' + s.lowestLoad.loadKB + ' KB</b> on ' + esc( s.lowestLoad.map ) + '.</p>' );
+		var maps = res.tour.maps.slice().sort( function( a, b ) { return a.playKB - b.playKB; } ).slice( 0, 8 );
+		h.push( '<table><tr><th>map (lowest 8 while playing)</th><th>loading KB</th><th>active KB</th><th>playing KB</th><th>save</th></tr>' );
+		maps.forEach( function( t ) { h.push( '<tr><td>' + esc( t.map ) + '</td><td class="num">' + t.loadKB + '</td><td class="num">' + t.activeKB + '</td><td class="num">' + t.playKB + '</td><td>' + esc( t.save ) + '</td></tr>' ); } );
+		h.push( '</table>' );
+	}
+	if( res.perf.length )
+	{
+		var w = res.perf.slice().sort( function( a, b ) { return a.fps - b.fps; } ).slice( 0, 5 );
+		h.push( '<h2>Frame rate (' + res.perf.length + ' PERF lines, lowest 5)</h2><table><tr><th>map</th><th>average fps</th><th>worst frame ms</th></tr>' );
+		w.forEach( function( p ) { h.push( '<tr><td>' + esc( p.map ) + '</td><td class="num">' + p.fps + '</td><td class="num">' + p.worstMs + '</td></tr>' ); } );
+		h.push( '</table>' );
+	}
+	if( res.kbm.downs || res.kbm.devices.length )
+	{
+		h.push( '<h2>Keyboard and mouse</h2><p>' + res.kbm.downs + ' key downs (' + res.kbm.repeats + ' repeats), ' + res.kbm.ups + ' ups, ' + res.kbm.lost + ' lost key ups, ' + res.kbm.stalls + ' stall release(s), ' + res.kbm.moves + ' move lines.</p>' );
+		if( res.kbm.devices.length ) h.push( '<p>' + res.kbm.devices.map( function( d ) { return esc( d.what ) + ' (port ' + d.port + ')'; } ).join( ', ' ) + '</p>' );
+	}
+	if( res.tests.order.length )
+	{
+		h.push( '<h2>Tests</h2><table><tr><th>test</th><th>pass</th><th>fail</th><th>skip</th><th>state</th></tr>' );
+		res.tests.order.forEach( function( n )
+		{
+			var t = res.tests.byName[n];
+			h.push( '<tr><td>' + esc( n ) + '</td><td class="num">' + t.pass + '</td><td class="num ' + ( t.fail ? 'fail' : '' ) + '">' + t.fail + '</td><td class="num">' + t.skip + '</td><td>' + ( t.began && !t.ended ? '<span class="fail">no END line</span>' : 'ended' ) + '</td></tr>' );
+		} );
+		h.push( '</table>' );
+	}
+	var f = res.findings.filter( function( x ) { return x.sev !== 'info'; } );
+	h.push( '<h2>Findings (' + f.length + ')</h2>' );
+	if( !f.length ) h.push( '<p>None.</p>' );
+	else
+	{
+		h.push( '<table><tr><th>severity</th><th>area</th><th>line</th><th>what</th></tr>' );
+		f.forEach( function( x ) { h.push( '<tr><td class="' + x.sev + '">' + x.sev + '</td><td>' + esc( x.area ) + '</td><td class="num">' + x.line + '</td><td>' + esc( x.text ) + '</td></tr>' ); } );
+		h.push( '</table>' );
+	}
+	h.push( '</div>' );
+	return h.join( '' );
+}
+
+function run( items )
+{
+	var out = [], rep = [];
+	items.forEach( function( it )
+	{
+		var res = CheckTestLog.analyze( it.text, options() );
+		out.push( render( it.name, res ) );
+		rep.push( '== ' + it.name + '\n' + CheckTestLog.report( res ) );
+	} );
+	document.getElementById( 'out' ).innerHTML = out.join( '' );
+	lastReport = rep.join( '\n\n' );
+}
+
+function readFiles( files )
+{
+	var items = [], left = files.length;
+	if( !left ) return;
+	Array.prototype.forEach.call( files, function( file, i )
+	{
+		var r = new FileReader();
+		r.onload = function() { items[i] = { name: file.name, text: r.result }; if( --left === 0 ) run( items ); };
+		r.readAsText( file, 'latin1' );
+	} );
+}
+
+var drop = document.getElementById( 'drop' );
+drop.addEventListener( 'dragover', function( e ) { e.preventDefault(); drop.className = 'over'; } );
+drop.addEventListener( 'dragleave', function() { drop.className = ''; } );
+drop.addEventListener( 'drop', function( e ) { e.preventDefault(); drop.className = ''; readFiles( e.dataTransfer.files ); } );
+document.getElementById( 'pick' ).addEventListener( 'change', function( e ) { readFiles( e.target.files ); } );
+document.getElementById( 'go' ).addEventListener( 'click', function() { run( [ { name: 'pasted text', text: document.getElementById( 'paste' ).value } ] ); } );
+document.getElementById( 'copy' ).addEventListener( 'click', function() { if( navigator.clipboard ) navigator.clipboard.writeText( lastReport ); } );
+</script>
+</body></html>

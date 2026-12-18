@@ -170,6 +170,7 @@ typedef struct
 	void		(*activateFunc)( void );
 	void		(*vidInitFunc)( void );
 	void		(*closeFunc)( void );
+	const char	*testName;		// the name the test commands give this screen (menu_uitest.cpp); NULL: from its banner picture
 } menuFramework_s;
 
 typedef struct
@@ -498,6 +499,9 @@ void UI_VidModes_Menu( void );
 void UI_CustomGame_Menu( void );
 void UI_Credits_Menu( void );
 void UI_Cheats_Menu( void );
+void UI_Tests_Menu( void );
+void UI_Test_ResetKeys( void );	// the key repeat guard of UI_KeyEvent forgets a key that is "still down"
+void UI_Test_Init( void );	// the ui_* test commands (menu_uitest.cpp), only with the folder D:\tests
 
 //
 //-----------------------------------------------------

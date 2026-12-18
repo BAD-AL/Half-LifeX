@@ -1,0 +1,3 @@
+[ 40000] Error: sound/ambience/wood1.wav couldn't load
+[ 39000] Error: sound/ambience/wood2.wav couldn't load
+[ 39000] PERF c2a1: 9 fps average, worst frame 900 ms, sounds read 3, released 0, light style changes 0

@@ -919,6 +919,7 @@ Writes key bindings and archived cvars to config.cfg
 ===============
 */
 qboolean Host_SettingsCleared = false;	// after "clearsettings": nothing may write them again
+qboolean Host_SettingsLocked = false;	// while a test runs (testfw.c): the user's settings files are not touched
 
 void Host_WriteConfig( void )
 {
@@ -926,7 +927,7 @@ void Host_WriteConfig( void )
 	kbutton_t	*jlook = NULL;
 	file_t	*f;
 
-	if( !clgame.hInstance || Host_SettingsCleared ) return;
+	if( !clgame.hInstance || Host_SettingsCleared || Host_SettingsLocked ) return;
 
 	f = FS_Open( "config.cfg", "w", false );
 	if( f )
@@ -1001,7 +1002,7 @@ void Host_WriteOpenGLConfig( void )
 {
 	file_t	*f;
 
-	if( Host_SettingsCleared ) return;
+	if( Host_SettingsCleared || Host_SettingsLocked ) return;
 
 	f = FS_Open( "opengl.cfg", "w", false );
 	if( f )
@@ -1029,7 +1030,7 @@ void Host_WriteVideoConfig( void )
 {
 	file_t	*f;
 
-	if( Host_SettingsCleared ) return;
+	if( Host_SettingsCleared || Host_SettingsLocked ) return;
 
 	f = FS_Open( "video.cfg", "w", false );
 	if( f )

@@ -127,6 +127,44 @@ static char W_TypeFromExt( const char *lumpname );
 static const char *W_ExtFromType( char lumptype );
 static void FS_Purge( file_t* file );
 
+#ifdef _XBOX
+// The Xbox kernel only takes backslashes. Packs do not care, but a loose file in a subfolder is asked for as
+// "maps/ba_tram1.bsp" and never opened. Only the folders of the game data itself are converted: the menu and the
+// engine were tuned with every other loose subfolder file out of sight, and finding them changed what they do
+// (the menu stopped starting).
+static const char *FS_XboxBackslashes( const char *path, char *out, int size )
+{
+	static const char	*folders[] = { "maps", "models", "sound", "sprites", "events", "gfx", "media", NULL };
+	const char	*name = path;
+	int		i, k;
+
+	// the part after the game folder: after the last backslash that is followed by one of the data folders
+	for( k = 0; folders[k]; k++ )
+	{
+		int	len = (int)Q_strlen( folders[k] );
+
+		for( i = 0; path[i]; i++ )
+		{
+			if(( path[i] == '\\' || path[i] == '/' ) && !Q_strnicmp( path + i + 1, folders[k], len ) && ( path[i + len + 1] == '/' || path[i + len + 1] == '\\' ))
+				break;
+		}
+
+		if( path[i] ) break;
+	}
+
+	for( i = 0; path[i] && i < size - 1; i++ )
+		out[i] = path[i];
+	out[i] = 0;
+
+	if( folders[k] )
+	{
+		for( i = 0; out[i]; i++ )
+			if( out[i] == '/' ) out[i] = '\\';
+	}
+	return out;
+}
+#endif
+
 /*
 =============================================================================
 
@@ -267,6 +305,15 @@ static void listdirectory( stringlist_t *list, const char *path, int lower )
 
 	Q_strncpy( pattern, path, sizeof( pattern ));
 	Q_strncat( pattern, "*", sizeof( pattern ));
+#ifdef _XBOX
+	{
+		char	*c;
+
+		// the kernel lists a folder only with backslashes: "maps/" of a loose game folder found nothing
+		for( c = pattern; *c; c++ )
+			if( *c == '/' ) *c = '\\';
+	}
+#endif
 
 	// ask for the directory listing handle
 	hFile = _findfirst( pattern, &n_file );
@@ -376,6 +423,17 @@ static char	fs_xboxSettingsDir[MAX_SYSPATH];	// "T:\" or empty
 static char	fs_xboxSaveDir[MAX_SYSPATH];		// "U:\<save game>\" or empty
 static qboolean	fs_xboxStorageReady = false;
 
+// T: (the hard drive's settings folder) is needed already while the game folders are scanned, because the
+// gameinfo.txt made from liblist.gam is written there when the game folder is a disc
+static void FS_XboxInitSettingsDir( void )
+{
+	if( fs_xboxSettingsDir[0] )
+		return;
+
+	if( GetFileAttributes( "T:\\" ) != (DWORD)-1 || CreateDirectory( "T:\\", NULL ))
+		Q_strncpy( fs_xboxSettingsDir, "T:\\", sizeof( fs_xboxSettingsDir ));
+}
+
 static void FS_XboxInitStorage( void )
 {
 	char	path[MAX_PATH];
@@ -385,12 +443,23 @@ static void FS_XboxInitStorage( void )
 		return;
 
 	fs_xboxStorageReady = true;
-	fs_xboxSettingsDir[0] = fs_xboxSaveDir[0] = 0;
+	fs_xboxSaveDir[0] = 0;
 
-	if( GetFileAttributes( "T:\\" ) != (DWORD)-1 || CreateDirectory( "T:\\", NULL ))
-		Q_strncpy( fs_xboxSettingsDir, "T:\\", sizeof( fs_xboxSettingsDir ));
+	FS_XboxInitSettingsDir();
 
-	if( XCreateSaveGame( "U:\\", L"Half-LifeX saves", OPEN_ALWAYS, 0, path, sizeof( path )) == ERROR_SUCCESS )
+	// one save game container per game, so the saves of Half-Life and Opposing Force never mix
+	{
+		wchar_t	title[64] = L"Half-LifeX saves";
+		int	n = 16, k;
+
+		if( Q_stricmp( fs_gamedir, fs_basedir ))
+		{
+			title[n++] = L' '; title[n++] = L'-'; title[n++] = L' ';
+			for( k = 0; fs_gamedir[k] && n < 40; k++ ) title[n++] = (wchar_t)(unsigned char)fs_gamedir[k];
+			title[n] = 0;
+		}
+
+	if( XCreateSaveGame( "U:\\", title, OPEN_ALWAYS, 0, path, sizeof( path )) == ERROR_SUCCESS )
 	{
 		Q_strncpy( fs_xboxSaveDir, path, sizeof( fs_xboxSaveDir ));
 		len = Q_strlen( fs_xboxSaveDir );
@@ -400,6 +469,7 @@ static void FS_XboxInitStorage( void )
 			fs_xboxSaveDir[len++] = '\\';
 			fs_xboxSaveDir[len] = 0;
 		}
+	}
 	}
 
 	Con_Printf( "Xbox storage: settings in \"%s\", saves in \"%s\"\n",
@@ -749,6 +819,44 @@ void FS_AddGameDirectory( const char *dir, int flags )
 	fs_searchpaths = search;
 }
 
+#ifdef _XBOX
+// The Steam HD packs (valve_hd, bshift_hd, gearbox_hd) hold better models, sounds and sprites that Steam puts in
+// front of the game's own folder. Same here: a folder named <game folder>_hd next to the game folder is searched
+// first, read only. Leaving the pack off is deleting or renaming it.
+static void FS_XboxAddHdPack( const char *game, int flags )
+{
+	char	path[MAX_SYSPATH];
+	DWORD	attr;
+
+	if( !COM_CheckString( game ))
+		return;
+
+	Q_snprintf( path, sizeof( path ), "D:\\%s_hd", game );
+	attr = GetFileAttributes( path );
+
+	if( attr == (DWORD)-1 || !FBitSet( attr, FILE_ATTRIBUTE_DIRECTORY ))
+		return;
+
+	Q_strncat( path, "\\", sizeof( path ));
+	Con_Printf( "HD pack: %s\n", path );
+	FS_AddGameDirectory( path, flags|FS_NOWRITE_PATH );
+}
+
+// D:\UI\ holds the menu pictures (gfx/shell/...): a folder laid out like a game folder that is the last
+// resort for every game, so a game's own file wins and a Steam game folder, which has none of Half-LifeX's menu
+// art, still gets its menu. Read only; no folder, no change.
+static void FS_XboxAddUiFolder( void )
+{
+	DWORD	attr = GetFileAttributes( "D:\\UI" );
+
+	if( attr == (DWORD)-1 || !FBitSet( attr, FILE_ATTRIBUTE_DIRECTORY ))
+		return;
+
+	Con_Printf( "UI folder: D:\\UI\\\n" );
+	FS_AddGameDirectory( "D:\\UI\\", FS_NOWRITE_PATH );
+}
+#endif
+
 /*
 ================
 FS_AddGameHierarchy
@@ -857,11 +965,23 @@ void FS_Rescan( void )
 
 	FS_ClearSearchPath();
 
+#ifdef _XBOX
+	FS_XboxAddUiFolder();	// first added = last searched
+#endif
+
 	if( Q_stricmp( GI->basedir, GI->gamedir ))
+	{
 		FS_AddGameHierarchy( GI->basedir, 0 );
+#ifdef _XBOX
+		FS_XboxAddHdPack( GI->basedir, 0 );
+#endif
+	}
 	if( Q_stricmp( GI->basedir, GI->falldir ) && Q_stricmp( GI->gamedir, GI->falldir ))
 		FS_AddGameHierarchy( GI->falldir, 0 );
 	FS_AddGameHierarchy( GI->gamedir, FS_GAMEDIR_PATH );
+#ifdef _XBOX
+	FS_XboxAddHdPack( GI->gamedir, FS_GAMEDIR_PATH );
+#endif
 
 #ifdef _XBOX
 	// saves and settings: these come first and are never written into the game folder
@@ -900,7 +1020,16 @@ static void FS_WriteGameInfo( const char *filepath, gameinfo_t *GameInfo )
 	file_t	*f = FS_Open( filepath, "w", false ); // we in binary-mode
 	int	i, write_ambients = false;
 
-	if( !f ) Sys_Error( "FS_WriteGameInfo: can't write %s\n", filepath );	// may be disk-space is out?
+	if( !f )
+	{
+#ifdef _XBOX
+		// a disc (or any read-only game folder) can't take the file: the game info is used from memory (see FS_ParseGameInfo)
+		Con_Printf( "FS_WriteGameInfo: can't write %s, using the game info from memory\n", filepath );
+		return;
+#else
+		Sys_Error( "FS_WriteGameInfo: can't write %s\n", filepath );	// may be disk-space is out?
+#endif
+	}
 
 	FS_Print( f, "// generated by Xash3D\n\n\n" );
 
@@ -1424,9 +1553,28 @@ static qboolean FS_ParseGameInfo( const char *gamedir, gameinfo_t *GameInfo )
 	Q_snprintf( gameinfo_path, sizeof( gameinfo_path ), "%s\\gameinfo.txt", gamedir ); // MARTY
 	Q_snprintf( liblist_path, sizeof( liblist_path ), "%s\\liblist.gam", gamedir ); // MARTY
 
+#ifdef _XBOX
+	// A gameinfo.txt that ships in the game folder is used as it is. Without one, it is made from liblist.gam on every
+	// start and written to T:\<gamedir>\gameinfo.txt (FS_Open puts all writes on the hard drive, T: is on the search path).
+	// The time of a disc's liblist.gam says nothing about an older copy, so there is no "newer than" test here.
+	{
+		char	shipped[MAX_SYSPATH];
+
+		Q_snprintf( shipped, sizeof( shipped ), "D:\\%s\\gameinfo.txt", gamedir );
+
+		if( GetFileAttributes( shipped ) != (DWORD)-1 )
+		{
+			// a copy in T: would hide the one that ships
+			Q_snprintf( shipped, sizeof( shipped ), "T:\\%s\\gameinfo.txt", gamedir );
+			DeleteFile( shipped );
+		}
+		else FS_ConvertGameInfo( gamedir, gameinfo_path, liblist_path );
+	}
+#else
 	// if user change liblist.gam update the gameinfo.txt
 	if( FS_FileTime( liblist_path, false ) > FS_FileTime( gameinfo_path, false ))
 		FS_ConvertGameInfo( gamedir, gameinfo_path, liblist_path );
+#endif
 
 	// force to create gameinfo for specified game if missing
 	if(( FS_CheckForGameDir( gamedir ) || !Q_stricmp( fs_gamedir, gamedir )) && !FS_FileExists( gameinfo_path, false ))
@@ -1443,7 +1591,26 @@ static qboolean FS_ParseGameInfo( const char *gamedir, gameinfo_t *GameInfo )
 		else FS_CreateDefaultGameInfo( gameinfo_path );
 	}
 
-	if( !GameInfo || !FS_FileExists( gameinfo_path, false ))
+	if( !GameInfo )
+		return false; // no dest
+
+#ifdef _XBOX
+	// gameinfo.txt could not be written (the game runs from a disc): take the game info straight from liblist.gam,
+	// the same values the file would have been made from
+	if( !FS_FileExists( gameinfo_path, false ))
+	{
+		memset( GameInfo, 0, sizeof( *GameInfo ));
+
+		if( !FS_ParseLiblistGam( liblist_path, gamedir, GameInfo ))
+			return false;
+
+		Q_strncpy( GameInfo->gamefolder, gamedir, sizeof( GameInfo->gamefolder ));
+		if( !GameInfo->max_particles ) GameInfo->max_particles = 4096;
+		return true;
+	}
+#endif
+
+	if( !FS_FileExists( gameinfo_path, false ))
 		return false; // no dest
 
 	if( FS_ReadGameInfo( gameinfo_path, gamedir, GameInfo ))
@@ -1520,6 +1687,16 @@ void FS_Init( void )
 	
 	if( !Sys_GetParmFromCmdLine( "-game", fs_gamedir ))
 		Q_strncpy( fs_gamedir, fs_basedir, sizeof( fs_gamedir )); // gamedir == basedir
+#ifdef _XBOX
+	// no command line on the console: the game selector's choice (launch data, or the one saved last time)
+	if( !Q_stricmp( fs_gamedir, fs_basedir ))
+	{
+		char	chosen[64];
+
+		if( Sys_XboxChosenGame( chosen, sizeof( chosen )))
+			Q_strncpy( fs_gamedir, chosen, sizeof( fs_gamedir ));
+	}
+#endif
 
 	if( FS_CheckNastyPath( fs_basedir, true ))
 	{
@@ -1552,6 +1729,9 @@ void FS_Init( void )
 	// build list of game directories here
 #ifdef _XBOX
 	FS_AddGameDirectory( "D:\\", 0 );
+	FS_XboxInitSettingsDir();
+	if( fs_xboxSettingsDir[0] )
+		FS_AddGameDirectory( fs_xboxSettingsDir, FS_NOWRITE_PATH ); // the generated gameinfo.txt files
 #else
 	FS_AddGameDirectory( "./", 0 );
 #endif
@@ -1605,7 +1785,12 @@ Internal function used to determine filetime
 static long FS_SysFileTime( const char *filename )
 {
 	struct stat buf;
-	
+#ifdef _XBOX
+	char	fixed[MAX_SYSPATH];
+
+	filename = FS_XboxBackslashes( filename, fixed, sizeof( fixed ));
+#endif
+
 	if( stat( filename, &buf ) == -1 )
 		return -1;
 
@@ -1625,6 +1810,11 @@ static file_t *FS_SysOpen( const char *filepath, const char *mode )
 	int	mod, opt;
 	uint	ind;
 	char* strTmp;
+#ifdef _XBOX
+	char	fixed[MAX_SYSPATH];
+
+	filepath = FS_XboxBackslashes( filepath, fixed, sizeof( fixed ));
+#endif
 
 	// Parse the mode string
 	switch( mode[0] )
@@ -1670,11 +1860,13 @@ static file_t *FS_SysOpen( const char *filepath, const char *mode )
 
 #if 1 // HACK: Very nasty hack fixme
 	strTmp = strstr(filepath, "gameinfo.txt");
-	if(strTmp)
+	// other games (gearbox) have their own gameinfo.txt; valve's is only the fallback for a missing one
+	file->handle = open( filepath, mod|opt, 0666 );
+	if( file->handle < 0 && strTmp && mod == O_RDONLY )
 		file->handle = open( "D:\\valve\\gameinfo.txt", mod|opt, 0666 );
-	else
-#endif	
+#else
 		file->handle = open( filepath, mod|opt, 0666 );
+#endif
 
 	if( file->handle < 0 )
 	{
@@ -1734,6 +1926,11 @@ Look for a file in the filesystem only
 qboolean FS_SysFileExists( const char *path )
 {
 	int desc;
+#ifdef _XBOX
+	char	fixed[MAX_SYSPATH];
+
+	path = FS_XboxBackslashes( path, fixed, sizeof( fixed ));
+#endif
 
 	if(( desc = open( path, O_RDONLY|O_BINARY )) < 0 )
 		return false;

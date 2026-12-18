@@ -121,12 +121,12 @@ static const char *UI_LoadGame_KeyFunc( int key, int down )
 	if( down && uiLoadGame.load.generic.flags & QMF_INACTIVE )
 	{
 		// prompt open: A confirms, B cancels (and never leaves the screen)
-		if( key == K_XBOX_B )
+		if( key == K_XBOX_B || key == K_ESCAPE )	// the keyboard: Esc is B, Enter is A
 		{
 			UI_DeleteDialog();
 			return uiSoundNull;
 		}
-		if( key == K_XBOX_A )
+		if( key == K_XBOX_A || key == K_ENTER )
 		{
 			uiLoadGame.yes.generic.callback( &uiLoadGame.yes, QM_ACTIVATED );
 			return uiSoundNull;

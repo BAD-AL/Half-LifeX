@@ -15,6 +15,8 @@ GNU General Public License for more details.
 
 #include "common.h"
 #include "server.h"
+#include "testfw.h"
+#include <math.h>
 
 extern convar_t	*con_gamemaps;
 
@@ -400,6 +402,11 @@ SV_Save_f
 
 ==============
 */
+#ifdef _XBOX
+static qboolean sv_quickSaveGo;	// "savequick" has shown its message and waited a frame: now the save itself
+void SV_QuickSave_f( void );
+#endif
+
 void SV_Save_f( void )
 {
 	switch( Cmd_Argc( ))
@@ -408,6 +415,15 @@ void SV_Save_f( void )
 		SV_SaveGame( "new" );
 		break;
 	case 2:
+#ifdef _XBOX
+		// a button bound to "save quick" (that is what the controls list writes) gets the message and the pause too
+		if( !Q_stricmp( Cmd_Argv( 1 ), "quick" ) && !sv_quickSaveGo )
+		{
+			SV_QuickSave_f();
+			break;
+		}
+		sv_quickSaveGo = false;
+#endif
 		SV_SaveGame( Cmd_Argv( 1 ));
 		break;
 	default:
@@ -430,6 +446,9 @@ void SV_QuickSave_f( void )
 {
 #ifdef _XBOX
 	CL_CenterPrint( "Quick saving...", 0.25f );	// the console can't be opened on Xbox
+#endif
+#ifdef _XBOX
+	sv_quickSaveGo = true;	// the "save quick" that comes after the wait is the real one
 #endif
 	Cbuf_AddText( "echo Quick Saving...; wait; save quick" );
 }
@@ -513,11 +532,14 @@ static int Tour_CompareMaps( const void *a, const void *b )
 // the campaign (c<n>a<n>...): not the training maps, the deathmatch maps or the empty c1a4e
 static qboolean Tour_IsCampaignMap( const char *n )
 {
-	if( n[0] != 'c' || n[1] < '0' || n[1] > '9' || n[2] != 'a' || n[3] < '0' || n[3] > '9' )
-		return false;
-	if( !Q_stricmp( n, "c1a4e" ))
-		return false;
-	return true;
+	// Half-Life: c<n>a<n> (not c1a4e); Opposing Force: of<n>a<n> (of1a4b too, not ofboot or op4); Blue Shift: ba_*
+	if( n[0] == 'c' && n[1] >= '0' && n[1] <= '9' && n[2] == 'a' && n[3] >= '0' && n[3] <= '9' )
+		return Q_stricmp( n, "c1a4e" ) != 0;
+	if( n[0] == 'o' && n[1] == 'f' && n[2] >= '0' && n[2] <= '9' && n[3] == 'a' && n[4] >= '0' && n[4] <= '9' )
+		return true;
+	if( n[0] == 'b' && n[1] == 'a' && n[2] == '_' )
+		return true;
+	return false;
 }
 
 // maplist.txt (optional, in the game folder): one line per chapter, "Chapter name | map map map", "//" for comments.
@@ -580,7 +602,7 @@ static void Tour_BuildList( void )
 	if( Tour_ReadMapFile( ))
 		return;
 
-	t = FS_Search( "maps/*.bsp", true, false );
+	t = FS_Search( "maps/*.bsp", true, true );	// this game's own folder: not the Half-Life maps behind it
 	tour.count = 0;
 	if( !t ) return;
 
@@ -617,7 +639,9 @@ static void Tour_GoTo( int index )
 	Sys_MemMinReset();
 	Con_Printf( "TOUR begin %s (%d of %d)\n", tour.maps[index], index + 1, tour.count );
 
-	if( sv.state == ss_active && Q_stricmp( sv.name, tour.maps[index] ))
+	// a level that just loaded (a map that sent the player straight on, like of3a1b) can not take a changelevel:
+	// the engine refuses it as an infinite changelevel, so load the map directly then
+	if( sv.state == ss_active && sv.framecount >= 20 && Q_stricmp( sv.name, tour.maps[index] ))
 		Cbuf_AddText( va( "changelevel %s\n", tour.maps[index] ));
 	else Cbuf_AddText( va( "map %s\n", tour.maps[index] ));
 }
@@ -1325,3 +1349,75 @@ void SV_KillOperatorCommands( void )
 		Cmd_RemoveCommand( "say" );
 	}
 }
+
+
+#ifdef _XBOX
+/*
+=================
+SV_TestGet
+
+The server's part of "testget" (testfw.c): the level and the player.
+=================
+*/
+qboolean SV_TestGet( const char *name, int argc, const char **argv, testval_t *o )
+{
+	edict_t		*ent = NULL;
+	qboolean	ready = ( sv.state == ss_active && svs.clients && svs.clients[0].state == cs_spawned );
+
+	if( ready ) ent = svs.clients[0].edict;
+
+	if( !Q_stricmp( name, "map" ))
+	{
+		o->isStr = true;
+		Q_strncpy( o->s, sv.state == ss_active ? sv.name : "", sizeof( o->s ));
+		return true;
+	}
+	if( !Q_stricmp( name, "mapready" ))
+	{
+		o->v = ready ? 1.0f : 0.0f;
+		return true;
+	}
+	if( !Q_stricmp( name, "paused" ))
+	{
+		o->v = ( sv.state == ss_active && sv.paused ) ? 1.0f : 0.0f;
+		return true;
+	}
+
+	if( Q_stricmp( name, "origin" ) && Q_stricmp( name, "velocity" ) && Q_stricmp( name, "speed" ) && Q_stricmp( name, "health" ) &&
+		Q_stricmp( name, "armor" ) && Q_stricmp( name, "flags" ) && Q_stricmp( name, "onground" ) && Q_stricmp( name, "ducking" ) &&
+		Q_stricmp( name, "weapons" ) && Q_stricmp( name, "movetype" ) && Q_stricmp( name, "suit" ))
+		return false;
+
+	if( !ent )
+	{
+		o->err = TEST_E_NOT_READY;
+		return true;
+	}
+
+	if( !Q_stricmp( name, "origin" ))
+	{
+		o->isVec = true;
+		o->x = ent->v.origin[0];
+		o->y = ent->v.origin[1];
+		o->z = ent->v.origin[2];
+	}
+	else if( !Q_stricmp( name, "velocity" ))
+	{
+		o->isVec = true;
+		o->x = ent->v.velocity[0];
+		o->y = ent->v.velocity[1];
+		o->z = ent->v.velocity[2];
+	}
+	else if( !Q_stricmp( name, "speed" ))
+		o->v = (float)sqrt( ent->v.velocity[0] * ent->v.velocity[0] + ent->v.velocity[1] * ent->v.velocity[1] );
+	else if( !Q_stricmp( name, "health" )) o->v = ent->v.health;
+	else if( !Q_stricmp( name, "armor" )) o->v = ent->v.armorvalue;
+	else if( !Q_stricmp( name, "flags" )) o->v = (float)ent->v.flags;
+	else if( !Q_stricmp( name, "onground" )) o->v = ( ent->v.flags & FL_ONGROUND ) ? 1.0f : 0.0f;
+	else if( !Q_stricmp( name, "ducking" )) o->v = ( ent->v.flags & FL_DUCKING ) ? 1.0f : 0.0f;
+	else if( !Q_stricmp( name, "weapons" )) o->v = (float)( ent->v.weapons & 0xFFFFFF );	// bit mask: 1 << the weapon id (shotgun 7, so 128); without the suit flag (bit 31), a float cannot hold it
+	else if( !Q_stricmp( name, "suit" )) o->v = ( (unsigned int)ent->v.weapons & 0x80000000U ) ? 1.0f : 0.0f;	// the HEV suit flag, bit 31
+	else if( !Q_stricmp( name, "movetype" )) o->v = (float)ent->v.movetype;	// 3 walk, 8 noclip
+	return true;
+}
+#endif

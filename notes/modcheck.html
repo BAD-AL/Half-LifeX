@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang=en><head><meta charset=utf-8><title>Half-LifeX mod compatibility checker</title>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<style>
+:root{--amber:#ff9a00;--dim:rgba(255,154,0,.25);--hot:#ffb938;--bg:#111;--panel:rgba(28,28,28,.9);--text:#d8d0c0;--textdim:#948c7c;--ok:#7fcf6a;--warn:#ffb938;--bad:#ff6a4d}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{background-color:var(--bg);background-image:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0,rgba(255,255,255,.025) 1px,transparent 1px,transparent 3px);color:var(--text);font:15px/1.55 Consolas,"Lucida Console","DejaVu Sans Mono",Menlo,monospace;max-width:1000px;margin:0 auto;padding:0 1rem 3rem}
+header{padding:1.2rem 0 .8rem;border-bottom:1px solid var(--dim);margin-bottom:1.2rem}
+.logo{color:var(--amber);font-size:1.4rem;letter-spacing:.3em;text-transform:uppercase;text-shadow:0 0 12px rgba(255,154,0,.45)}
+.logo b{font-weight:400;letter-spacing:0;text-transform:none;color:var(--textdim);font-size:1rem;margin-left:.8rem}
+h2{color:var(--amber);font-weight:400;letter-spacing:.12em;text-transform:uppercase;font-size:1rem;margin:1.6rem 0 .6rem;border-bottom:1px solid var(--dim);padding-bottom:.2rem}
+p{margin:.5rem 0}
+a{color:var(--hot)}
+code{color:var(--hot)}
+#drop{border:2px dashed var(--amber);background:var(--panel);border-radius:4px;padding:2rem 1rem;text-align:center;transition:background .15s}
+#drop.over{background:rgba(255,154,0,.14)}
+#drop big{display:block;color:var(--amber);font-size:1.15rem;margin-bottom:.4rem}
+#drop small{color:var(--textdim)}
+button,label.btn{background:transparent;color:var(--amber);border:1px solid var(--amber);padding:.3rem .8rem;font:inherit;cursor:pointer;border-radius:2px;margin:.6rem .3rem 0;display:inline-block}
+button:hover,label.btn:hover{background:rgba(255,154,0,.15)}
+input[type=file]{display:none}
+.card{background:var(--panel);border:1px solid var(--dim);border-left:4px solid var(--amber);margin:1rem 0;padding:.7rem 1rem}
+.card.ok{border-left-color:var(--ok)}.card.warn{border-left-color:var(--warn)}.card.bad{border-left-color:var(--bad)}.card.info{border-left-color:var(--textdim)}
+.card h3{margin:0 0 .3rem;font-weight:400;font-size:1.05rem;color:var(--text)}
+.badge{display:inline-block;padding:0 .5rem;border-radius:2px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin-right:.5rem;color:#111}
+.badge.ok{background:var(--ok)}.badge.warn{background:var(--warn)}.badge.bad{background:var(--bad)}.badge.info{background:var(--textdim)}
+.verdict{font-size:1.1rem}
+table{border-collapse:collapse;width:100%;margin:.4rem 0}
+td{padding:.15rem .5rem .15rem 0;vertical-align:top;border-bottom:1px solid rgba(255,154,0,.1)}
+td.k{white-space:nowrap;width:1%;padding-right:1rem}
+.ok-t{color:var(--ok)}.warn-t{color:var(--warn)}.bad-t{color:var(--bad)}.dim{color:var(--textdim)}
+details{margin:.4rem 0}summary{cursor:pointer;color:var(--hot)}
+.list{columns:3 14rem;font-size:.85rem;margin:.3rem 0}
+.list div{break-inside:avoid}
+ul{margin:.3rem 0 .3rem 1.2rem;padding:0}
+footer{margin-top:2rem;color:var(--textdim);font-size:.85rem;border-top:1px solid var(--dim);padding-top:.6rem}
+</style></head><body>
+<header><div class=logo>Half-Life<b>X &middot; mod compatibility checker</b></div></header>
+
+<p>Drop a Half-Life mod's <code>dlls\*.dll</code> (and, if you like, its <code>liblist.gam</code>, or the whole mod folder) below. The page reads the files and compares them with what the Half-LifeX XBE can do. <b>Nothing is uploaded</b>: the checking runs in your browser.</p>
+
+<div id=drop>
+<big>Drop files or a mod folder here (anywhere on the page)</big>
+<small>server DLL (<code>hl.dll</code>, <code>opfor.dll</code>...), client DLL, <code>liblist.gam</code>, maps, paks</small><br>
+<label class=btn>Choose files<input id=pick type=file multiple></label>
+<label class=btn>Choose a folder<input id=pickdir type=file webkitdirectory multiple></label>
+<button id=clear type=button>Clear</button>
+</div>
+
+<div id=status class=dim></div>
+<div id=out></div>
+
+<h2>What is checked</h2>
+<ul>
+<li><b>Does the DLL load?</b> It is a 32-bit x86 DLL, has relocations, no thread-local storage, a sensible size; the exports the engine needs are present.</li>
+<li><b>Imports.</b> Every Windows function the DLL imports must be one of the replacements built into the XBE (<span id=nshims></span> of them). A function we do not provide stops the game the first time it is called (the loader logs which). Imports from other DLLs (MSVCRT, USER32, winsock...) cannot be satisfied at all.</li>
+<li><b>Client effects.</b> The mod's own client DLL cannot run on the Xbox: the XBE has a built-in Half-Life client. Weapon events (<code>events/*.sc</code>) and user messages the server uses must be known to that client, or the game runs but weapons are silent or HUD items are missing.</li>
+<li><b>liblist.gam / data.</b> Which DLL the game folder asks for, and what is in the folder.</li>
+</ul>
+<h2>What it cannot tell you</h2>
+<p>Whether the mod's own code behaves once it runs on the console (a crash inside the mod, a C-runtime quirk like the heap one we already handle), and whether a missing client effect matters for play. The user message list is found by a pattern search in the code, so a mod that registers messages another way may show fewer than it really has. The loader's log on the console is the final word; this page is the quick first look.</p>
+<footer id=foot></footer>
+
+<script>
+/*DATA-BEGIN*/
+const OURS = {"shims": ["CloseHandle", "CompareStringA", "CompareStringW", "CreateDirectoryA", "CreateFileA", "CreateProcessA", "DeleteCriticalSection", "EnterCriticalSection", "EnumSystemLocalesA", "ExitProcess", "FatalAppExitA", "FlushFileBuffers", "FreeEnvironmentStringsA", "FreeEnvironmentStringsW", "GetACP", "GetCPInfo", "GetCommandLineA", "GetCurrentDirectoryA", "GetCurrentProcess", "GetCurrentThread", "GetCurrentThreadId", "GetDriveTypeA", "GetEnvironmentStrings", "GetEnvironmentStringsW", "GetEnvironmentVariableA", "GetFileType", "GetLastError", "GetLocaleInfoA", "GetLocaleInfoW", "GetLogicalDriveStringsA", "GetModuleFileNameA", "GetModuleHandleA", "GetOEMCP", "GetProcAddress", "GetProcessHeap", "GetStartupInfoA", "GetStdHandle", "GetStringTypeA", "GetStringTypeW", "GetTimeZoneInformation", "GetUserDefaultLCID", "GetVersion", "GetVersionExA", "HeapAlloc", "HeapCreate", "HeapDestroy", "HeapFree", "HeapReAlloc", "HeapSize", "InitializeCriticalSection", "InterlockedDecrement", "InterlockedIncrement", "IsBadCodePtr", "IsBadReadPtr", "IsBadWritePtr", "IsValidCodePage", "IsValidLocale", "LCMapStringA", "LCMapStringW", "LeaveCriticalSection", "LoadLibraryA", "MultiByteToWideChar", "RaiseException", "ReadFile", "RegCloseKey", "RegDeleteKeyA", "RegOpenKeyExA", "RegQueryValueExA", "RtlUnwind", "SetConsoleCtrlHandler", "SetEndOfFile", "SetEnvironmentVariableA", "SetFilePointer", "SetHandleCount", "SetLastError", "SetStdHandle", "SetUnhandledExceptionFilter", "Sleep", "TerminateProcess", "TlsAlloc", "TlsFree", "TlsGetValue", "TlsSetValue", "UnhandledExceptionFilter", "VirtualAlloc", "VirtualFree", "WaitForSingleObject", "WideCharToMultiByte", "WriteFile"], "events": ["events/crossbow1.sc", "events/crossbow2.sc", "events/crowbar.sc", "events/eagle1.sc", "events/eagle2.sc", "events/egon_fire.sc", "events/egon_stop.sc", "events/firehornet.sc", "events/gauss.sc", "events/gaussspin.sc", "events/glock1.sc", "events/glock2.sc", "events/mp5.sc", "events/mp52.sc", "events/python.sc", "events/rpg.sc", "events/shotgun1.sc", "events/shotgun2.sc", "events/snarkfire.sc", "events/train.sc", "events/tripfire.sc"], "messages": ["AmmoPickup", "AmmoX", "Battery", "Concuss", "CurWeapon", "Damage", "DeathMsg", "FlashBat", "Flashlight", "GameMode", "GameTitle", "Geiger", "HUDColor", "Health", "HideWeapon", "HudText", "InitHUD", "ItemPickup", "KillDecals", "KillPart", "Logo", "MOTD", "MusicFade", "Particle", "RainData", "ResetHUD", "SayText", "ScoreInfo", "ScreenFade", "ScreenShake", "SecAmmoIcon", "SecAmmoVal", "SelAmmo", "SetBody", "SetFOV", "SetFog", "SetSkin", "ShowMenu", "StatusIcon", "StatusText", "StatusValue", "TeamInfo", "TeamScore", "TextMsg", "Train", "ViewMode", "WeapPickup", "WeaponAnim", "WeaponList", "x"], "built": "2026-12-09"};
+/*DATA-END*/
+
+// ---------- reading a PE file ----------
+function parsePE( buf )
+{
+	const dv = new DataView( buf ), u8 = new Uint8Array( buf );
+	if( buf.byteLength < 0x100 || dv.getUint16( 0, true ) !== 0x5A4D ) return { error: "not a Windows executable (no MZ header)" };
+	const pe = dv.getUint32( 0x3c, true );
+	if( pe + 0x100 > buf.byteLength || dv.getUint32( pe, true ) !== 0x4550 ) return { error: "not a PE file (no PE header)" };
+	const r = { size: buf.byteLength };
+	r.machine = dv.getUint16( pe + 4, true );
+	const nsec = dv.getUint16( pe + 6, true ), osz = dv.getUint16( pe + 20, true );
+	r.characteristics = dv.getUint16( pe + 22, true );
+	const opt = pe + 24;
+	r.magic = dv.getUint16( opt, true );
+	if( r.magic !== 0x10b ) return Object.assign( r, { error: "not a 32-bit (PE32) image" } );
+	r.linker = u8[opt + 2] + "." + u8[opt + 3];
+	r.linkerMajor = u8[opt + 2];
+	r.entry = dv.getUint32( opt + 16, true );
+	r.imageBase = dv.getUint32( opt + 28, true );
+	r.imageSize = dv.getUint32( opt + 56, true );
+	r.dllFlag = ( r.characteristics & 0x2000 ) !== 0;
+	r.stripped = ( r.characteristics & 1 ) !== 0;
+	const dd = opt + 96;
+	const dir = i => ({ rva: dv.getUint32( dd + i * 8, true ), size: dv.getUint32( dd + i * 8 + 4, true ) });
+	r.dirs = { exp: dir( 0 ), imp: dir( 1 ), rel: dir( 5 ), tls: dir( 9 ) };
+	r.secs = [];
+	const so = opt + osz;
+	for( let i = 0; i < nsec; i++ )
+	{
+		const o = so + i * 40;
+		let name = ""; for( let j = 0; j < 8 && u8[o + j]; j++ ) name += String.fromCharCode( u8[o + j] );
+		r.secs.push({ name, vs: dv.getUint32( o + 8, true ), va: dv.getUint32( o + 12, true ), rs: dv.getUint32( o + 16, true ), ro: dv.getUint32( o + 20, true ), ch: dv.getUint32( o + 36, true ) });
+	}
+	const off = rva => { for( const s of r.secs ) if( rva >= s.va && rva < s.va + Math.max( s.vs, s.rs )) return rva - s.va + s.ro; return -1; };
+	const cstr = o => { let s = ""; while( o >= 0 && o < u8.length && u8[o] ) s += String.fromCharCode( u8[o++] ); return s; };
+	r.off = off; r.cstr = cstr; r.u8 = u8; r.dv = dv;
+
+	// imports
+	r.imports = [];
+	if( r.dirs.imp.rva )
+	{
+		let o = off( r.dirs.imp.rva );
+		for( ; o > 0 && o + 20 <= u8.length; o += 20 )
+		{
+			const oft = dv.getUint32( o, true ), nameRva = dv.getUint32( o + 12, true ), ft = dv.getUint32( o + 16, true );
+			if( !nameRva ) break;
+			const dll = cstr( off( nameRva ));
+			const fns = [];
+			let t = off( oft || ft );
+			while( t > 0 && t + 4 <= u8.length )
+			{
+				const v = dv.getUint32( t, true );
+				if( !v ) break;
+				if( v & 0x80000000 ) fns.push( "#" + ( v & 0xffff ));
+				else fns.push( cstr( off( v ) + 2 ));
+				t += 4;
+			}
+			r.imports.push({ dll, fns });
+		}
+	}
+
+	// exports
+	r.exports = [];
+	if( r.dirs.exp.rva )
+	{
+		const o = off( r.dirs.exp.rva );
+		if( o > 0 )
+		{
+			const n = dv.getUint32( o + 24, true ), names = off( dv.getUint32( o + 32, true ));
+			for( let i = 0; i < n && names > 0; i++ ) r.exports.push( cstr( off( dv.getUint32( names + i * 4, true ))));
+		}
+	}
+	return r;
+}
+
+function asciiStrings( u8, re )
+{
+	// every printable run of 4+ characters that matches re
+	const out = new Set(); let s = "";
+	for( let i = 0; i <= u8.length; i++ )
+	{
+		const c = i < u8.length ? u8[i] : 0;
+		if( c >= 32 && c < 127 ) s += String.fromCharCode( c );
+		else { if( s.length >= 4 ) { const m = s.match( re ); if( m ) for( const x of m ) out.add( x ); } s = ""; }
+	}
+	return [...out];
+}
+
+// user messages: REG_USER_MSG( "Name", size ) compiles to  push size; push offset "Name"; call dword ptr [pfnRegUserMsg].
+// Other engine calls look the same (cvar names, sounds), so candidates are grouped by the function pointer they call, and
+// the group that holds well-known Half-Life messages is the user message registration.
+const HL_MESSAGES = [ "Health", "Battery", "HideWeapon", "ResetHUD", "InitHUD", "GameTitle", "SayText", "TextMsg", "ShowMenu", "DeathMsg", "ScoreInfo", "CurWeapon", "WeaponList", "AmmoX", "Geiger", "Train", "MOTD", "SetFOV" ];
+function findUserMessages( r )
+{
+	const groups = new Map(), u8 = r.u8, dv = r.dv;
+	for( const s of r.secs )
+	{
+		if( !( s.ch & 0x20000000 )) continue;			// code sections only
+		const end = s.ro + Math.min( s.rs, s.vs || s.rs ) - 12;
+		for( let i = s.ro + 2; i < end; i++ )
+		{
+			if( u8[i] !== 0x68 || u8[i - 2] !== 0x6A || u8[i + 5] !== 0xFF || u8[i + 6] !== 0x15 ) continue;
+			const va = dv.getUint32( i + 1, true );
+			if( va < r.imageBase || va >= r.imageBase + r.imageSize ) continue;
+			const o = r.off( va - r.imageBase );
+			if( o < 0 ) continue;
+			const str = r.cstr( o );
+			if( str.length < 3 || str.length > 31 || !/^[A-Za-z][A-Za-z0-9_]*$/.test( str )) continue;
+			const target = dv.getUint32( i + 7, true );
+			if( !groups.has( target )) groups.set( target, new Set());
+			groups.get( target ).add( str );
+		}
+	}
+	let best = null;
+	for( const g of groups.values())
+	{
+		const known = HL_MESSAGES.filter( m => g.has( m )).length;
+		if( known && ( !best || known > best.known )) best = { known, g };
+	}
+	return best ? [ ...best.g ] : [];
+}
+
+// the small block heap of the Microsoft C runtime (see pe_loader.c, PE_DisableSmallBlockHeap)
+function hasSmallBlockHeap( r )
+{
+	const pat = [0x8B,0x44,0x24,0x04,0x3D,0xF8,0x03,0x00,0x00,0x76,0x03,0x33,0xC0,0xC3,0x6A,0x01,0xA3], u8 = r.u8;
+	for( const s of r.secs )
+	{
+		if( !( s.ch & 0x20000000 )) continue;
+		const end = s.ro + Math.min( s.rs, s.vs || s.rs ) - pat.length;
+		outer: for( let i = s.ro; i < end; i++ )
+		{
+			if( u8[i] !== pat[0] ) continue;
+			for( let j = 1; j < pat.length; j++ ) if( u8[i + j] !== pat[j] ) continue outer;
+			return true;
+		}
+	}
+	return false;
+}
+
+// ---------- the checks ----------
+const KNOWN_API = new Set([ "GiveFnptrsToDll", "GetEntityAPI", "GetEntityAPI2", "GetNewDLLFunctions", "Server_GetPhysicsInterface", "Server_GetBlendingInterface", "_GiveFnptrsToDll@8", "_GetEntityAPI" ]);
+const PROVIDED_DLLS = [ "KERNEL32.DLL", "ADVAPI32.DLL" ];
+
+function classify( r )
+{
+	const ex = new Set( r.exports );
+	if( ex.has( "GiveFnptrsToDll" ) && ( ex.has( "GetEntityAPI" ) || ex.has( "GetEntityAPI2" ))) return "server";
+	if( ex.has( "Initialize" ) && ( ex.has( "HUD_Redraw" ) || ex.has( "HUD_Init" ) || ex.has( "HUD_VidInit" ))) return "client";
+	return "other";
+}
+
+function mb( n ) { return ( n / 1048576 ).toFixed( n < 10485760 ? 2 : 1 ) + " MB"; }
+function esc( s ) { return String( s ).replace( /[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ); }
+
+function checkServer( name, r )
+{
+	const res = { name, kind: "server", rows: [], notes: [], level: "ok", report: [] };
+	const add = ( level, key, text ) => {
+		res.rows.push({ level, key, text });
+		if( level === "bad" ) res.level = "bad"; else if( level === "warn" && res.level !== "bad" ) res.level = "warn";
+	};
+
+	add( "info", "Image", mb( r.imageSize ) + " in memory, linker " + r.linker + ", preferred base 0x" + r.imageBase.toString( 16 ) + ", " + r.secs.length + " sections" );
+	if( r.imageSize > 4 * 1048576 ) add( "warn", "Size", "large image: it comes out of the 64 MB the maps need (Half-Life's own is about 1 MB)" );
+
+	if( r.machine !== 0x14c ) add( "bad", "Machine", "not 32-bit x86 (0x" + r.machine.toString( 16 ) + ")" );
+	if( !r.dirs.rel.rva ) add( "warn", "Relocations", "none: it can only load at 0x" + r.imageBase.toString( 16 ) + ", which may not be free on the console" );
+	else add( "ok", "Relocations", "present (can be placed anywhere)" );
+	if( r.dirs.tls.rva ) add( "bad", "Thread-local storage", "the DLL uses __declspec(thread): the loader does not support a TLS directory" );
+	else add( "ok", "Thread-local storage", "none" );
+
+	// exports
+	const ex = new Set( r.exports );
+	const need = [ "GiveFnptrsToDll" ];
+	for( const n of need ) if( !ex.has( n )) add( "bad", "Export", n + " is missing" );
+	if( !ex.has( "GetEntityAPI" ) && !ex.has( "GetEntityAPI2" )) add( "bad", "Export", "neither GetEntityAPI nor GetEntityAPI2 is exported" );
+	else add( "ok", "Exports", "GiveFnptrsToDll, " + [ "GetEntityAPI", "GetEntityAPI2", "GetNewDLLFunctions" ].filter( n => ex.has( n )).join( ", " ));
+	const ents = r.exports.filter( n => /^[a-z][a-z0-9_]*$/.test( n ) && !KNOWN_API.has( n ));
+	const mangled = r.exports.filter( n => n.charAt( 0 ) === "?" ).length;
+	add( ents.length ? "ok" : "warn", "Entities", ents.length + " exported by classname" + ( mangled ? ", " + mangled + " C++ names (used by save/restore)" : "" ) + ( ents.length ? "" : " - the engine looks entities up by exported classname, so none found is suspicious" ));
+
+	// imports
+	let total = 0; const missing = [], otherDlls = [];
+	for( const im of r.imports )
+	{
+		const dll = im.dll.toUpperCase();
+		total += im.fns.length;
+		if( PROVIDED_DLLS.includes( dll ))
+		{
+			for( const f of im.fns ) if( !OURS.shimSet.has( f )) missing.push( im.dll + "!" + f );
+		}
+		else otherDlls.push( im.dll + " (" + im.fns.length + " functions)" );
+	}
+	add( "info", "Imports", total + " functions from " + r.imports.map( i => i.dll ).join( ", " ));
+	if( otherDlls.length ) add( "bad", "Other DLLs", "imports from " + otherDlls.join( ", " ) + ": nothing on the Xbox provides these. A DLL built against MSVCRT.DLL (/MD) needs rebuilding with the static C runtime (/MT), like the retail ones." );
+	if( missing.length ) add( missing.length > 6 ? "bad" : "warn", "Missing imports", missing.length + " function(s) without a replacement; the game stops with a message the first time one is called: " + missing.join( ", " ));
+	else if( !otherDlls.length ) add( "ok", "Imports", "all " + total + " are replaced by the XBE" );
+	res.missing = missing; res.importList = r.imports;
+
+	// C runtime
+	if( hasSmallBlockHeap( r )) add( "ok", "C runtime heap", "small block heap runtime (Visual C++ 6): the loader switches it to the system heap" );
+	else add( "info", "C runtime heap", "no small block heap code found (system heap or a different runtime): nothing to adjust" );
+	if( r.linkerMajor >= 8 ) add( "warn", "Compiler", "linker " + r.linker + " (Visual Studio 2005 or newer): these runtimes import newer Windows functions; see the import list" );
+
+	// client effects
+	const events = asciiStrings( r.u8, /events[/][A-Za-z0-9_]+[.]sc/g ).sort();
+	const msgs = findUserMessages( r ).sort();
+	res.events = events; res.messages = msgs;
+	const evMissing = events.filter( e => !OURS.eventSet.has( e ));
+	if( events.length ) add( evMissing.length ? "warn" : "ok", "Weapon events", events.length + " used" + ( evMissing.length ? "; " + evMissing.length + " not known to the built-in client (silent or no effects): " + evMissing.join( ", " ) : ", all known to the built-in client" ));
+	const msgMissing = msgs.filter( m => !OURS.msgSet.has( m ));
+	if( msgs.length ) add( msgMissing.length ? "warn" : "ok", "User messages", msgs.length + " registrations found" + ( msgMissing.length ? "; " + msgMissing.length + " not handled by the built-in client (ignored, so those HUD items or effects are missing): " + msgMissing.join( ", " ) : ", all handled by the built-in client" ));
+	res.evMissing = evMissing; res.msgMissing = msgMissing;
+	return res;
+}
+
+function checkClient( name, r )
+{
+	const res = { name, kind: "client", rows: [], level: "info", report: [] };
+	const imps = r.imports.map( i => i.dll );
+	const vgui = imps.filter( d => /vgui|won|steam/i.test( d ));
+	res.rows.push({ level: "info", key: "Client DLL", text: "this is the mod's own client, " + mb( r.imageSize ) + ", imports " + imps.join( ", " ) });
+	res.rows.push({ level: "info", key: "On the Xbox", text: "not used" + ( vgui.length ? " (it needs " + vgui.join( ", " ) + ", which the Xbox does not have)" : "" ) + ". The Half-Life client built into the XBE replaces it, so what the mod's client does has to exist there." });
+	const events = asciiStrings( r.u8, /events[/][A-Za-z0-9_]+[.]sc/g ).sort();
+	res.events = events;
+	const miss = events.filter( e => !OURS.eventSet.has( e ));
+	if( events.length ) res.rows.push({ level: miss.length ? "warn" : "ok", key: "Weapon events", text: events.length + " hooked by the mod's client" + ( miss.length ? "; not in the built-in client: " + miss.join( ", " ) : "; all in the built-in client" ) });
+	if( miss.length ) res.level = "warn";
+	res.evMissing = miss;
+	return res;
+}
+
+function parseLiblist( text )
+{
+	const o = {};
+	for( const line of text.split( String.fromCharCode( 10 ))) {
+		const m = line.trim().match( /^([A-Za-z_]+)\s+"?([^"]*)"?/ );
+		if( m ) o[m[1].toLowerCase()] = m[2];
+	}
+	return o;
+}
+
+// ---------- the page ----------
+let files = [];		// { path, file }
+const out = document.getElementById( "out" );
+
+function addFiles( list )
+{
+	for( const f of list ) if( !files.some( x => x.path === f.path && x.file.size === f.file.size )) files.push( f );
+	run();
+}
+
+async function run()
+{
+	out.innerHTML = "";
+	if( !files.length ) return;
+	const cards = [], report = [];
+	const dlls = files.filter( f => /[.]dll$/i.test( f.path ));
+	const results = [];
+	for( const f of dlls )
+	{
+		const buf = await f.file.arrayBuffer();
+		const r = parsePE( buf );
+		if( r.error ) { results.push({ path: f.path, kind: "bad", error: r.error }); continue; }
+		const kind = classify( r );
+		if( kind === "server" ) results.push( Object.assign( checkServer( f.path, r ), { path: f.path }));
+		else if( kind === "client" ) results.push( Object.assign( checkClient( f.path, r ), { path: f.path }));
+		else results.push({ path: f.path, kind: "other", exports: r.exports.length, imports: r.imports.map( i => i.dll ).join( ", " ) });
+	}
+
+	// liblist.gam
+	const lib = files.find( f => /(^|[/])liblist[.]gam$/i.test( f.path ));
+	let libInfo = null;
+	if( lib ) libInfo = parseLiblist( await lib.file.text());
+
+	const servers = results.filter( r => r.kind === "server" );
+	let overall = "info", headline = "";
+	if( !dlls.length ) headline = "No DLL was dropped yet. Drop the mod's server DLL (usually in its <code>dlls</code> folder).";
+	else if( !servers.length ) headline = "No server DLL found among the dropped files (one exporting <code>GiveFnptrsToDll</code> and <code>GetEntityAPI</code>).";
+	else
+	{
+		const worst = servers.some( s => s.level === "bad" ) ? "bad" : servers.some( s => s.level === "warn" ) ? "warn" : "ok";
+		overall = worst;
+		headline = worst === "ok" ? "Should load and run: no problems found by this check."
+			: worst === "warn" ? "Should load, but some effects or functions are missing (details below)."
+			: "Will not load as it is (details below).";
+	}
+	const lines = [ "Half-LifeX mod compatibility report", "" ];
+	out.insertAdjacentHTML( "beforeend", `<div class="card ${overall}"><div class=verdict><span class="badge ${overall}">${overall === "ok" ? "compatible" : overall === "warn" ? "partly" : overall === "bad" ? "not yet" : "waiting"}</span>${headline}</div></div>` );
+	lines.push( headline.replace( /<[^>]+>/g, "" ), "" );
+
+	for( const r of results )
+	{
+		if( r.error ) { out.insertAdjacentHTML( "beforeend", `<div class="card bad"><h3>${esc( r.path )}</h3><span class="badge bad">error</span>${esc( r.error )}</div>` ); lines.push( r.path + ": " + r.error ); continue; }
+		if( r.kind === "other" ) { out.insertAdjacentHTML( "beforeend", `<div class="card info"><h3>${esc( r.path )}</h3><span class="badge info">other</span>a DLL that is neither a game server DLL nor a client DLL (${r.exports} exports; imports ${esc( r.imports )}). Ignored.</div>` ); continue; }
+		const title = r.kind === "server" ? "Server DLL" : "Client DLL";
+		let h = `<div class="card ${r.level}"><h3>${esc( r.path )} <span class=dim>(${title.toLowerCase()})</span></h3>`;
+		h += "<table>";
+		lines.push( title + ": " + r.path );
+		for( const row of r.rows )
+		{
+			const cl = row.level === "ok" ? "ok-t" : row.level === "warn" ? "warn-t" : row.level === "bad" ? "bad-t" : "dim";
+			const mark = row.level === "ok" ? "OK" : row.level === "warn" ? "WARN" : row.level === "bad" ? "FAIL" : "info";
+			h += `<tr><td class=k><span class="${cl}">${mark}</span> ${esc( row.key )}</td><td>${esc( row.text )}</td></tr>`;
+			lines.push( "  [" + mark + "] " + row.key + ": " + row.text );
+		}
+		h += "</table>";
+		if( r.importList && r.importList.length )
+		{
+			h += "<details><summary>All imports</summary>";
+			for( const im of r.importList ) h += `<div class=dim>${esc( im.dll )}</div><div class=list>${im.fns.map( f => `<div class="${PROVIDED_DLLS.includes( im.dll.toUpperCase()) && !OURS.shimSet.has( f ) ? "bad-t" : PROVIDED_DLLS.includes( im.dll.toUpperCase()) ? "" : "bad-t"}">${esc( f )}</div>` ).join( "" )}</div>`;
+			h += "</details>";
+		}
+		if( r.events && r.events.length ) h += `<details><summary>Events used (${r.events.length})</summary><div class=list>${r.events.map( e => `<div class="${OURS.eventSet.has( e ) ? "" : "warn-t"}">${esc( e )}</div>` ).join( "" )}</div></details>`;
+		if( r.messages && r.messages.length ) h += `<details><summary>User messages found (${r.messages.length})</summary><div class=list>${r.messages.map( m => `<div class="${OURS.msgSet.has( m ) ? "" : "warn-t"}">${esc( m )}</div>` ).join( "" )}</div></details>`;
+		h += "</div>";
+		out.insertAdjacentHTML( "beforeend", h );
+		lines.push( "" );
+	}
+
+	if( libInfo )
+	{
+		const want = ( libInfo.gamedll || "" ).replace( /[\\]/g, "/" ).split( "/" ).pop().toLowerCase();
+		const have = dlls.some( f => f.path.toLowerCase().split( "/" ).pop() === want );
+		let h = `<div class="card info"><h3>liblist.gam</h3><table>`;
+		for( const k of [ "game", "gamedir", "gamedll", "cldll", "type", "startmap", "hlversion" ] ) if( libInfo[k] !== undefined ) h += `<tr><td class=k>${k}</td><td>${esc( libInfo[k] )}</td></tr>`;
+		if( want ) h += `<tr><td class=k>${have ? '<span class=ok-t>OK</span>' : '<span class=warn-t>WARN</span>'} gamedll</td><td>${have ? "the DLL it names was dropped" : "the DLL it names (" + esc( want ) + ") was not among the dropped files"}</td></tr>`;
+		h += "</table>";
+		h += `<p class=dim>On the Xbox, put the mod's folder beside <code>valve</code> and add a <code>game.txt</code> containing the folder name (for example <code>gearbox</code>); the XBE reads <code>gamedll</code> from this file.</p></div>`;
+		out.insertAdjacentHTML( "beforeend", h );
+	}
+
+	// the rest of the mod folder
+	const others = files.filter( f => !/[.]dll$/i.test( f.path ));
+	if( others.length )
+	{
+		const ext = {}; let total = 0;
+		for( const f of others ) { const m = f.path.match( /[.]([A-Za-z0-9]+)$/ ); const e = m ? m[1].toLowerCase() : "(none)"; ext[e] = ext[e] || { n: 0, size: 0 }; ext[e].n++; ext[e].size += f.file.size; total += f.file.size; }
+		const rows = Object.keys( ext ).sort(( a, b ) => ext[b].size - ext[a].size ).slice( 0, 12 ).map( e => `<tr><td class=k>.${esc( e )}</td><td>${ext[e].n} file(s), ${mb( ext[e].size )}</td></tr>` ).join( "" );
+		out.insertAdjacentHTML( "beforeend", `<div class="card info"><h3>Other files (${others.length}, ${mb( total )})</h3><table>${rows}</table><p class=dim>Maps (.bsp) and models are read by the engine as they are; the size on the console's disk is what matters, not memory. Per-map memory depends on textures and models.</p></div>` );
+	}
+
+	out.insertAdjacentHTML( "beforeend", `<button id=copy type=button>Copy report</button>` );
+	document.getElementById( "copy" ).onclick = () => navigator.clipboard.writeText( lines.join( String.fromCharCode( 10 )));
+}
+
+// folder dropping, route 1: the directory entry API
+const walkErrors = [];
+function walk( entry, path, acc )
+{
+	return new Promise( resolve => {
+		const fail = err => { walkErrors.push( ( err && err.name ) || String( err )); resolve(); };
+		try
+		{
+			if( entry.isFile ) entry.file( f => { acc.push({ path: path + f.name, file: f }); resolve(); }, fail );
+			else if( entry.isDirectory )
+			{
+				const rd = entry.createReader(), all = [];
+				const more = () => rd.readEntries( async list => {
+					if( !list.length ) { await Promise.all( all.map( e => walk( e, path + entry.name + "/", acc ))); resolve(); }
+					else { all.push( ...list ); more(); }
+				}, fail );
+				more();
+			}
+			else resolve();
+		}
+		catch( err ) { fail( err ); }
+	});
+}
+
+// route 2: file system handles (newer browsers)
+async function walkHandle( h, path, acc )
+{
+	if( h.kind === "file" ) acc.push({ path: path + h.name, file: await h.getFile() });
+	else if( h.kind === "directory" ) for await ( const [ , child ] of h.entries()) await walkHandle( child, path + h.name + "/", acc );
+}
+
+const drop = document.getElementById( "drop" );
+const status = document.getElementById( "status" );
+
+// the whole window takes drops: a drop anywhere else would make the browser open or download the file
+async function handleDrop( e )
+{
+	e.preventDefault();
+	drop.classList.remove( "over" );
+	try
+	{
+		const acc = [], dt = e.dataTransfer;
+		status.textContent = "Reading...";
+		// everything must be taken from the event now: the browser empties it once this handler gives up control
+		const plain = [ ...dt.files ];
+		const entries = [];
+		if( dt.items ) for( const it of dt.items )
+		{
+			const en = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
+			if( en ) entries.push( en );
+		}
+		const handles = [];
+		if( dt.items ) for( const it of dt.items ) if( it.getAsFileSystemHandle ) handles.push( it.getAsFileSystemHandle());
+		walkErrors.length = 0;
+		if( entries.length ) await Promise.all( entries.map( en => walk( en, "", acc )));
+		if( !acc.length && handles.length )
+			for( const hp of handles ) { try { const h = await hp; if( h ) await walkHandle( h, "", acc ); } catch( err ) { walkErrors.push( ( err && err.name ) || String( err )); } }
+		// no usable entries (some browsers, or a file:// page): the plain file list, folders show up there as empty entries
+		if( !acc.length ) for( const f of plain ) if( f.size > 0 || f.type ) acc.push({ path: f.name, file: f });
+		status.textContent = acc.length ? "Received " + acc.length + " file(s)." : "Nothing readable was dropped (" + entries.length + " entries, " + plain.length + " plain files" + ( walkErrors.length ? ", errors: " + [ ...new Set( walkErrors ) ].join( ", " ) : "" ) + "): use Choose a folder instead.";
+		addFiles( acc );
+	}
+	catch( err ) { status.textContent = "Could not read the dropped files: " + err; }
+}
+window.addEventListener( "dragenter", e => { e.preventDefault(); drop.classList.add( "over" ); });
+window.addEventListener( "dragover", e => { e.preventDefault(); drop.classList.add( "over" ); });
+window.addEventListener( "dragleave", e => { if( !e.relatedTarget ) drop.classList.remove( "over" ); });
+window.addEventListener( "drop", handleDrop );
+document.getElementById( "pick" ).onchange = e => { status.textContent = e.target.files.length + " file(s) chosen."; addFiles( [...e.target.files].map( f => ({ path: f.name, file: f }))); e.target.value = ""; };
+document.getElementById( "pickdir" ).onchange = e => { status.textContent = e.target.files.length + " file(s) chosen."; addFiles( [...e.target.files].map( f => ({ path: f.webkitRelativePath || f.name, file: f }))); e.target.value = ""; };
+document.getElementById( "clear" ).onclick = () => { files = []; run(); };
+
+OURS.shimSet = new Set( OURS.shims ); OURS.eventSet = new Set( OURS.events ); OURS.msgSet = new Set( OURS.messages );
+document.getElementById( "nshims" ).textContent = OURS.shims.length;
+document.getElementById( "foot" ).textContent = "Compared against the Half-LifeX build of " + OURS.built + ": " + OURS.shims.length + " replaced Windows functions, " + OURS.events.length + " known weapon events, " + OURS.messages.length + " handled user messages. Nothing leaves your browser.";
+</script>
+</body></html>

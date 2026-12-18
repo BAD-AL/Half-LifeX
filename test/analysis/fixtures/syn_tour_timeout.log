@@ -1,0 +1,11 @@
+[ 12000] ==== Half-LifeX log: 65536 KB physical memory total, 12000 KB free ====
+[ 12000] TOUR start: 4 maps from c1a0, 15 s on each
+[ 12000] TOUR begin c1a0 (1 of 4)
+[  5000] TOUR map=c1a0 loadmin=4800KB active=5200KB playmin=5000KB save=ok menu=ok
+[  5000] TOUR begin c1a0d (2 of 4)
+[  1500] TOUR map=c1a0d loadmin=1400KB active=1900KB playmin=900KB save=ok menu=ok
+[  1500] TOUR begin c1a1 (3 of 4)
+[  1500] TOUR map=c1a1 TIMEOUT (the level didn't load)
+[  1500] TOUR begin c1a2 (4 of 4)
+[  5200] TOUR map=c1a2 loadmin=5000KB active=5400KB playmin=5200KB save=FAILED menu=ok
+[  5200] TOUR done

@@ -17,7 +17,7 @@
 #define AMMO_H
 
 #define MAX_WEAPON_NAME		128
-#define MAX_WEAPON_SLOTS		5 // hud item selection slots
+#define MAX_WEAPON_SLOTS		7 // hud item selection slots (Opposing Force puts the M249 and the sniper rifle in slot 6)
 #define WEAPON_FLAGS_SELECTONEMPTY	1
 
 #define WEAPON_IS_ONTARGET		0x40

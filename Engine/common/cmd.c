@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "common.h"
 #include "client.h"
 #include "server.h"
+#include "testfw.h"
 
 #define MAX_CMD_BUFFER	32768
 #define MAX_CMD_LINE	2048
@@ -138,20 +139,82 @@ void Cbuf_InsertText( const char *text )
 	}
 }
 
+#ifdef _XBOX
+// The test framework: Key_Event adds the command of a binding ("+forward 119") to the END of the buffer, behind the rest of a
+// running script, so an injected key would only act when the script is over. These two take what it added and run it next.
+int Cbuf_Size( void )
+{
+	return cmd_text.cursize;
+}
+
+void Cbuf_MoveToFront( int from )
+{
+	char	tmp[256];
+	int	n = cmd_text.cursize - from;
+
+	if( n <= 0 || n >= (int)sizeof( tmp )) return;
+	memcpy( tmp, cmd_text.data + from, n );
+	tmp[n] = 0;
+	cmd_text.cursize = from;
+	Cbuf_InsertText( tmp );
+}
+#endif
+
 /*
 ============
 Cbuf_Execute
 ============
 */
+#ifdef _XBOX
+static int	cbuf_depth;
+
+// true while Cbuf_Execute is running a line (a key event from inside a script command, as opposed to the input loop)
+qboolean Cbuf_IsExecuting( void )
+{
+	return cbuf_depth > 0;
+}
+
+// the stall report of the test framework (testfw.c): how deep Cbuf_Execute is, and the text that is waiting in the buffer
+int Cbuf_Depth( void )
+{
+	return cbuf_depth;
+}
+
+// the frame was aborted (longjmp in Host_AbortCurrentFrame): nothing is inside Cbuf_Execute any more
+void Cbuf_ResetDepth( void )
+{
+	cbuf_depth = 0;
+}
+
+const char *Cbuf_Peek( void )
+{
+	return cmd_text.cursize ? (const char *)cmd_text.data : "";
+}
+#endif
+
 void Cbuf_Execute( void )
 {
 	char	*text;
 	char	line[MAX_CMD_LINE];
 	int	i, quotes;
 	char	*comment;
+#ifdef _XBOX
+	int			running = cbuf_depth;
+
+	// Some commands ask for "execute now" (the menu's Adv controls does, for +mlook). That runs the buffer again from inside
+	// the command, and with it the rest of a test script before the command has finished. While a test runs, leave the rest
+	// to the loop that is already going.
+	if( running && Test_IsActive( )) return;
+	cbuf_depth++;
+#endif
 
 	while( cmd_text.cursize )
 	{
+#ifdef _XBOX
+		// a testwait / testwaitfor holds the script back (testfw.c)
+		if( Test_Waiting( )) break;
+		if( !cmd_text.cursize ) break;
+#endif
 		// find a \n or ; line break
 		text = (char *)cmd_text.data;
 
@@ -218,6 +281,9 @@ void Cbuf_Execute( void )
 			break;
 		}
 	}
+#ifdef _XBOX
+	cbuf_depth--;
+#endif
 }
 
 /*
@@ -976,9 +1042,13 @@ void Cmd_ExecuteString( char *text )
 		{
 			Cmd_ForwardToServer();
 		}
-		else if( Cvar_VariableInteger( "host_gameloaded" ))
+		else
 		{
-			Con_Printf( S_WARN "Unknown command \"%s\"\n", text );
+#ifdef _XBOX
+			Test_UnknownCommand( text );
+#endif
+			if( Cvar_VariableInteger( "host_gameloaded" ))
+				Con_Printf( S_WARN "Unknown command \"%s\"\n", text );
 		}
 	}
 }

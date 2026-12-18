@@ -81,6 +81,9 @@ void /*DLLEXPORT*/ StaticHUD_DirectorMessage( int iSize, void *pbuf );
 
 #ifdef _XBOX //MARTY - Custom XBox only call to pump gamepad button messages
 int /*DLLEXPORT*/ StaticIN_XBoxGamepadButtons( XBGamepadButtons_t *pGamepadButtons, int key );
+int /*DLLEXPORT*/ StaticIN_XBoxKeyboardEvent( int *key, int *down, int *ch );
+void /*DLLEXPORT*/ StaticIN_XBoxMouseDelta( int *dx, int *dy );
+int /*DLLEXPORT*/ StaticIN_XBoxTest( int op, float *v );
 #endif
 
 #endif //_HARDLINKED
@@ -4100,6 +4103,9 @@ qboolean CL_LoadProgs( const char *name )
 
 #ifdef _XBOX // MARTY - Custom Xbox only call to pump gamepad key messages
 	clgame.dllFuncs.IN_XBoxGamepadButtons = &StaticIN_XBoxGamepadButtons;
+	clgame.dllFuncs.IN_XBoxKeyboardEvent = &StaticIN_XBoxKeyboardEvent;
+	clgame.dllFuncs.IN_XBoxMouseDelta = &StaticIN_XBoxMouseDelta;
+	clgame.dllFuncs.IN_XBoxTest = &StaticIN_XBoxTest;
 #endif
 
 #endif

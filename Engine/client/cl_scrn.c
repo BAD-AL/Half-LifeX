@@ -20,6 +20,10 @@ GNU General Public License for more details.
 #include "qfont.h"
 #include "input.h"
 #include "sound.h"
+#ifdef _XBOX
+#include "testfw.h"
+extern int vid_testshot_w, vid_testshot_h;	// gl_backend.c
+#endif
 
 convar_t *scr_centertime;
 convar_t *scr_loading;
@@ -112,6 +116,41 @@ void SCR_DrawFPS( int height )
 	Con_DrawString( glState.width - offset - 4, height, fpsstring, color );
 }
 
+#ifdef _XBOX
+extern int s_perfReads, s_perfReleased, cl_perfLightstyles;
+
+// every 10 seconds of play, one line in the log: how long the frames took and what the sound cache and the light styles did
+void CL_PerfLine( void )
+{
+	static double	last = 0.0, windowStart = 0.0;
+	static int	frames = 0, worstMs = 0, reads = 0, released = 0, styles = 0;
+	double		now = Sys_DoubleTime();
+	int		ms;
+
+	if( last > 0.0 && cls.state == ca_active && !cl.background )
+	{
+		ms = (int)(( now - last ) * 1000.0 );
+		if( ms > worstMs ) worstMs = ms;
+		frames++;
+	}
+	last = now;
+
+	if( windowStart <= 0.0 ) windowStart = now;
+	if( now - windowStart < 10.0 )
+		return;
+
+	if( frames > 0 )
+		Con_Printf( "PERF %s: %d fps average, worst frame %d ms, sounds read %d, released %d, light style changes %d\n",
+			clgame.mapname, (int)( frames / ( now - windowStart ) + 0.5 ), worstMs, s_perfReads - reads, s_perfReleased - released, cl_perfLightstyles - styles );
+
+	windowStart = now;
+	frames = worstMs = 0;
+	reads = s_perfReads;
+	released = s_perfReleased;
+	styles = cl_perfLightstyles;
+}
+#endif
+
 /*
 ==============
 SCR_DrawMemory
@@ -145,6 +184,20 @@ void SCR_DrawMemory( void )
     
 	Con_DrawStringLen( strMemory, &offset, NULL );
 	Con_DrawString( glState.width - offset - 3, 20, strMemory, color );
+
+#ifdef _XBOX
+	{
+		// the map that is running ("of1a5b"), under the free memory
+		char	name[MAX_QPATH];
+
+		COM_FileBase( clgame.mapname, name );
+		if( name[0] )
+		{
+			Con_DrawStringLen( name, &offset, NULL );
+			Con_DrawString( glState.width - offset - 3, 36, name, color );
+		}
+	}
+#endif
 }
 #endif
 
@@ -306,6 +359,22 @@ void SCR_MakeScreenShot( void )
 	}
 #endif
 
+#ifdef _XBOX
+	// a test snapshot: the back buffer can still hold a frame drawn before the request (with the test banner in it), so
+	// let three frames go by, drawn without the banner (the action is set), and read the fourth
+	if( cls.scrshot_action == scrshot_snapshot && vid_testshot_w > 0 )
+	{
+		static int	iTestFrames = 0;
+
+		if( iTestFrames < 3 )
+		{
+			iTestFrames++;
+			return;
+		}
+		iTestFrames = 0;
+	}
+#endif
+
 	switch( cls.scrshot_action )
 	{
 	case scrshot_normal:
@@ -339,17 +408,77 @@ void SCR_MakeScreenShot( void )
 	{
 		// snapshots used to be silent: say where it went, a console has no other way to tell
 		if( cls.scrshot_action == scrshot_snapshot )
-			Con_Printf( "Snapshot: wrote %s (%ix%i)\n", cls.shotname, glState.width, glState.height );
+			Con_Printf( "Snapshot: wrote %s (%ix%i)\n", cls.shotname, vid_testshot_w > 0 ? vid_testshot_w : glState.width, vid_testshot_h > 0 ? vid_testshot_h : glState.height );
 		else Con_Reportf( "Write %s\n", cls.shotname );
 	}
 	else Con_Printf( S_ERROR "Unable to write %s\n", cls.shotname );
 
+#ifdef _XBOX
+	if( vid_testshot_w > 0 )
+	{
+		Test_SnapDone( iRet, cls.shotname, vid_testshot_w, vid_testshot_h );
+		vid_testshot_w = vid_testshot_h = 0;
+	}
+#endif
 	cls.envshot_vieworg = NULL;
 	cls.scrshot_action = scrshot_inactive;
 	cls.envshot_disable_vis = false;
 	cls.envshot_viewsize = 0;
 	cls.shotname[0] = '\0';
 }
+
+#ifdef _XBOX
+/*
+================
+CL_TestSnapshot
+
+testsnap: ask for a picture of the next frame, written as D:\shots\<name>.bmp at w x h (rounded to a multiple of 4, not larger than
+the screen). The picture is read already scaled, like the save picture. Needs about 10 bytes per pixel and 512 KB more: if the memory
+is not there, nothing is requested and the answer is TEST_SKIP_MEMORY. Returns 0 when it is requested.
+================
+*/
+int CL_TestSnapshot( const char *name, int *w, int *h, char *msg, int size )
+{
+	MEMORYSTATUS	mem;
+	int		needKB;
+
+	if( cls.scrshot_action != scrshot_inactive )
+	{
+		Q_snprintf( msg, size, "snapshot: another picture is still being taken" );
+		return TEST_E_NOT_READY;
+	}
+
+	if( *w <= 0 && *h <= 0 )
+	{
+		*w = glState.width;
+		*h = glState.height;
+	}
+	*w = ( *w + 3 ) & ~3;
+	*h = ( *h + 3 ) & ~3;
+	if( *w < 16 || *h < 16 || *w > glState.width || *h > glState.height )
+	{
+		Q_snprintf( msg, size, "snapshot: size %dx%d is out of range (16x16 up to %dx%d)", *w, *h, glState.width, glState.height );
+		return TEST_E_OUT_OF_RANGE;
+	}
+
+	mem.dwLength = sizeof( mem );
+	GlobalMemoryStatus( &mem );
+	needKB = ( *w * *h * 10 ) / 1024 + 512;
+	if( (int)( mem.dwAvailPhys / 1024 ) < needKB )
+	{
+		Q_snprintf( msg, size, "snapshot %s %dx%d skipped: needs %d KB, %d KB free", name, *w, *h, needKB, (int)( mem.dwAvailPhys / 1024 ));
+		return TEST_SKIP_MEMORY;
+	}
+
+	CreateDirectory( "D:\\shots", NULL );	// exists already: fine
+	FS_AllowDirectPaths( true );
+	Q_snprintf( cls.shotname, sizeof( cls.shotname ), "./shots/%s.bmp", name );
+	vid_testshot_w = *w;
+	vid_testshot_h = *h;
+	cls.scrshot_action = scrshot_snapshot;	// the next frame is drawn without the test banner and then read
+	return 0;
+}
+#endif
 
 /*
 ================
@@ -768,8 +897,11 @@ void SCR_VidInit( void )
 	CL_ClearSpriteTextures(); // now all hud sprites are invalid
 	
 	// vid_state has changed
+	Con_Printf( "SCR_VidInit: menu VidInit\n" );
 	if( gameui.hInstance ) gameui.dllFuncs.pfnVidInit();
+	Con_Printf( "SCR_VidInit: client VidInit\n" );
 	if( clgame.hInstance ) clgame.dllFuncs.pfnVidInit();
+	Con_Printf( "SCR_VidInit: console VidInit\n" );
 
 	// restart console size
 	Con_VidInit ();

@@ -1,0 +1,405 @@
+[ 31008] KBM: keyboard queue start returned 0 (ok)
+[ 31008] KBM: keyboard opened on port 3
+[ 31008] KBM: keyboards present (port mask 00000004)
+[ 30788] KBM: keystroke read returned 0
+[ 30788] KBM: key down vk 26 ascii '.' flags 00
+[ 30788] KBM: keystroke read returned 38
+[ 30788] KBM: keystroke read returned 0
+[ 30788] KBM: key up   vk 26 ascii '.' flags 40
+[ 30788] KBM: keystroke read returned 38
+[ 30788] KBM: keystroke read returned 0
+[ 30788] KBM: key down vk 0D ascii '.' flags 00
+[ 30788] KBM: keystroke read returned 38
+[ 30660] KBM: keystroke read returned 0
+[ 30660] KBM: key up   vk 0D ascii '.' flags 40
+[ 30660] KBM: keystroke read returned 38
+[ 30524] KBM: keystroke read returned 0
+[ 30524] KBM: key down vk 0D ascii '.' flags 00
+[ 30524] KBM: keystroke read returned 38
+[ 28420] KBM: keystroke read returned 0
+[ 28420] KBM: key up   vk 0D ascii '.' flags 40
+[ 28420] KBM: keystroke read returned 38
+[ 15168] PERF ba_yard4a: 19 fps average, worst frame 3857 ms, sounds read 4, released 0, light style changes 15
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 57 ascii 'w' flags 00
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: button down key 119 (down 0 0, state 0)
+[ 15168] KBM: keys give forward 200 side 0 (maxspeed 0)
+[ 15168] KBM: keys give forward 400 side 0 (maxspeed 0)
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key up   vk 57 ascii 'w' flags 40
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: keys give forward 0 side 0 (maxspeed 0)
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 25 ascii '.' flags 00
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: button down key 130 (down 0 0, state 0)
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key up   vk 25 ascii '.' flags 40
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 20 ascii ' ' flags 00
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: button down key 32 (down 0 0, state 0)
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key up   vk 20 ascii ' ' flags 40
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 20 ascii ' ' flags 00
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: button down key 32 (down 0 0, state 4)
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key up   vk 20 ascii ' ' flags 40
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 57 ascii 'w' flags 00
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: button down key 119 (down 0 0, state 0)
+[ 15168] KBM: keys give forward 200 side 0 (maxspeed 0)
+[ 15168] KBM: keys give forward 400 side 0 (maxspeed 0)
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15168] KBM: keystroke read returned 38
+[ 15168] KBM: keystroke read returned 0
+[ 15168] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15168] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 57 ascii 'w' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 57 ascii 'w' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keys give forward 0 side 0 (maxspeed 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: button down key 97 (down 0 0, state 0)
+[ 15228] KBM: keys give forward 0 side -200 (maxspeed 0)
+[ 15228] KBM: keys give forward 0 side -400 (maxspeed 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 41 ascii 'a' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 41 ascii 'a' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keys give forward 0 side 0 (maxspeed 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: button down key 115 (down 0 0, state 0)
+[ 15228] KBM: keys give forward -200 side 0 (maxspeed 0)
+[ 15228] KBM: keys give forward -400 side 0 (maxspeed 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 53 ascii 's' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 53 ascii 's' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keys give forward 0 side 0 (maxspeed 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: button down key 100 (down 0 0, state 0)
+[ 15228] KBM: keys give forward 0 side 200 (maxspeed 0)
+[ 15228] KBM: keys give forward 0 side 400 (maxspeed 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] PERF ba_yard4a: 60 fps average, worst frame 36 ms, sounds read 4, released 0, light style changes 0
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 44 ascii 'd' flags 80 (repeat)
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 44 ascii 'd' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keys give forward 0 side 0 (maxspeed 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '`' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '`' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '`' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '`' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '`' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '`' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 09 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 09 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 09 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 09 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 09 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 09 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 09 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 09 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '`' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '`' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '`' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '`' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '`' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '`' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '`' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '`' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] PERF ba_yard4a: 61 fps average, worst frame 35 ms, sounds read 0, released 0, light style changes 0
+[ 15228] PERF ba_yard4a: 61 fps average, worst frame 34 ms, sounds read 0, released 0, light style changes 0
+[ 15212] KBM: keystroke read returned 0
+[ 15212] KBM: key down vk 70 ascii '.' flags 00
+[ 15212] KBM: keystroke read returned 38
+[ 15212] KBM: keystroke read returned 0
+[ 15212] KBM: key up   vk 70 ascii '.' flags 40
+[ 15212] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 70 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 70 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 09 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 09 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 09 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 09 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] PERF ba_yard4a: 61 fps average, worst frame 38 ms, sounds read 3, released 0, light style changes 0
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '`' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '`' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk A1 ascii '.' flags 02
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: button down key 134 (down 0 0, state 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk C0 ascii '~' flags 02
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk C0 ascii '~' flags 42
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk A1 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 27 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: button down key 131 (down 0 0, state 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 27 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 25 ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: button down key 130 (down 0 0, state 0)
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 25 ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key down vk 1B ascii '.' flags 00
+[ 15228] KBM: keystroke read returned 38
+[ 15228] KBM: keystroke read returned 0
+[ 15228] KBM: key up   vk 1B ascii '.' flags 40
+[ 15228] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key down vk 28 ascii '.' flags 00
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key up   vk 28 ascii '.' flags 40
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key down vk 28 ascii '.' flags 00
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key up   vk 28 ascii '.' flags 40
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key down vk 28 ascii '.' flags 00
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key up   vk 28 ascii '.' flags 40
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key down vk 28 ascii '.' flags 00
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key up   vk 28 ascii '.' flags 40
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key down vk 28 ascii '.' flags 00
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key up   vk 28 ascii '.' flags 40
+[ 15140] KBM: keystroke read returned 38
+[ 15140] KBM: keystroke read returned 0
+[ 15140] KBM: key down vk 0D ascii '.' flags 00
+[ 15140] KBM: keystroke read returned 38
+[ 15052] KBM: keystroke read returned 0
+[ 15052] KBM: key up   vk 0D ascii '.' flags 40
+[ 15052] KBM: keystroke read returned 38
+[ 15052] PERF ba_yard4a: 60 fps average, worst frame 177 ms, sounds read 2, released 0, light style changes 0
+[ 25468] PERF ba_yard4a: 19 fps average, worst frame 28 ms, sounds read 0, released 0, light style changes 0

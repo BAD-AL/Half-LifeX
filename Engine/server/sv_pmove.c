@@ -1048,6 +1048,7 @@ void SV_RunCmd( sv_client_t *cl, usercmd_t *ucmd, int random_seed )
 
 	VectorCopy( clent->v.v_angle, svgame.pmove->oldangles ); // save oldangles
 	if( !clent->v.fixangle ) VectorCopy( ucmd->viewangles, clent->v.v_angle );
+	SV_LockOnUpdate( cl, ucmd );	// Lock On: turn the view towards the target (sv_client.c)
 
 	VectorClear( clent->v.clbasevelocity );
 

@@ -25,6 +25,53 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "xgraphics.h"
 #include <vector>
 
+// WHY THIS EXISTS: soft green (and pink) blocks showed up in the lightmaps of some maps, c1a1f in Half-Life for one, when you walked in
+// from another map, and not after loading a save. They came from the lightmap pieces the engine rewrites while lights animate (flicker,
+// pulse): small rectangles of odd sizes at odd positions (2x2, 9x15, 14x17, ... in a 128x128 texture). XGSwizzleRect put wrong pixels into
+// those. Found by showing only the lightmaps (r_lightmap 1): the blocks were there in every texture mode, and gone with r_dynamic 0, which
+// stops the rewrites. Writing the rectangle pixel by pixel ourselves made them go away. This needs no extra memory, unlike the linear copy
+// of every lightmap that this code kept before commit 6411c77 (it ran c2a5e out of memory).
+// Writes a w x h rectangle of src (pitch bytes per row) into a swizzled power-of-two texture at (x0,y0). Returns false when the size is not
+// a power of two or the pixel size is not 1, 2 or 4 bytes (the caller then uses XGSwizzleRect).
+static bool FGL_SwizzleSub( const char *src, int pitch, int w, int h, void *dst, int texW, int texH, int x0, int y0, int bytes )
+{
+	unsigned	maskU = 0, maskV = 0, bit = 1, u0 = 0, v = 0, b;
+	int		tw = texW, th = texH, x, y;
+
+	if( texW < 1 || texH < 1 || ( texW & ( texW - 1 )) || ( texH & ( texH - 1 )) || ( bytes != 1 && bytes != 2 && bytes != 4 ))
+		return false;
+
+	// the bits of x and y alternate (x first) from the lowest; when one runs out the other goes on alone
+	while( tw > 1 || th > 1 )
+	{
+		if( tw > 1 ) { maskU |= bit; bit <<= 1; tw >>= 1; }
+		if( th > 1 ) { maskV |= bit; bit <<= 1; th >>= 1; }
+	}
+
+	// spread x0 and y0 over the mask bits
+	for( b = 1, x = 0; b; b <<= 1 ) if( maskU & b ) { if(( x0 >> x ) & 1 ) u0 |= b; x++; }
+	for( b = 1, y = 0; b; b <<= 1 ) if( maskV & b ) { if(( y0 >> y ) & 1 ) v |= b; y++; }
+
+	for( y = 0; y < h; y++ )
+	{
+		const char	*row = src + y * pitch;
+		unsigned	u = u0;
+
+		for( x = 0; x < w; x++ )
+		{
+			char	*d = (char *)dst + ( u | v ) * bytes;
+			const char	*sp = row + x * bytes;
+
+			if( bytes == 4 ) *(int *)d = *(const int *)sp;
+			else if( bytes == 2 ) *(short *)d = *(const short *)sp;
+			else *d = *sp;
+			u = ( u - maskU ) & maskU;
+		}
+		v = ( v - maskV ) & maskV;
+	}
+	return true;
+}
+
 // TODO Fix these warnings instead of disableing them
 #pragma warning( disable : 4273 )
 #pragma warning( disable : 4244 )
@@ -2392,6 +2439,72 @@ public:
 		return result;
 	}
 
+	// Reads a w x h block of the back buffer with its top left corner at x, y (screen pixels, y counted from the top) as
+	// R, G, B bytes, top row first. The block is read 1:1 (no scaling) through a small surface, a few hundred bytes. Returns 0 if
+	// the block is not inside the screen or there is no memory for the surface (the test framework: testget pixel).
+	int glReadPixelRect (int x, int y, int w, int h, unsigned char *pixels)
+	{
+		LPDIRECT3DSURFACE8 bbsurf = NULL;
+		LPDIRECT3DSURFACE8 locksurf = NULL;
+		D3DSURFACE_DESC desc;
+		D3DLOCKED_RECT lockrect;
+		RECT src;
+		int result = 0;
+		int bw = (w + 3) & ~3, bh = (h + 3) & ~3;
+		int x0 = x, y0 = y;
+
+		if (bw < 4) bw = 4;
+		if (bh < 4) bh = 4;
+		if (x < 0 || y < 0 || w < 1 || h < 1)
+			return 0;
+
+		internalEnd();
+
+		m_pD3DDev->GetBackBuffer ( -1, D3DBACKBUFFER_TYPE_MONO, &bbsurf);
+		if (!bbsurf)
+			return 0;
+
+		bbsurf->GetDesc(&desc);
+		if (x + w > (int)desc.Width || y + h > (int)desc.Height || bw > (int)desc.Width || bh > (int)desc.Height)
+		{
+			RELEASENULL(bbsurf);
+			return 0;
+		}
+
+		// the surface is 4 x 4 at least: slide the block so it stays inside the screen
+		if (x0 + bw > (int)desc.Width) x0 = desc.Width - bw;
+		if (y0 + bh > (int)desc.Height) y0 = desc.Height - bh;
+		src.left = x0; src.top = y0; src.right = x0 + bw; src.bottom = y0 + bh;
+
+		if (SUCCEEDED (m_pD3DDev->CreateImageSurface(bw, bh, D3DFMT_LIN_X8R8G8B8, &locksurf)) && locksurf)
+		{
+			if (SUCCEEDED (D3DXLoadSurfaceFromSurface (locksurf, NULL, NULL, bbsurf, NULL, &src, D3DX_FILTER_NONE, 0))
+				&& SUCCEEDED (locksurf->LockRect(&lockrect, NULL, D3DLOCK_READONLY)))
+			{
+				for (int row = 0; row < h; row++)
+				{
+					unsigned char *line = (unsigned char *) lockrect.pBits + (row + y - y0) * lockrect.Pitch + (x - x0) * 4;
+
+					for (int col = 0; col < w; col++)
+					{
+						// X8R8G8B8 in memory: B, G, R, X
+						pixels[0] = line[col * 4 + 2];
+						pixels[1] = line[col * 4 + 1];
+						pixels[2] = line[col * 4 + 0];
+						pixels += 3;
+					}
+				}
+
+				locksurf->UnlockRect();
+				result = 1;
+			}
+		}
+
+		RELEASENULL(locksurf);
+		RELEASENULL(bbsurf);
+		return result;
+	}
+
 	inline void glRotatef (GLfloat angle, GLfloat x, GLfloat y, GLfloat z)
 	{
 		SetRenderStateDirty();
@@ -2816,8 +2929,12 @@ public:
 
 		if( pMipMap->LockRect( level, &lrDirect, NULL, 0 ) == D3D_OK )
 		{
-			XGSwizzleRect( compatablePixels, compatablePixelsPitch, &rcSrc, lrDirect.pBits,
-				desc.Width, desc.Height, &ptDst, bytes );
+			// FGL_SwizzleSub writes the rectangle pixel by pixel into the swizzled texture (power-of-two sizes);
+			// XGSwizzleRect gave wrong colours for the small, odd-sized lightmap pieces of animated lights.
+			if( !FGL_SwizzleSub( compatablePixels, compatablePixelsPitch, width, height, lrDirect.pBits, desc.Width, desc.Height, xoffset, yoffset, bytes ))
+				XGSwizzleRect( compatablePixels, compatablePixelsPitch, &rcSrc, lrDirect.pBits,
+					desc.Width, desc.Height, &ptDst, bytes );
+
 			pMipMap->UnlockRect( level );
 		}
 		return;
@@ -3901,6 +4018,11 @@ void /*APIENTRY*/glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, 
 int /*APIENTRY*/ glReadPixelsScaled (int dstWidth, int dstHeight, unsigned char *pixels)
 {
 	return gFakeGL->glReadPixelsScaled(dstWidth, dstHeight, pixels);
+}
+
+int /*APIENTRY*/ glReadPixelRect (int x, int y, int w, int h, unsigned char *pixels)
+{
+	return gFakeGL->glReadPixelRect(x, y, w, h, pixels);
 }
 
 void /*APIENTRY*/ glRotatef (GLfloat angle, GLfloat x, GLfloat y, GLfloat z)

@@ -132,6 +132,9 @@ int UI_XboxTextWidth( const char *text, float size );
 int UI_XboxDrawText( int x, int y, const char *text, unsigned int color, float size );
 const char *UI_XboxBannerTitle( const char *bannerPic );
 void UI_XboxFreeSplash( void );
+void UI_XboxFreeGamePic( void );
+void UI_XboxSpinAsButton( menuSpinControl_s *sc );
+void UI_XboxDrawGamePic( const char *folder, const char *title, int x, int y, int w, int h );
 void UI_XboxSplashInUse( void );
 const char *UI_XboxBackgroundName( void );
 #endif

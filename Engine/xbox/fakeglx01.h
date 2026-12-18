@@ -1065,6 +1065,7 @@ void /*APIENTRY*/ glGetFloatv (GLenum pname, GLfloat *params);
 void /*APIENTRY*/ glReadBuffer (GLenum mode);
 void /*APIENTRY*/ glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLvoid *pixels);
 int /*APIENTRY*/ glReadPixelsScaled (int dstWidth, int dstHeight, unsigned char *pixels);
+int /*APIENTRY*/ glReadPixelRect (int x, int y, int w, int h, unsigned char *pixels);
 void /*APIENTRY*/ glVertex3fv (const GLfloat *v);
 void /*APIENTRY*/ glTexSubImage2D (GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels);
 void /*APIENTRY*/ glDepthMask (GLboolean flag);

@@ -48,6 +48,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_MSGBOX	 	13
 #define ID_MSGTEXT	 	14
 #define ID_CHEATS	 	15
+#define ID_GAMESPIN	16
+#define ID_TESTS	 	17
+#define ID_QUITGAME	18
 #define ID_YES	 	130
 #define ID_NO	 	131
 
@@ -63,8 +66,13 @@ typedef struct
 	menuPicButton_s	configuration;
 	menuPicButton_s	saveRestore;
 	menuPicButton_s	cheats;
+	menuPicButton_s	tests;
+	menuPicButton_s	quitGame;
 	menuPicButton_s	multiPlayer;
 	menuPicButton_s	customGame;
+#ifdef _XBOX
+	menuSpinControl_s	gameSpin;	// replaces the Select game button: spin through the games, A starts the one shown
+#endif
 	menuPicButton_s	credits;
 	menuPicButton_s	quit;
 
@@ -74,6 +82,7 @@ typedef struct
 #endif
 
 	// quit dialog
+	menuAction_s	logStatus;	// why the log is not running (xbox_logstatus), bottom of the screen
 	menuAction_s	msgBox;
 	menuAction_s	quitMessage;
 	menuAction_s	dlgMessage1;
@@ -83,6 +92,14 @@ typedef struct
 
 static uiMain_t		uiMain;
 
+#ifdef _XBOX
+// the test commands (menu_uitest.cpp) call the main menu "main"
+bool UI_IsMainMenu( menuFramework_s *menu )
+{
+	return menu == &uiMain.menu;
+}
+#endif
+
 static void UI_Main_Init( void );
 
 /*
@@ -90,6 +107,22 @@ static void UI_Main_Init( void );
 UI_MsgBox_Ownerdraw
 =================
 */
+#ifdef _XBOX
+// a failure of the log (enable_log.txt or Cheats, Log to): the text the engine left in xbox_logstatus
+static void UI_Main_LogStatusDraw( void *self )
+{
+	menuCommon_s	*item = (menuCommon_s *)self;
+	const char	*text = CVAR_GET_STRING( "xbox_logstatus" );
+	int		w = UI_SMALL_CHAR_WIDTH * uiStatic.scaleX, h = UI_SMALL_CHAR_HEIGHT * uiStatic.scaleY;
+
+	if( !text || !text[0] )
+		return;
+
+	UI_FillRect( item->x, item->y, item->width, item->height, uiPromptBgColor );
+	UI_DrawString( item->x + 8 * uiStatic.scaleX, item->y + 4 * uiStatic.scaleY, item->width, h, text, uiColorWhite, true, w, h, 0, true );
+}
+#endif
+
 static void UI_MsgBox_Ownerdraw( void *self )
 {
 	menuCommon_s	*item = (menuCommon_s *)self;
@@ -102,6 +135,68 @@ static void UI_MsgBox_Ownerdraw( void *self )
 UI_Background_Ownerdraw
 =================
 */
+#ifdef _XBOX
+static char uiMainGameLine[96];	// "Playing: Half-Life: Opposing Force", empty when there is no choice of games
+static char uiMainSelectHint[96];
+
+#define UI_MAIN_MAXGAMES	16
+static char uiGameFolder[UI_MAIN_MAXGAMES][64];
+static char uiGameTitle[UI_MAIN_MAXGAMES][64];
+static int uiGameCount;
+static int uiGameRunning;	// the game that is running, an index into the lists above
+static int uiGameShown;		// the one the spinner shows
+static char uiGameSpinHint[128];
+
+static int uiBaseGray[3];	// New game, Hazard course, Load game: grayed for their own reasons
+
+// New game, Hazard course and Load game belong to the game that is running. While the spinner shows another game
+// they are grayed, so choosing the game (A on the spinner restarts into it) comes first.
+static void UI_Main_ApplyGameChoice( void )
+{
+	menuPicButton_s	*btn[3] = { &uiMain.newGame, &uiMain.hazardCourse, &uiMain.saveRestore };
+	int		i, diverged = ( uiGameShown != uiGameRunning );
+
+	for( i = 0; i < 3; i++ )
+	{
+		if( diverged || uiBaseGray[i] )
+			btn[i]->generic.flags |= QMF_GRAYED;
+		else btn[i]->generic.flags &= ~QMF_GRAYED;
+	}
+}
+
+// the spinner is drawn like the buttons around it
+static void UI_Main_GameSpinDraw( void *self )
+{
+	menuSpinControl_s	*sc = (menuSpinControl_s *)self;
+
+	UI_XboxSpinAsButton( sc );
+
+	// another game than the running one is shown: say what A does, in the place and style of the hints of the other buttons
+	if( uiGameShown != uiGameRunning && (menuCommon_s *)sc == UI_ItemAtCursor( sc->generic.parent ))
+	{
+		static const char	hint[] = "Press A to switch to this game";
+		int		x = 290, w = UI_SMALL_CHAR_WIDTH * strlen( hint ), r, g, b;
+
+		UI_ScaleCoords( &x, NULL, &w, NULL );
+		x += sc->generic.x2;	// where the item was placed; generic.x was moved left for the arrow bitmaps
+
+		UnpackRGB( r, g, b, uiColorHelp );
+		TextMessageSetColor( r, g, b );
+		DrawConsoleString( x, sc->generic.y, (char *)hint );
+	}
+}
+
+// the picture on the right: the game the spinner shows (outside a game) or the running one
+static void UI_Main_GamePic( void )
+{
+	int	i = CL_IsActive() ? uiGameRunning : uiGameShown;
+
+	if( uiGameCount > 0 )
+		UI_XboxDrawGamePic( uiGameFolder[i], uiGameTitle[i], 640, 250, 280, 210 );
+	else UI_XboxDrawGamePic( gMenu.m_gameinfo.gamefolder, gMenu.m_gameinfo.title, 640, 250, 280, 210 );
+}
+#endif
+
 static void UI_Background_Ownerdraw( void *self )
 {
 	menuCommon_s	*item = (menuCommon_s *)self;
@@ -111,6 +206,31 @@ static void UI_Background_Ownerdraw( void *self )
 		return;
 
 	UI_DrawBackground_Callback( self );
+
+#ifdef _XBOX
+	// which game this is, above the buttons (only when there is more than one to choose from)
+	// in a game: which game this is. On the main menu only while the spinner shows a different one, because then the
+	// buttons above it (New game, Load game, Hazard course) still belong to the game that is running.
+	if( uiMainGameLine[0] && ( CL_IsActive() || uiGameShown != uiGameRunning ))
+	{
+		int	w = UI_SMALL_CHAR_WIDTH * uiStatic.scaleX, h = UI_SMALL_CHAR_HEIGHT * uiStatic.scaleY;
+
+		char	line[192];
+
+		if( CL_IsActive( ))
+			strcpy( line, uiMainGameLine );
+		else sprintf( line, "Playing: %s (New game, Load game and Hazard course are for it)", gMenu.m_gameinfo.title );
+
+		// top left corner, on a dark box so the background picture does not swallow it
+		int	tw = (int)strlen( line ) * w;
+		int	px = 60 * uiStatic.scaleX, py = 28 * uiStatic.scaleY;
+
+		UI_FillRect( px - 10 * uiStatic.scaleX, py - 6 * uiStatic.scaleY, tw + 20 * uiStatic.scaleX, h + 12 * uiStatic.scaleY, PackRGBA( 0, 0, 0, 190 ));
+		UI_DrawString( px, py, tw, h, line, uiColorHelp, true, w, h, 0, true );
+	}
+
+	UI_Main_GamePic();
+#endif
 
 	if (uiStatic.m_fHaveSteamBackground || uiStatic.m_fDisableLogo)
 		return; // no logos for steam background
@@ -147,6 +267,8 @@ static void UI_QuitDialog( void )
 	uiMain.quit.generic.flags ^= QMF_INACTIVE;
 #ifdef _XBOX
 	uiMain.cheats.generic.flags ^= QMF_INACTIVE;	// or it stays usable under the prompt and A no longer means Ok
+	uiMain.tests.generic.flags ^= QMF_INACTIVE;
+	uiMain.quitGame.generic.flags ^= QMF_INACTIVE;
 #endif
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	uiMain.minimizeBtn.generic.flags ^= QMF_INACTIVE;
@@ -176,6 +298,8 @@ static void UI_PromptDialog( void )
 	uiMain.quit.generic.flags ^= QMF_INACTIVE;
 #ifdef _XBOX
 	uiMain.cheats.generic.flags ^= QMF_INACTIVE;	// or it stays usable under the prompt and A no longer means Ok
+	uiMain.tests.generic.flags ^= QMF_INACTIVE;
+	uiMain.quitGame.generic.flags ^= QMF_INACTIVE;
 #endif
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	uiMain.minimizeBtn.generic.flags ^= QMF_INACTIVE;
@@ -223,6 +347,12 @@ static void UI_Main_ActivateFunc( void )
 {
 	if ( !CL_IsActive( ))
 		uiMain.resumeGame.generic.flags |= QMF_HIDDEN;
+
+#ifdef _XBOX
+	// the log can start after this menu was built (a card named in enable_log.txt): follow it
+	if( CVAR_GET_FLOAT( "xbox_logdev" ) > 0.0f )
+		uiMain.quitGame.generic.flags &= ~QMF_HIDDEN;
+#endif
 
 	if( gpGlobals->developer )
 	{
@@ -275,6 +405,34 @@ static void UI_Main_Callback( void *self, int event )
 		break;
 	}
 
+#ifdef _XBOX
+	if( item->id == ID_GAMESPIN )
+	{
+		menuSpinControl_s	*sc = (menuSpinControl_s *)self;
+
+		if( event == QM_CHANGED )
+		{
+			uiGameShown = bound( 0, (int)( sc->curValue + 0.5f ), uiGameCount - 1 );
+			sc->generic.name = uiGameTitle[uiGameShown];
+
+			if( uiGameShown == uiGameRunning )
+				sprintf( uiGameSpinHint, "Playing %s", uiGameTitle[uiGameShown] );
+			else sprintf( uiGameSpinHint, "Press A to restart as %s", uiGameTitle[uiGameShown] );
+
+			UI_Main_ApplyGameChoice();
+		}
+		else if( event == QM_ACTIVATED && uiGameShown != uiGameRunning )
+		{
+			char	cmd[128];
+
+			// starts the XBE again with that game (Sys_XboxChangeGame)
+			sprintf( cmd, "game %s\n", uiGameFolder[uiGameShown] );
+			CLIENT_COMMAND( FALSE, cmd );
+		}
+		return;
+	}
+#endif
+
 	if( event != QM_ACTIVATED )
 		return;
 
@@ -314,6 +472,12 @@ static void UI_Main_Callback( void *self, int event )
 		break;
 	case ID_CHEATS:
 		UI_Cheats_Menu();
+		break;
+	case ID_TESTS:
+		UI_Tests_Menu();
+		break;
+	case ID_QUITGAME:
+		CLIENT_COMMAND( FALSE, "quitgame\n" );	// leaves from the input loop like the quit combo: closes the log, back to the dashboard
 		break;
 	case ID_QUIT:
 	case ID_QUIT_BUTTON:
@@ -432,6 +596,21 @@ static void UI_Main_Init( void )
 	
 	UI_UtilSetupPicButton( &uiMain.hazardCourse, PC_HAZARD_COURSE );
 
+	// "Hazard course" is Half-Life's (and Blue Shift's) name for it; Opposing Force calls it Boot Camp. The Xbox menu
+	// draws the button's name as text, so the label follows the game.
+	{
+		const char *train = gMenu.m_gameinfo.trainmap;
+
+		if( !stricmp( train, "c1a0" ) || !stricmp( train, "ba_hazard1" ))
+			uiMain.hazardCourse.generic.name = "Hazard course";
+		else
+		{
+			if( !strnicmp( train, "ofboot", 6 ))
+				uiMain.hazardCourse.generic.name = "Boot camp";
+			else uiMain.hazardCourse.generic.name = "Training";
+		}
+	}
+
 	uiMain.saveRestore.generic.id = ID_SAVERESTORE;
 	uiMain.saveRestore.generic.type = QMTYPE_BM_BUTTON;
 	uiMain.saveRestore.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
@@ -487,6 +666,34 @@ static void UI_Main_Init( void )
 
 	if( !CL_IsActive() || CVAR_GET_FLOAT( "xbox_cheats" ) <= 0.0f )
 		uiMain.cheats.generic.flags |= QMF_HIDDEN;
+
+	// only with the folder D:\tests (the engine sets xbox_tests), in a game or not: the scripts to run are listed there
+	uiMain.tests.generic.id = ID_TESTS;
+	uiMain.tests.generic.type = QMTYPE_BM_BUTTON;
+	uiMain.tests.generic.name = "Tests";
+	uiMain.tests.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
+	uiMain.tests.generic.statusText = "Run a test script from D:\\tests";
+	uiMain.tests.generic.x = 72;
+	uiMain.tests.generic.y = 330;
+	uiMain.tests.generic.callback = UI_Main_Callback;
+	UI_UtilSetupPicButton( &uiMain.tests, PC_CONFIG );
+
+	if( CVAR_GET_FLOAT( "xbox_tests" ) <= 0.0f )
+		uiMain.tests.generic.flags |= QMF_HIDDEN;
+
+	// only while the log is on (Cheats: Log to): a test run ends with a clean quit, which closes the log, and nobody else needs it
+	uiMain.quitGame.generic.id = ID_QUITGAME;
+	uiMain.quitGame.generic.type = QMTYPE_BM_BUTTON;
+	uiMain.quitGame.generic.name = "Quit game";
+	uiMain.quitGame.generic.flags = QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW|QMF_NOTIFY;
+	uiMain.quitGame.generic.statusText = "Close the game and go to the dashboard";
+	uiMain.quitGame.generic.x = 72;
+	uiMain.quitGame.generic.y = 380;
+	uiMain.quitGame.generic.callback = UI_Main_Callback;
+	UI_UtilSetupPicButton( &uiMain.quitGame, PC_EXIT );
+
+	if( CVAR_GET_FLOAT( "xbox_logdev" ) <= 0.0f )
+		uiMain.quitGame.generic.flags |= QMF_HIDDEN;
 #endif
 
 	uiMain.multiPlayer.generic.id = ID_MULTIPLAYER;
@@ -567,6 +774,17 @@ static void UI_Main_Init( void )
 	uiMain.quitButton.focusPic = ART_CLOSEBTN_F;
 #endif
 
+#ifdef _XBOX
+	uiMain.logStatus.generic.id = ID_MSGBOX;
+	uiMain.logStatus.generic.type = QMTYPE_ACTION;
+	uiMain.logStatus.generic.flags = QMF_INACTIVE;
+	uiMain.logStatus.generic.ownerdraw = UI_Main_LogStatusDraw;
+	uiMain.logStatus.generic.x = 40;
+	uiMain.logStatus.generic.y = 712;
+	uiMain.logStatus.generic.width = 944;
+	uiMain.logStatus.generic.height = 30;
+#endif
+
 	uiMain.msgBox.generic.id = ID_MSGBOX;
 	uiMain.msgBox.generic.type = QMTYPE_ACTION;
 	uiMain.msgBox.generic.flags = QMF_INACTIVE|QMF_HIDDEN;
@@ -618,8 +836,10 @@ static void UI_Main_Init( void )
 	{
 		// Xbox: no network or mod support, and no new game over a running one. The rest is stacked with no gaps.
 		menuPicButton_s	*order[] = { &uiMain.resumeGame, &uiMain.newGame, &uiMain.hazardCourse, &uiMain.saveRestore,
-				&uiMain.cheats, &uiMain.configuration, &uiMain.credits, &uiMain.quit };
-		int		n, y = 230;
+				&uiMain.customGame, &uiMain.cheats, &uiMain.tests, &uiMain.configuration, &uiMain.credits, &uiMain.quit, &uiMain.quitGame };
+		int		n, y = 230, numGames = 0;
+
+		GET_GAMES_LIST( &numGames );
 
 		uiMain.console.generic.flags |= QMF_HIDDEN;
 		uiMain.multiPlayer.generic.flags |= QMF_HIDDEN;
@@ -633,7 +853,22 @@ static void UI_Main_Init( void )
 			uiMain.quitMessage.generic.name = "Quit to the main menu?";
 		}
 		else uiMain.quit.generic.flags |= QMF_HIDDEN;
-		uiMain.customGame.generic.flags |= QMF_HIDDEN;
+
+		// the game selector: only on the main menu (choosing a game starts the XBE again), and only when there is a choice
+		uiMain.customGame.generic.name = "Select game";
+		if( numGames >= 2 && gMenu.m_gameinfo.title[0] )
+		{
+			sprintf( uiMainGameLine, "Playing: %s", gMenu.m_gameinfo.title );
+			sprintf( uiMainSelectHint, "Playing %s. Choose another game", gMenu.m_gameinfo.title );
+			uiMain.customGame.generic.statusText = uiMainSelectHint;
+		}
+		else
+		{
+			uiMainGameLine[0] = 0;
+			uiMain.customGame.generic.statusText = "Choose which game to play";
+		}
+		if( CL_IsActive( ) || numGames < 2 )
+			uiMain.customGame.generic.flags |= QMF_HIDDEN;
 
 		if( CL_IsActive( ))
 		{
@@ -649,6 +884,49 @@ static void UI_Main_Init( void )
 			order[n]->generic.y = y;
 			y += 50;
 		}
+
+		// the list of games for the spinner and the picture
+		{
+			GAMEINFO	**games = GET_GAMES_LIST( &numGames );
+
+			uiGameCount = 0;
+			uiGameRunning = uiGameShown = 0;
+
+			for( n = 0; n < numGames && uiGameCount < UI_MAIN_MAXGAMES; n++ )
+			{
+				strncpy( uiGameFolder[uiGameCount], games[n]->gamefolder, sizeof( uiGameFolder[0] ) - 1 );
+				strncpy( uiGameTitle[uiGameCount], games[n]->title[0] ? games[n]->title : games[n]->gamefolder, sizeof( uiGameTitle[0] ) - 1 );
+
+				if( !stricmp( games[n]->gamefolder, gMenu.m_gameinfo.gamefolder ))
+					uiGameRunning = uiGameShown = uiGameCount;
+				uiGameCount++;
+			}
+		}
+
+		uiBaseGray[0] = ( uiMain.newGame.generic.flags & QMF_GRAYED ) != 0;
+		uiBaseGray[1] = ( uiMain.hazardCourse.generic.flags & QMF_GRAYED ) != 0;
+		uiBaseGray[2] = ( uiMain.saveRestore.generic.flags & QMF_GRAYED ) != 0;
+
+		// the spinner takes the place of the Select game button
+		uiMain.gameSpin.generic.id = ID_GAMESPIN;
+		uiMain.gameSpin.generic.type = QMTYPE_SPINCONTROL;
+		uiMain.gameSpin.generic.flags = QMF_CENTER_JUSTIFY|QMF_HIGHLIGHTIFFOCUS|QMF_DROPSHADOW;
+		uiMain.gameSpin.generic.x = 72;
+		uiMain.gameSpin.generic.y = uiMain.customGame.generic.y;
+		uiMain.gameSpin.generic.width = 400;
+		uiMain.gameSpin.generic.height = UI_BUTTONS_HEIGHT;
+		uiMain.gameSpin.generic.ownerdraw = UI_Main_GameSpinDraw;
+		uiMain.gameSpin.generic.callback = UI_Main_Callback;
+		uiMain.gameSpin.minValue = 0.0f;
+		uiMain.gameSpin.maxValue = (float)( uiGameCount > 0 ? uiGameCount - 1 : 0 );
+		uiMain.gameSpin.range = 1.0f;
+		uiMain.gameSpin.curValue = (float)uiGameShown;
+		uiMain.gameSpin.generic.name = uiGameCount > 0 ? uiGameTitle[uiGameShown] : "";
+		sprintf( uiGameSpinHint, "Playing %s", uiGameCount > 0 ? uiGameTitle[uiGameShown] : "" );
+		uiMain.gameSpin.generic.statusText = uiGameSpinHint;
+		if( CL_IsActive() || numGames < 2 )
+			uiMain.gameSpin.generic.flags |= QMF_HIDDEN;
+		uiMain.customGame.generic.flags |= QMF_HIDDEN;
 	}
 #endif
 
@@ -666,18 +944,26 @@ static void UI_Main_Init( void )
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.saveRestore );
 #ifdef _XBOX
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.cheats );
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.tests );
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.quitGame );
 #endif
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.configuration );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.multiPlayer );
 
 	if ( bCustomGame )
 		UI_AddItem( &uiMain.menu, (void *)&uiMain.customGame );
+#ifdef _XBOX
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.gameSpin );
+#endif
 
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.credits );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.quit );
 #ifndef _XBOX //MARTY - Remove mouse close and exit buttons
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.minimizeBtn );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.quitButton );
+#endif
+#ifdef _XBOX
+	UI_AddItem( &uiMain.menu, (void *)&uiMain.logStatus );
 #endif
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.msgBox );
 	UI_AddItem( &uiMain.menu, (void *)&uiMain.quitMessage );

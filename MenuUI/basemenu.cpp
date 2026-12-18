@@ -33,6 +33,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #ifdef _XBOX
 static int iKeyCount = 0;
+
+// the test commands press keys while the player may still hold the one that started the test: the guard against key repeats
+// (down, down) would drop the first press
+void UI_Test_ResetKeys( void )
+{
+	iKeyCount = 0;
+}
 #endif
 
 cvar_t		*ui_precache;
@@ -292,8 +299,25 @@ void UI_DrawString( int x, int y, int w, int h, const char *string, const int co
 UI_DrawMouseCursor
 =================
 */
+#ifdef _XBOX
+static int s_mouseMovedAt = -100000;	// uiStatic.realTime of the last mouse movement: the pointer shows for a few seconds
+#endif
+
 void UI_DrawMouseCursor( void )
 {
+#ifdef _XBOX
+	// a USB mouse: a small arrow while it is being used (the pad needs none)
+	if( uiStatic.realTime - s_mouseMovedAt < 4000 && !uiStatic.hideCursor )
+	{
+		int	r, x = uiStatic.cursorX, y = uiStatic.cursorY;
+
+		for( r = 0; r < 16; r++ )
+			UI_FillRect( x, y + r, 2 + r * 2 / 3, 1, uiColorBlack );
+
+		for( r = 2; r < 13; r++ )
+			UI_FillRect( x + 1, y + r, 1 + ( r - 1 ) * 2 / 3, 1, uiColorWhite );
+	}
+#endif
 #ifndef _XBOX //MARTY
 	menuCommon_s	*item;
 	HICON		hCursor = NULL;
@@ -731,7 +755,8 @@ const char *UI_DefaultKey( menuFramework_s *menu, int key, int down )
 
 #ifdef _XBOX
 	// an Ok / Cancel prompt is open: A is Ok and B is Cancel, B must not leave the screen behind it
-	if( down && ( key == K_XBOX_A || key == K_XBOX_B ) && menu && UI_XboxPromptKey( menu, key ))
+	if( down && ( key == K_XBOX_A || key == K_XBOX_B || key == K_ENTER || key == K_ESCAPE ) && menu
+		&& UI_XboxPromptKey( menu, ( key == K_ENTER ) ? K_XBOX_A : ( key == K_ESCAPE ) ? K_XBOX_B : key ))
 		return uiSoundNull;
 #endif
 
@@ -1516,6 +1541,10 @@ void UI_MouseMove( int x, int y )
 	if( !uiStatic.menuActive )
 		return;
 
+#ifdef _XBOX
+	s_mouseMovedAt = uiStatic.realTime;
+#endif
+
 	// now menu uses absolute coordinates
 	uiStatic.cursorX = x;
 	uiStatic.cursorY = y;
@@ -1837,6 +1866,7 @@ UI_VidInit
 */
 int UI_VidInit( void )
 {
+	Con_Printf( "UI_VidInit: precache\n" );
 	UI_Precache ();
 		
 	uiStatic.scaleX = ScreenWidth / 1024.0f;
@@ -1857,14 +1887,18 @@ int UI_VidInit( void )
 	UI_ScaleCoords( NULL, NULL, &uiStatic.buttons_draw_width, &uiStatic.buttons_draw_height );
 
 	// trying to load colors.lst
+	Con_Printf( "UI_VidInit: colors.lst\n" );
 	UI_ApplyCustomColors ();
 
 	// trying to load chapterbackgrounds.txt
+	Con_Printf( "UI_VidInit: chapterbackgrounds.txt\n" );
 	UI_LoadBackgroundMapList ();
 
 	// register menu font
+	Con_Printf( "UI_VidInit: menu font\n" );
 	uiStatic.hFont = PIC_Load( "#XASH_SYSTEMFONT_001.bmp", menufont_bmp, sizeof( menufont_bmp ));
 
+	Con_Printf( "UI_VidInit: background image\n" );
 	UI_LoadBackgroundImage ();
 #if 0
 	FILE *f;
@@ -1876,7 +1910,9 @@ int UI_VidInit( void )
 #endif
 
 	// reload all menu buttons
+	Con_Printf( "UI_VidInit: buttons\n" );
 	UI_LoadBmpButtons ();
+	Con_Printf( "UI_VidInit: menu stack\n" );
 
 	// now recalc all the menus in stack
 	for( int i = 0; i < uiStatic.menuDepth; i++ )
@@ -1923,6 +1959,9 @@ void UI_Init( void )
 	Cmd_AddCommand( "menu_vidoptions", UI_VidOptions_Menu );
 	Cmd_AddCommand( "menu_vidmodes", UI_VidModes_Menu );
 	Cmd_AddCommand( "menu_customgame", UI_CustomGame_Menu );
+#ifdef _XBOX
+	UI_Test_Init();
+#endif
 
 //	CHECK_MAP_LIST( TRUE );
 

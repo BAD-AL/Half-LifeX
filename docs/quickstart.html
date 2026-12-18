@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half-LifeX quick start</title>
+<link rel="stylesheet" href="half-life-theme.css">
+<style>
+  figure { margin: 1rem 0; }
+  figcaption { color: var(--hl-text-dim); font-size: .85rem; margin-top: .3rem; }
+  .todo-img { border: 1px dashed var(--hl-amber-dim); padding: 1.2rem; text-align: center; color: var(--hl-text-dim); margin: 1rem 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="hl-header">
+  <span class="hl-logo"><b>λ</b> Half-LifeX</span>
+  <nav class="hl-nav"><a href="quickstart.html">Quick start</a><a href="menus.html">Menus</a></nav>
+</header>
+
+<h1>Quick start</h1>
+<p>Half-Life, Blue Shift and Opposing Force on a stock 64 MB Xbox. The game data is not included: you bring your own copies.</p>
+
+<figure>
+  <img src="img/ba_xen5_0000.png" alt="Blue Shift, map ba_xen5, running at 1280x720">
+  <figcaption>Blue Shift (map <code>ba_xen5</code>) at 720p. The numbers in the corner are the optional debug readout: resolution, frames per second, free memory and the map name.</figcaption>
+</figure>
+
+<h2>1. What you need</h2>
+<ul>
+  <li>An Xbox that runs unsigned games, and a way to copy files to it (FTP works well).</li>
+  <li>Your own copy of the game from Steam. The 2023 Steam version and the older 2017 Steam version both work. The original CD release does not.</li>
+  <li>The download from the <b>Releases</b> page of this project. It holds three things:
+    <ul>
+      <li><code>default.xbe</code>, the game.</li>
+      <li><code>UI</code>, the menu pictures (free replacements, since the Steam folders do not have them).</li>
+      <li><code>enable_cheats.txt</code>, which switches on the <a href="menus.html#cheats">Cheats menu</a>. Leave it out if you don't want that menu.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>Getting the right Steam version of Half-Life</h3>
+<p>In Steam, right-click Half-Life, choose <b>Properties</b>, then <b>Game Versions &amp; Betas</b>, and select <b>steam_legacy</b> (the pre-25th Anniversary build). Let Steam finish downloading before you copy the files.</p>
+<figure>
+  <img src="img/SteamGameVersion.png" alt="Steam, Half-Life properties, Game Versions and Betas, with steam_legacy selected">
+  <figcaption>Half-Life, Game Versions &amp; Betas: <code>steam_legacy</code>, last updated Nov 17, 2023.</figcaption>
+</figure>
+
+<h2>2. Copy the files</h2>
+<p>Put the game folders next to <code>default.xbe</code>, exactly as they are installed. Nothing needs renaming or editing.</p>
+<pre>Half-LifeX\
+  default.xbe
+  enable_cheats.txt   optional: the Cheats menu
+  UI\                 menu pictures from the release
+  valve\              Half-Life
+  bshift\             Blue Shift (optional)
+  gearbox\            Opposing Force (optional)</pre>
+<figure>
+  <img src="img/OnMyXbox.png" alt="An FTP client showing the Half-LifeX folder on the Xbox">
+  <figcaption>The folder on an Xbox, seen in an FTP client. <code>valve</code>, <code>bshift</code>, <code>gearbox</code>, <code>UI</code>, <code>default.xbe</code> and <code>enable_cheats.txt</code> are the ones that matter. The <code>*_hd</code> folders are the optional Steam HD packs, and the other folders in this listing are mods, screenshots and test files that you don't need.</figcaption>
+</figure>
+<p>With two or more games installed, the title menu gets a game spinner: left and right choose, <b>A</b> restarts into the game shown. See <a href="menus.html#main">Menus</a>.</p>
+
+<h2>3. Controls</h2>
+<div class="cols">
+<table>
+  <tr><th>Button</th><th>Action</th></tr>
+  <tr><td>Right trigger</td><td>Fire</td></tr>
+  <tr><td>Black</td><td>Alternate fire</td></tr>
+  <tr><td>A</td><td>Jump</td></tr>
+  <tr><td>B</td><td>Lock on to the nearest enemy</td></tr>
+  <tr><td>X</td><td>Reload</td></tr>
+  <tr><td>Y</td><td>Use</td></tr>
+  <tr><td>Left trigger</td><td>Duck</td></tr>
+</table>
+<table>
+  <tr><th>Button</th><th>Action</th></tr>
+  <tr><td>Left stick click</td><td>Toggle walk</td></tr>
+  <tr><td>Right stick click</td><td>Flashlight</td></tr>
+  <tr><td>D-pad left / right</td><td>Previous / next weapon</td></tr>
+  <tr><td>D-pad up / down</td><td>Slot 5 / last weapon</td></tr>
+  <tr><td>Back</td><td>Quick save</td></tr>
+  <tr><td>Start</td><td>Pause menu</td></tr>
+</table>
+</div>
+<p>A USB keyboard and mouse also work through a controller-port adapter. Buttons can be changed in the <a href="menus.html#controls">Controls menu</a>.</p>
+
+<h2>4. Saves and settings</h2>
+<ul>
+  <li>Saves are kept per game and show up in the Xbox dashboard.</li>
+  <li>Settings are stored on the console's hard drive, not in the game folder, so the game folders are never written to.</li>
+  <li>Old saves from earlier Xbox ports do not load. Start a new game.</li>
+</ul>
+
+<h2>5. If something goes wrong</h2>
+<table>
+  <tr><th>Symptom</th><th>Try this</th></tr>
+  <tr><td>The menu has missing textures</td><td>Copy the <code>UI</code> folder next to <code>default.xbe</code>.</td></tr>
+  <tr><td>A map crashes or freezes</td><td>The console has 64 MB. Play at 480p, and leave the HD packs out for that map.</td></tr>
+  <tr><td>"Insert an Xbox disc" in an emulator</td><td>The image is incomplete or the drive that built it was full. Rebuild it with free disk space.</td></tr>
+  <tr><td>An old save loads with dead doors and triggers</td><td>The game code changed. Start a new game.</td></tr>
+</table>
+
+<footer class="hl-footer">
+  Half-LifeX is based on <a href="https://github.com/brentdc-nz/Half-LifeX">brentdc-nz/Half-LifeX</a>, using Xash3D and FakeGLx.
+  Source and the full ReadMe: <a href="https://github.com/BAD-AL/Half-LifeX">BAD-AL/Half-LifeX</a>.
+</footer>
+</body>
+</html>

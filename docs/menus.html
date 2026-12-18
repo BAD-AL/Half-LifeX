@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half-LifeX menus</title>
+<link rel="stylesheet" href="half-life-theme.css">
+<style>
+  figure { margin: 1rem 0; }
+  figcaption { color: var(--hl-text-dim); font-size: .85rem; margin-top: .3rem; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+  .gallery figure { margin: 0; }
+</style>
+</head>
+<body>
+<header class="hl-header">
+  <span class="hl-logo"><b>λ</b> Half-LifeX</span>
+  <nav class="hl-nav"><a href="quickstart.html">Quick start</a><a href="menus.html">Menus</a></nav>
+</header>
+
+<h1>A tour of the menus</h1>
+<p>Every menu works with the controller. In a menu, <b>up / down</b> move the highlight, <b>A</b> chooses, <b>B</b> goes back, and the triggers page through long lists. Start opens the pause menu in a game.</p>
+
+<h2 id="main">Title menu</h2>
+<figure>
+  <img src="img/main-menu.png" alt="The title menu with the game spinner showing Half-Life">
+  <figcaption>The title menu. The yellow box shows the highlight.</figcaption>
+</figure>
+<ul>
+  <li><b>New game</b>, <b>Training</b> (the Hazard Course) and <b>Load Game</b> belong to the game that is running.</li>
+  <li><b>&lt; Half-Life &gt;</b> is the game spinner. Left and right go through the games you installed, and <b>A</b> restarts into the one shown. It only appears when two or more games are installed. While another game is shown, New game, Training and Load Game are grayed out.</li>
+  <li>The picture under the spinner is <code>gamelogo.bmp</code> from the game's folder (here <code>D:\valve\gamelogo.bmp</code>).</li>
+  <li><b>Configuration</b> holds the Controls and Video options. <b>About</b> shows the credits.</li>
+</ul>
+
+<h2 id="pause">Pause menu</h2>
+<figure>
+  <img src="img/in-game-menu.png" alt="The pause menu in a game">
+  <figcaption>The pause menu, opened with Start. A short description of the highlighted line appears beside the menu.</figcaption>
+</figure>
+<ul>
+  <li><b>Resume game</b>, and <b>Save\Load Game</b> to save the current game or load another.</li>
+  <li><b>Cheats</b> (only if <code>enable_cheats.txt</code> is installed), <b>Configuration</b> and <b>About</b>.</li>
+  <li><b>Quit to main menu</b> asks first. The title menu itself has no Quit, because an Xbox game doesn't exit to the dashboard from its own menu.</li>
+</ul>
+
+<h2 id="controls">Controls</h2>
+<figure>
+  <img src="img/controls_menu.png" alt="The Controls menu listing each action with its key or button and an alternate">
+  <figcaption>Configuration, Controls. Each action shows its pad button (such as <code>XBOX_A</code>) or key, and an alternate key.</figcaption>
+</figure>
+<ul>
+  <li>Press <b>A</b> on an action, then press the new button. <b>Start</b> cancels.</li>
+  <li><b>Use defaults</b> puts all bindings back to the standard layout, which is listed on the <a href="quickstart.html#controls">Quick start</a>.</li>
+  <li><b>Adv controls</b> and <b>Adv Controller</b> hold the finer settings.</li>
+  <li>The alternate column is where a USB keyboard's keys show up (for example <code>w</code> and <code>s</code> to move, <code>SPACE</code> to jump).</li>
+</ul>
+
+<h2 id="video">Video options</h2>
+<figure>
+  <img src="img/video_options.png" alt="The Video options menu with screen size, gamma and brightness sliders, textures, resolution and a test picture">
+  <figcaption>Configuration, Video options, with the test picture on the right.</figcaption>
+</figure>
+<ul>
+  <li><b>Screen size</b> shrinks the game picture.</li>
+  <li><b>Gamma</b> and <b>Brightness</b>: adjust them while watching the test picture on the right.</li>
+  <li><b>Textures</b>: <code>Compact</code> is the default and saves memory. This 64 MB console has very little to spare on some maps.</li>
+  <li><b>Resolution</b>: 480p or 720p. 720p looks better but leaves less free memory.</li>
+  <li><b>Show debug info</b> draws the readout in the top right corner of the game: resolution, frames per second, free memory and the map name.</li>
+</ul>
+
+<h2 id="cheats">Cheats</h2>
+<p>This menu is there only when <code>enable_cheats.txt</code> is next to <code>default.xbe</code>, and only while a game is running.</p>
+<figure>
+  <img src="img/cheats_mneu.png" alt="The Cheats menu with the jump to map list open">
+  <figcaption>The Cheats menu, with the map list open (Blue Shift maps here).</figcaption>
+</figure>
+<ul>
+  <li><b>God mode</b>, <b>No clip</b>, <b>No target</b> and <b>Low gravity</b> switch on and off, and the menu shows the current state.</li>
+  <li><b>All weapons</b> and <b>Health + armor</b> give you items.</li>
+  <li><b>Jump to map</b> lists every map of the game that is running.</li>
+  <li><b>Memory tour</b> visits every campaign map and records the free memory. It is a testing tool.</li>
+  <li><b>Commands</b> lists your own console commands, one per line of <code>enable_cheats.txt</code>.</li>
+  <li><b>Log to</b> (the arrows at the bottom) sends a log to a memory card, which helps with bug reports.</li>
+</ul>
+
+<h2>In the games</h2>
+<div class="gallery">
+  <figure>
+    <img loading="lazy" src="img/c1a0c_0000.png" alt="Half-Life, map c1a0c">
+    <figcaption>Half-Life, <code>c1a0c</code>, 720p.</figcaption>
+  </figure>
+  <figure>
+    <img loading="lazy" src="img/c2a5a_0001.png" alt="Half-Life, map c2a5a, with the crossbow">
+    <figcaption>Half-Life, <code>c2a5a</code> (the crossbow), 720p.</figcaption>
+  </figure>
+  <figure>
+    <img loading="lazy" src="img/bshift-ba_security1_0001.png" alt="Blue Shift, map ba_security1, a security guard">
+    <figcaption>Blue Shift, <code>ba_security1</code>, 720p.</figcaption>
+  </figure>
+  <figure>
+    <img loading="lazy" src="img/of4a5_0000.png" alt="Opposing Force, map of4a5, at 640x480">
+    <figcaption>Opposing Force, <code>of4a5</code>, 480p.</figcaption>
+  </figure>
+</div>
+
+<footer class="hl-footer">
+  Half-LifeX is based on <a href="https://github.com/brentdc-nz/Half-LifeX">brentdc-nz/Half-LifeX</a>, using Xash3D and FakeGLx.
+  Source and the full ReadMe: <a href="https://github.com/BAD-AL/Half-LifeX">BAD-AL/Half-LifeX</a>.
+</footer>
+</body>
+</html>

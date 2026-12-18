@@ -1,4 +1,5 @@
-# Half-LifeX - Beta 0.99 (64 MB branch)
+# Half-LifeX - 1.0 (64 MB)  ([BAD-AL Branch](https://github.com/BAD-AL/Half-LifeX))
+ 
 
 Half-Life 1, Half-Life: Blue Shift and Half-Life: Opposing Force on the original Xbox, using Xash3D and FakeGLx (OpenGL on top of Direct3D 8).
 
@@ -10,7 +11,7 @@ This branch changes the original port so that the whole single-player campaigns 
 Shift** and **Half-Life: Opposing Force** run on a **stock, unmodded 64 MB Xbox**, with no game assets edited or
 removed. It also has a pad-friendly menu system, a game selector and a few tools for testing.
 
-The game can be played in 480p and 720p with the HD models. You can try to play in 1080i, but you won't get far and you'll prefer 720p.
+The game can be played in 480p and 720p with the HD models. You can try to play in 1080i, but you won't get far and you'll prefer 720p. If you're playing through a map in 480p and see free memory over 5 MB, it's probably fine to play that map in 720p.
 
 The game data is not included. Copy the game folders from your own copies of the games next to the XBE (`valve`,
 `bshift`, `gearbox`), as they are installed: the original disc releases and the Steam releases both work. See
@@ -105,7 +106,7 @@ bindings until then):
 |---|---|
 | Start | Pause menu (always; it can't be rebound) |
 | A | Jump |
-| B | **Lock On**: tap to lock the view onto the closest enemy in front of you, tap again to let go |
+| B | **Lock On** (inspired by the PS2 version): tap to lock the view onto the closest enemy in front of you, tap again to let go |
 | X | Reload |
 | Y | Use |
 | Left trigger | Duck (hold) |
@@ -130,9 +131,7 @@ Xbox game exits to the dashboard from its own menu.
 
 ### Keyboard and mouse
 
-A USB keyboard and mouse work with a controller-port-to-USB adapter (one device per port; a hub is not tested). They
-are used together with the pad, and the left stick adds to the keys, so you can mix them. Keys that have no binding get
-these defaults ("Use defaults" restores them, and so does an empty slot in an existing `config.cfg`):
+A USB keyboard and mouse work with a controller-port-to-USB adapter (not all USB devices will work, I tested with older HP Keyboard and older HP mouse with older USB 2.0 HUB). They are used together with the pad, and the left stick adds to the keys, so you can mix them. Keys that have no binding get these defaults ("Use defaults" restores them, and so does an empty slot in an existing `config.cfg`):
 
 | Key | Action |
 |---|---|
@@ -187,7 +186,7 @@ memory card images, lists what is on them and exports the log. On a real console
 otherwise the log isn't started and a message says how much room there is. A card log stops at 2.75 MB with a "Log
 stopped: card is full" message and the control shows "(full)" (a whole Memory tour is well under that).
 
-**Not usable on a real console:** a real memory card is very slow to write. Use the hard drive (`enable_log.txt`) on hardware. 
+**Memory card logging is not usable on a real console:** a real memory card is very slow to write. Use the hard drive (`enable_log.txt`) on hardware. 
 Card logging is for emulators such as xemu, where it works well.
 Tested in xemu with cards in two slots, the log rotation, the Memory tour and the deletion of old logs; the 2.75 MB
 stop has not been tested.
@@ -218,43 +217,6 @@ so after a crash the last one names the map. `maptour stop` ends it. A whole run
 
 The FPS counter and the free-memory readout at the top right of the screen are off by default. Turn them on with "Show
 debug info" in Configuration / Video / Video options. (A `config.cfg` saved by an earlier build keeps its old setting.)
-
-## Test tools (for developers)
-
-Scripts that run the game and the menus by themselves, check what they find and write the results to the log. They are
-off unless the folder `D:\tests` exists next to `default.xbe`; without it nothing is registered and the menu has no Tests
-item. The scripts to run are in [test/tests](test/tests) (copy that folder with its subfolders to `D:\tests`). They are sorted by
-what they need: `any` (menu or game), `menu`, `game`, `prompts` (a person takes part) and `manual` (set up or run by hand).
-
-- **Run them:** the main menu (and the pause menu in a game) has a **Tests** item. It lists the scripts of one folder: the spinner
-  picks the folder (it starts on `menu + any` in the menu and `game + any` in a game), **A** runs the script highlighted.
-  **Run all** runs the scripts of the folder shown, in turn, and shows a summary; it is greyed out for `manual`, whose scripts
-  are run one at a time. A script that needs special conditions is not in `menu` or `game`: it sits in `prompts`, and asks
-  you to set things up first (for example `prompts/game_move_open_floor` asks you to stand on open floor, best on `ba_yard5a`). **Watch the test** (on by default) slows the menu scripts so a person can follow them. A running test
-  shows its name and step at the top left, and a white "DO:" line when it needs a person to do something.
-- **Results:** the log (`enable_log.txt`, or **Log to** in Cheats) gets `TEST <name> step=<n> PASS|FAIL|SKIP|INFO code=<n>`
-  lines and `TEST <name> END pass= fail= skip=`. `bun test/analysis/check_test_log_cli.js <halflifex.log>` reads them and
-  prints a report ([test/analysis/README.html](test/analysis/README.html)). With the log on, the main menu has a
-  **Quit game** button, so a test run can end cleanly and the whole log is written.
-- **What there is:** framework checks (`fw_*`), menu scripts (`ui_*`: navigation, audio values, hidden options, the Controls list, the Tests folders, screen
-  pictures, pixel colors), game scripts (`game_*`: keyboard, mouse, pad movement, cheats, save and load, pictures,
-  default bindings), system scripts (`sys_*`: memory and frame rate, the tight map of Opposing Force, aborting a
-  test with keys held, a full shutdown). The `prompts` folder holds the scripts that need a person (`game_usb_keyboard`,
-  `game_usb_mouse`, `game_move_open_floor`); `manual` holds the abort and shutdown scripts, `sys_tight_opfor` (Opposing Force
-  only) and `game_key_after_restart` (needs a restart). A few scripts that fail on purpose or are diagnostics also stay out of
-  Run all (`// runall: skip` in the script's first lines). Run from the console: `testrun game/game_save_load`,
-  `testrunall game any`.
-- **Stalls:** a running test that makes no progress for 4 s logs `stall? ...` lines (the wait it is in, the command buffer
-  depth and the next line), so a stuck script names itself in the log.
-- **Skips are not failures:** a script that needs another game, the menu or a game, a USB device or free memory ends with
-  `SKIP` and a code (200 another game, 201 wrong mode, 202 no device, 203 not enough memory).
-- **Pictures:** `testsnap <name> [w h]` writes `D:\shots\<name>.bmp` (default: the screen size, 3.5 MB of free memory
-  needed; a smaller size such as 320 240 needs far less, and the script gets a SKIP when there is no room).
-- **Writing a script:** [notes/test_theory/README.html](notes/test_theory/README.html) lists the commands (`testbegin`,
-  `testexpect`, `testwaitfor`, `kbm_inject`, `padinject`, `ui_press`, ...) and the getters; the scripts in `test/tests`
-  are working examples. The plan and what was built in each phase: [notes/TestPlan.html](notes/TestPlan.html).
-
-The settings files are not written while a test runs (a script that changes a setting puts it back at its end).
 
 ## What changed from the original port
 
@@ -352,6 +314,43 @@ The settings files are not written while a test runs (a script that changes a se
 - A save made with under 1 MB free has no thumbnail.
 - There is an older 64 MB build out there that runs on stock Xboxes with model textures disabled to fit into memory.
 
+
+## Test tools (for developers)
+
+Scripts that run the game and the menus by themselves, check what they find and write the results to the log. They are
+off unless the folder `D:\tests` exists next to `default.xbe`; without it nothing is registered and the menu has no Tests
+item. The scripts to run are in [test/tests](test/tests) (copy that folder with its subfolders to `D:\tests`). They are sorted by
+what they need: `any` (menu or game), `menu`, `game`, `prompts` (a person takes part) and `manual` (set up or run by hand).
+
+- **Run them:** the main menu (and the pause menu in a game) has a **Tests** item. It lists the scripts of one folder: the spinner
+  picks the folder (it starts on `menu + any` in the menu and `game + any` in a game), **A** runs the script highlighted.
+  **Run all** runs the scripts of the folder shown, in turn, and shows a summary; it is greyed out for `manual`, whose scripts
+  are run one at a time. A script that needs special conditions is not in `menu` or `game`: it sits in `prompts`, and asks
+  you to set things up first (for example `prompts/game_move_open_floor` asks you to stand on open floor, best on `ba_yard5a`). **Watch the test** (on by default) slows the menu scripts so a person can follow them. A running test
+  shows its name and step at the top left, and a white "DO:" line when it needs a person to do something.
+- **Results:** the log (`enable_log.txt`, or **Log to** in Cheats) gets `TEST <name> step=<n> PASS|FAIL|SKIP|INFO code=<n>`
+  lines and `TEST <name> END pass= fail= skip=`. `bun test/analysis/check_test_log_cli.js <halflifex.log>` reads them and
+  prints a report ([test/analysis/README.html](test/analysis/README.html)). With the log on, the main menu has a
+  **Quit game** button, so a test run can end cleanly and the whole log is written.
+- **What there is:** framework checks (`fw_*`), menu scripts (`ui_*`: navigation, audio values, hidden options, the Controls list, the Tests folders, screen
+  pictures, pixel colors), game scripts (`game_*`: keyboard, mouse, pad movement, cheats, save and load, pictures,
+  default bindings), system scripts (`sys_*`: memory and frame rate, the tight map of Opposing Force, aborting a
+  test with keys held, a full shutdown). The `prompts` folder holds the scripts that need a person (`game_usb_keyboard`,
+  `game_usb_mouse`, `game_move_open_floor`); `manual` holds the abort and shutdown scripts, `sys_tight_opfor` (Opposing Force
+  only) and `game_key_after_restart` (needs a restart). A few scripts that fail on purpose or are diagnostics also stay out of
+  Run all (`// runall: skip` in the script's first lines). Run from the console: `testrun game/game_save_load`,
+  `testrunall game any`.
+- **Stalls:** a running test that makes no progress for 4 s logs `stall? ...` lines (the wait it is in, the command buffer
+  depth and the next line), so a stuck script names itself in the log.
+- **Skips are not failures:** a script that needs another game, the menu or a game, a USB device or free memory ends with
+  `SKIP` and a code (200 another game, 201 wrong mode, 202 no device, 203 not enough memory).
+- **Pictures:** `testsnap <name> [w h]` writes `D:\shots\<name>.bmp` (default: the screen size, 3.5 MB of free memory
+  needed; a smaller size such as 320 240 needs far less, and the script gets a SKIP when there is no room).
+- **Writing a script:** [notes/test_theory/README.html](notes/test_theory/README.html) lists the commands (`testbegin`,
+  `testexpect`, `testwaitfor`, `kbm_inject`, `padinject`, `ui_press`, ...) and the getters; the scripts in `test/tests`
+  are working examples. The plan and what was built in each phase: [notes/TestPlan.html](notes/TestPlan.html).
+
+The settings files are not written while a test runs (a script that changes a setting puts it back at its end).
 ## Building
 
 These included libraries need to be compiled first:

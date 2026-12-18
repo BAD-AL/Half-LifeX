@@ -400,6 +400,12 @@ private:
 	int m_fOn;
 	float m_fFade;
 	int m_iWidth; // width of the battery innards
+
+	// Opposing Force: the flashlight key is the night vision goggles, drawn as a green noise overlay
+	void DrawNightVision( void );
+	HSPRITE m_nvSprite;
+	int m_nvTried;
+	int m_nvLastFrame;
 };
 
 //
@@ -624,6 +630,10 @@ public:
 };
 
 extern CHud		gHUD;
+
+// The HUD needs the HEV suit in Half-Life (nothing is drawn and no weapon can be selected before the player
+// picks it up). A mod that never gives the suit (Poke646) would have no HUD at all, so holding any weapon counts too.
+#define HUD_HAS_SUIT()	( gHUD.m_iWeaponBits != 0 )
 extern hud_player_info_t	g_PlayerInfoList[MAX_PLAYERS+1];	// player info from the engine
 extern extra_player_info_t	g_PlayerExtraInfo[MAX_PLAYERS+1];	// additional player info sent directly to the client dll
 extern team_info_t		g_TeamInfo[MAX_TEAMS+1];

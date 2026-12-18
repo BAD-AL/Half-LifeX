@@ -667,6 +667,10 @@ static void Con_LoadConsoleFont( int fontNumber, cl_font_t *font )
 		Con_LoadVariableWidthFont( "gfx.wad/conchars.fnt", font );
 	else Con_LoadVariableWidthFont( va( "fonts.wad/font%i", fontNumber ), font );
 
+	// the first Half-Life releases (the Sierra disc, 1.0.0.9) have no fonts.wad: their console font is the variable width
+	// "conchars" font in gfx.wad. Reading that lump as a fixed grid of square cells gave the unreadable menu and text.
+	if( !font->valid ) Con_LoadVariableWidthFont( "gfx.wad/conchars.fnt", font );
+
 	// quake fixed font as fallback
 	if( !font->valid ) Con_LoadFixedWidthFont( "gfx/conchars", font );
 }
@@ -2409,6 +2413,10 @@ Con_DrawVersion
 Used by menu
 ==================
 */
+#ifdef _XBOX
+extern int vid_testshot_w;	// gl_backend.c: a test snapshot is being taken
+#endif
+
 void Con_DrawVersion( void )
 {
 	// draws the current build
@@ -2423,6 +2431,10 @@ void Con_DrawVersion( void )
 	case scrshot_normal:
 	case scrshot_snapshot:
 		draw_version = true;
+#ifdef _XBOX
+		// no version in a test picture: the build number changes with every build, and pictures of two builds should match
+		if( vid_testshot_w > 0 ) return;
+#endif
 		break;
 	}
 

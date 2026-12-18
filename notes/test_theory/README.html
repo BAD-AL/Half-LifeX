@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Half-LifeX: test theory</title>
+<link rel="stylesheet" href="../half-life-theme.css"></head><body>
+<header class="hl-header"><div class="hl-logo"><b>&lambda;</b> Half-LifeX</div><nav class="hl-nav"><a href="../TestIdeas.html">Test ideas</a><a href="README.html" class="here">Test theory</a></nav></header>
+
+<h1>Test theory: the design, and the sample tests written before the tools</h1>
+<p>The <code>.cfg</code> files in this folder are tests written as if every command we want already existed, before any of it was built. <b>The framework is built now</b> (phases 0 to 5 of <a href="../TestPlan.html">TestPlan.html</a>) and most of these samples run, in changed form, as real scripts in <code>test/tests</code>; the files here are kept as the design record and are <i>not</i> run. Commands marked <code>(new)</code> in the comments were new when they were written. <b>For what exists and how to use it, read the section &ldquo;Test tools&rdquo; in the ReadMe and the scripts in <code>test/tests</code>.</b></p>
+
+<h2>The sample tests</h2>
+<table>
+<tr><th>File</th><th>Kind</th><th>What it exercises</th></tr>
+<tr><td><code>ui_audio_values.cfg</code></td><td>UI, control values</td><td>Slider &harr; cvar both ways, slider re-read when the screen is shown again, one D-pad step, check box, Done keeps the value, the user's settings put back.</td></tr>
+<tr><td><code>ui_advcontrols_hidden.cfg</code></td><td>UI, state</td><td>Which items are hidden or visible, no overlap or off-screen item, check box and slider mapping (<code>m_pitch</code> sign, <code>sensitivity = value*20 + 0.1</code>), round trip.</td></tr>
+<tr><td><code>ui_dialog_keys.cfg</code></td><td>UI, input paths</td><td>A/B prompts take Esc and the pad B and cancel without effect; a pixel probe of the prompt color.</td></tr>
+<tr><td><code>ui_font_select.cfg</code></td><td>UI, spin control</td><td>The nine looks step through the four <code>ui_xfont*</code> cvars.</td></tr>
+<tr><td><code>game_kbd_move.cfg</code></td><td>In game</td><td>Injected keys move the player (displacement range), the usercmd value is about 400 (not 5), strafe, jump, keys held across a level change are released.</td></tr>
+<tr><td><code>game_mouse_look.cfg</code></td><td>In game</td><td>Yaw and pitch change by <code>mickeys * sensitivity * m_yaw</code>; pitch clamp; old movement is dropped; buttons and wheel.</td></tr>
+<tr><td><code>game_pad_defaults.cfg</code></td><td>Bindings</td><td>The default pad and keyboard table; user bindings survive.</td></tr>
+<tr><td><code>game_save_load.cfg</code></td><td>In game, state</td><td>Quick save and load give back position, health, weapon and ammo.</td></tr>
+<tr><td><code>ui_navigation_state.cfg</code></td><td>UI, navigation</td><td>Screen, depth and focus getters along a four-screen chain, Esc steps back, focus moves and wraps, item flags under a prompt, layout check, <code>testlimit</code>.</td></tr>
+<tr><td><code>ui_mouse_cursor.cfg</code></td><td>UI, pixels</td><td>Cursor position, <code>testpixelref</code> / <code>pixeldiff</code> for drawn and gone (4 s), the trail, snapshots, fps.</td></tr>
+<tr><td><code>game_pad_stick.cfg</code></td><td>In game, pad</td><td><code>padstick</code> and <code>padinject</code>: full and half stick values, stick plus key (larger wins), each default button reaches the button bits, right stick look.</td></tr>
+<tr><td><code>game_cheats_state.cfg</code></td><td>In game, state</td><td>Getters for map, game, health, armor, flags, weapon, ammo, origin, velocity; noclip movement; the <code>cvar</code> getter; an <code>if</code>/<code>else</code> assertion with <code>testlog</code>.</td></tr>
+<tr><td><code>game_usb_device.cfg</code></td><td>Semi-manual</td><td>The real USB read: <code>testneeds device</code>, <code>testsay</code> prompts, <code>key</code>/<code>bind</code>/<code>kbm</code> getters, skip without a mouse.</td></tr>
+<tr><td><code>sys_memory_fps_abort.cfg</code>, <code>sys_after_abort.cfg</code></td><td>System</td><td>Per-game tight-map table, <code>freemem</code>/<code>minmem</code>/<code>fps</code> floors, snapshot only when it fits (<code>SKIP 203</code>), <code>testabort</code> and a second test that proves input was released.</td></tr>
+</table>
+
+<h3>Which sample became which real script</h3>
+<table>
+<tr><th>Sample here</th><th>Real script in <code>test/tests</code></th><th>Notes</th></tr>
+<tr><td><code>ui_audio_values</code>, <code>ui_advcontrols_hidden</code>, <code>ui_navigation_state</code>, <code>game_kbd_move</code>, <code>game_mouse_look</code>, <code>game_pad_defaults</code>, <code>game_pad_stick</code></td><td>the same names</td><td>Rewritten with the real screen names and labels; they pass on the console.</td></tr>
+<tr><td><code>game_cheats_state</code>, <code>game_save_load</code>, <code>sys_after_abort</code></td><td>the same names</td><td>Cheats: <code>weapons</code> (low 24 bits), <code>movetype</code>, <code>suit</code> getters. Save and load use a save named <code>testfw</code> and the check is the position, not damage.</td></tr>
+<tr><td><code>game_usb_device</code></td><td><code>game_usb_keyboard</code>, <code>game_usb_mouse</code></td><td>Split so each device is tested and skipped on its own.</td></tr>
+<tr><td><code>sys_memory_fps_abort</code></td><td><code>sys_memory_fps</code>, <code>sys_tight_opfor</code>, <code>sys_hold_abort</code></td><td>One generic floor for any map; the tight map of Opposing Force on its own (Blue Shift and Half-Life are not tight at 480p).</td></tr>
+<tr><td><code>ui_mouse_cursor</code>, <code>ui_font_select</code>, <code>ui_dialog_keys</code></td><td>not built</td><td>Not built yet: they need a <code>cursor</code> getter, a way to focus the font spin control and a prompt getter. <code>ui_screens_smoke</code> and <code>ui_snap_screens</code> cover the screens in the meantime.</td></tr>
+</table>
+
+<h2>How a value is verified</h2>
+<p>There are four ways to see a value. Each test should use the cheapest one that proves the point.</p>
+<table>
+<tr><th>Way</th><th>What it can see</th><th>Used for</th><th>Needs</th></tr>
+<tr><td><b>1. A cvar compare</b> (<code>testexpect &lt;cvar&gt; &lt;value&gt; [tolerance]</code>, or the existing <code>if $cvar ...</code>)</td><td>Any cvar the game or menu sets</td><td>Slider and check box results, settings, anything the menus write</td><td>One new command; <code>if</code> already compares cvars but has no tolerance and no log line</td></tr>
+<tr><td><b>2. Menu state</b> (<code>ui_expect</code>, <code>ui_dump</code>)</td><td>The active screen, each item's label, type, hidden/inactive/focus, slider position, check state, position on the screen</td><td>What the user is offered; control state that has no cvar (a slider position, which item is hidden)</td><td>The menu-side commands from the previous discussion, plus a name per screen (gap 1)</td></tr>
+<tr><td><b>3. Game state</b> (<code>testget &lt;name&gt;</code>, or the name straight into <code>testexpect</code> / <code>testwaitfor</code>)</td><td>The player and level: origin, view angles, velocity, health, armor, weapon, ammo, on ground, map name, last usercmd values, key and button state, menu state, free memory</td><td>Everything in game. A getter fills a few result cvars on request, so <code>if $test_val ...</code> works too. Nothing is refreshed every frame</td><td>A table of getters in the engine, built only while the gate file exists (gap 2; the list is below)</td></tr>
+<tr><td><b>4. Pixels</b> (<code>testpixel x y</code>, <code>snapshot [name]</code>)</td><td>What is drawn</td><td>Colors from <code>colors.lst</code>, the cursor drawn or gone, a dialog on top, the splash. A one-pixel probe needs no memory; a snapshot needs ~900 KB</td><td><code>glReadPixels</code> of one pixel; the analyzer compares pictures</td></tr>
+</table>
+<p>Checks are made in two places. <b>On the device</b>, a script asserts with <code>testexpect</code> or <code>ui_expect</code>, and the log gets <code>TEST PASS name</code> or <code>TEST FAIL name expected X got Y</code>. That is immediate and needs no host tool. <b>On the host</b>, the analyzer reads the log and handles what a script can't: ranges over several values, displacement between two logged points, balanced key presses, memory floors, picture comparisons. The sample tests use the device side for equality and the host side (through <code>testmark</code>/<code>testmoved</code> values logged as <code>TEST VAL</code> lines) for geometry.</p>
+<p>Because the frame rate is not constant (45 to 61 fps seen), every in-game check is a range, not an exact value, and every wait is either in milliseconds or on a condition. A frame count (<code>wait</code>) is only used for UI steps that need the next frame.</p>
+
+<h2>The command vocabulary the samples assume</h2>
+<table>
+<tr><th>Command</th><th>State</th><th>Purpose</th></tr>
+<tr><td><code>map</code>, <code>changelevel</code>, <code>disconnect</code>, <code>shutdownserver</code>, <code>savequick</code>, <code>loadquick</code>, <code>give</code>, <code>bind</code>, <code>unbindall</code>, <code>resetkeys</code>, <code>set</code>, <code>if</code>/<code>else</code>, <code>echo</code>, <code>wait</code>, <code>exec</code>, <code>viewpos</code>, <code>escape</code>, <code>togglemenu</code>, <code>screenshot</code>, <code>snapshot</code></td><td>exist</td><td>Navigation and setup in game. <code>menu_main</code>, <code>menu_options</code>, <code>menu_audio</code>, <code>menu_advcontrols</code> and the other <code>menu_*</code> commands exist and are the "go to screen" commands.</td></tr>
+<tr><td><code>testbegin</code>, <code>testend</code>, <code>testneeds</code>, <code>testskip</code>, <code>testsave</code></td><td>new</td><td>Test bracket: name, requirements (menu or game and which game), skip with a reason, settings snapshot and restore.</td></tr>
+<tr><td><code>testlog &lt;level&gt; &lt;code&gt; "&lt;text&gt;"</code></td><td>new</td><td>One flushed log line: <code>TEST name step=N PASS|FAIL|SKIP|INFO code=NNN "text"</code>. Codes are listed below.</td></tr>
+<tr><td><code>testget &lt;name&gt; [args]</code></td><td>new</td><td>Read one piece of state into the result cvars and log it (names below).</td></tr>
+<tr><td><code>testexpect &lt;name&gt; [op] &lt;value&gt; [tolerance]</code>, <code>testwaitfor &lt;name&gt; [op] &lt;value&gt; &lt;timeout ms&gt;</code>, <code>testwait &lt;ms&gt;</code></td><td>new</td><td>Compare a getter or a cvar (the getter wins if the name is in the table) with an optional operator (<code>=</code> default, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>) and a tolerance; wait on the same kind of condition with a timeout; wait real time. Vector getters take <code>.x</code>, <code>.y</code>, <code>.z</code> (<code>angles.x</code> is the pitch).</td></tr>
+<tr><td><code>ui_press</code>, <code>ui_set</code>, <code>ui_focus</code>, <code>ui_key</code>, <code>ui_expect</code>, <code>ui_expect_screen</code>, <code>ui_dump</code>, <code>ui_expect_layout</code></td><td>new (menu side)</td><td>Drive and inspect the active screen by label, not by position.</td></tr>
+<tr><td><code>kbm_inject</code>, <code>kbm_mouse</code>, <code>padinject</code>, <code>padstick</code></td><td>new</td><td>Input at the ring buffer (keyboard, mouse) and at the pad layer (buttons, sticks). They bypass the USB device read only.</td></tr>
+<tr><td><code>testmark</code>, <code>testmoved</code>, <code>testangles_delta</code>, <code>testsame</code></td><td>new</td><td>Remember game state, then check displacement, view change or unchanged values. They log <code>TEST VAL</code> and judge on the device with the limits given.</td></tr>
+<tr><td><code>testpixel</code>, <code>testsnap</code></td><td>new</td><td>Probe a pixel; snapshot with a name.</td></tr>
+<tr><td><code>testlimit &lt;ms&gt;</code>, <code>testabort ["reason"]</code>, <code>testsay "&lt;text&gt;"</code></td><td>new</td><td>A watchdog for the whole test (ABORTED 300 / TIMEOUT 100); end the test now, release injected input and restore settings; show a toast and log an INFO line (used only by the semi-manual test).</td></tr>
+<tr><td><code>testneeds menu [game] | game [name|any] | save &lt;name&gt; | device keyboard|mouse</code></td><td>built</td><td>The requirement forms. Another game: SKIP 200; wrong mode or a missing saved game: 201; a device that is not open: 202.</td></tr>
+<tr><td><code>testrunall [stop]</code>, <code>testpace &lt;ms&gt;</code>, <code>testend home</code></td><td>built</td><td>Run every script that fits the state (a script opts out with <code>// runall: skip &lt;why&gt;</code>); a pause before each line while the <code>test_watch</code> setting is on; end the test and go back to the main menu.</td></tr>
+<tr><td><code>testpixelref x y</code>, getter <code>pixeldiff x y</code>, getter <code>cursor</code></td><td>new</td><td>Remember a pixel, then ask whether it changed (0/1); the menu cursor position. The first needs no snapshot.</td></tr>
+<tr><td><code>testget</code> operators</td><td>built</td><td><code>testexpect</code> also takes <code>&amp;</code> (all of these bits set, for <code>flags</code>, <code>buttons</code>, <code>kbm</code>) and <code>!&amp;</code> (none of them).</td></tr>
+<tr><td><code>testbind</code></td><td>new</td><td>Check a key's binding.</td></tr>
+</table>
+<p>That is about thirty commands, but they are small and most are one-liners over existing functions. The sample tests show a few of them (<code>testtextheight</code>, <code>ui_expect_screen_prompt</code>, <code>resetkeys_defaults</code>) that are probably not worth building; they are marked in the files as optional.</p>
+
+<h2>Test cvars</h2>
+<p>About nine cvars carry results and strings. They exist only while the folder <code>D:\tests\</code> exists, so normal play pays nothing. A cvar is a small structure plus its name and value strings, on the order of 100 to 250 bytes, so the set costs a couple of KB (not measured).</p>
+<table>
+<tr><th>Cvar</th><th>Holds</th></tr>
+<tr><td><code>test_name</code></td><td>the current test</td></tr>
+<tr><td><code>test_step</code></td><td>a step label or number</td></tr>
+<tr><td><code>test_val</code></td><td>the last numeric result</td></tr>
+<tr><td><code>test_x</code>, <code>test_y</code>, <code>test_z</code></td><td>vector results (origin, velocity, angles, a pixel's R, G, B)</td></tr>
+<tr><td><code>test_str</code></td><td>the last string result (weapon, map, a screen name)</td></tr>
+<tr><td><code>test_msg</code></td><td>the last message</td></tr>
+<tr><td><code>test_result</code></td><td>the last result code</td></tr>
+</table>
+<p><b>Flags and rules.</b> No <code>FCVAR_ARCHIVE</code> (or the test state ends up in the user's <code>config.cfg</code>). No user-info or server-info flags (those go out over the network code). Not changeable by the server. Strings from the game (map and weapon names, item labels) are stripped of <code>"</code>, <code>;</code> and newlines before they are stored, because a <code>$cvar</code> substitution that held them could split a command. They are cut at about 127 characters and kept in static buffers, so logging never allocates.</p>
+
+<h2><code>testget</code> names</h2>
+<p>The names were a proposal; most are built (see <code>testfw.c</code>, <code>sv_cmds.c</code>, <code>cl_cmds.c</code>), and a name that is not built gives <code>UNKNOWN_GET</code> (107). The source column is where the value was expected to come from. Names that take arguments are written with them.</p>
+<table>
+<tr><th>Name</th><th>Result</th><th>Source (expected)</th><th>Used for</th></tr>
+<tr><th colspan="4">Level and game</th></tr>
+<tr><td><code>map</code></td><td><code>test_str</code></td><td><code>sv.name</code></td><td>map checks</td></tr>
+<tr><td><code>game</code></td><td><code>test_str</code></td><td>game folder (<code>valve</code>, <code>bshift</code>, <code>gearbox</code>)</td><td><code>testneeds game</code>, skipping</td></tr>
+<tr><td><code>mapready</code></td><td><code>test_val</code> 0/1</td><td>server active and client spawned (as in the memory tour)</td><td>waiting for a level</td></tr>
+<tr><td><code>paused</code>, <code>menuup</code></td><td>0/1</td><td>host state, key destination</td><td>whether input goes to the game or the menu</td></tr>
+<tr><td><code>time</code></td><td>seconds</td><td>host time</td><td>durations</td></tr>
+<tr><th colspan="4">Player (server side)</th></tr>
+<tr><td><code>origin</code>, <code>velocity</code></td><td><code>test_x/y/z</code></td><td><code>edict->v</code></td><td>movement, save and load</td></tr>
+<tr><td><code>speed</code></td><td><code>test_val</code></td><td>horizontal length of the velocity</td><td></td></tr>
+<tr><td><code>health</code>, <code>armor</code>, <code>ammo</code>, <code>flags</code></td><td><code>test_val</code></td><td><code>v.health</code>, <code>v.armorvalue</code>, the current weapon's ammo, <code>v.flags</code></td><td>save and load, god mode</td></tr>
+<tr><td><code>onground</code>, <code>ducking</code></td><td>0/1</td><td><code>FL_ONGROUND</code>, <code>FL_DUCKING</code></td><td>jump, duck</td></tr>
+<tr><td><code>weapon</code></td><td><code>test_str</code></td><td>current weapon name</td><td>wheel and slot keys</td></tr>
+<tr><td><code>weapons</code>, <code>movetype</code>, <code>suit</code></td><td><code>test_val</code></td><td><code>v.weapons</code> (low 24 bits: a float cannot hold the suit flag, bit 31), <code>v.movetype</code> (3 walk, 8 noclip), the suit flag</td><td>cheats: give, noclip</td></tr>
+<tr><th colspan="4">View and usercmd (client side)</th></tr>
+<tr><td><code>angles</code></td><td><code>test_x</code> pitch, <code>test_y</code> yaw, <code>test_z</code> roll</td><td>client view angles</td><td>mouse look</td></tr>
+<tr><td><code>fwd</code>, <code>side</code></td><td><code>test_val</code></td><td>last usercmd value after the 32767 scaling</td><td>the WASD bug</td></tr>
+<tr><td><code>fwd_raw</code>, <code>fwd_peak</code>, <code>fwd_raw_peak</code></td><td><code>test_val</code></td><td>the value the server receives (after the engine's <code>*400/32767</code>), and the highest of each since <code>testmark</code></td><td>the same bug, without timing luck</td></tr>
+<tr><td><code>buttons</code>, <code>attack</code>, <code>jump</code>, <code>duck</code>, <code>use</code></td><td><code>test_val</code> bits, 0/1</td><td>usercmd buttons</td><td>which <code>+commands</code> are held</td></tr>
+<tr><th colspan="4">Input state</th></tr>
+<tr><td><code>key &lt;name&gt;</code></td><td>0/1</td><td><code>Key_IsDown</code> (<code>w</code>, <code>mouse1</code>, <code>xbox_a</code>, ...)</td><td>stuck keys</td></tr>
+<tr><td><code>bind &lt;name&gt;</code></td><td><code>test_str</code></td><td>the binding</td><td><code>game_pad_defaults.cfg</code></td></tr>
+<tr><td><code>kbm</code></td><td>bits: 1 keyboard, 2 mouse</td><td>devices the USB code has open</td><td>skipping tests that need a real device</td></tr>
+<tr><th colspan="4">Menu</th></tr>
+<tr><td><code>screen</code>, <code>focus</code>, <code>prompt</code></td><td><code>test_str</code></td><td>screen name (needs gap 1), label of the focused item, name of a visible prompt or empty</td><td>navigation</td></tr>
+<tr><td><code>depth</code></td><td><code>test_val</code></td><td><code>menuDepth</code></td><td></td></tr>
+<tr><td><code>item "&lt;label&gt;" exists|hidden|inactive|focused|checked</code></td><td>0/1</td><td>the item flags</td><td>hidden options</td></tr>
+<tr><td><code>item "&lt;label&gt;" value</code></td><td><code>test_val</code> 0..1</td><td>slider <code>curValue</code></td><td>slider position</td></tr>
+<tr><th colspan="4">Display, system, settings</th></tr>
+<tr><td><code>pixel x y</code></td><td><code>test_x/y/z</code> = R, G, B</td><td>one-pixel read of the back buffer</td><td>colors, cursor drawn, trail</td></tr>
+<tr><td><code>freemem</code>, <code>minmem</code></td><td>KB</td><td>the tour's <code>Tour_FreeKB</code>, <code>Sys_MemMinKB</code></td><td>memory floors</td></tr>
+<tr><td><code>fps</code></td><td><code>test_val</code></td><td>average over the last second</td><td></td></tr>
+<tr><td><code>cvar &lt;name&gt;</code></td><td><code>test_val</code> or <code>test_str</code></td><td>any cvar by name</td><td>reading either kind the same way</td></tr>
+</table>
+<p>Left out of the first version: item geometry (<code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>), the keyboard ring depth, and <code>ui_expect_layout</code>. For the raw and scaled move values the proposal is <code>fwd</code> (after scaling) and <code>fwd_raw</code> (what the server gets). Origin and health come from the server because save and load act on it; angles come from the client.</p>
+
+<h2>Result codes</h2>
+<p>Used by <code>testlog</code>, and by <code>testexpect</code>, <code>testwaitfor</code> and <code>ui_expect</code> when they fail. One shared list, read by the engine and the analyzer. Ranges: 0 to 99 success and notes, 100 to 199 failures, 200 to 299 skips, 300 and up aborts. The analyzer groups by range without knowing every code.</p>
+<table>
+<tr><th>Code</th><th>Name</th><th>Meaning</th></tr>
+<tr><td>0</td><td>OK</td><td>passed</td></tr>
+<tr><td>1</td><td>INFO</td><td>note only</td></tr>
+<tr><td>100</td><td>TIMEOUT</td><td><code>testwaitfor</code> or the test limit ran out</td></tr>
+<tr><td>101</td><td>NO_ITEM</td><td>no menu item with that label</td></tr>
+<tr><td>102</td><td>OUT_OF_RANGE</td><td>value outside the allowed limits</td></tr>
+<tr><td>103</td><td>WRONG_VALUE</td><td>value differs from expected beyond the tolerance</td></tr>
+<tr><td>104</td><td>WRONG_SCREEN</td><td>a different screen is up</td></tr>
+<tr><td>105</td><td>WRONG_STATE</td><td>for example an item hidden when it should be visible</td></tr>
+<tr><td>106</td><td>NOT_READY</td><td>the state needed (game running, menu up) is not there</td></tr>
+<tr><td>107</td><td>UNKNOWN_GET</td><td><code>testget</code> name not in the table</td></tr>
+<tr><td>108</td><td>BAD_ARGS</td><td>command used wrongly</td></tr>
+<tr><td>200</td><td>SKIP_GAME</td><td>test needs another game</td></tr>
+<tr><td>201</td><td>SKIP_MODE</td><td>needs a game running, or the menu</td></tr>
+<tr><td>202</td><td>SKIP_DEVICE</td><td>needs a USB keyboard or mouse that is not plugged in</td></tr>
+<tr><td>203</td><td>SKIP_MEMORY</td><td>not enough free memory (for a snapshot)</td></tr>
+<tr><td>300</td><td>ABORTED</td><td>stopped by the user or the watchdog</td></tr>
+<tr><td>301</td><td>EXCEPTION</td><td>the loader's <code>PE:</code> report or a crash came in during the run</td></tr>
+</table>
+
+<h2>Gaps found by writing the samples</h2>
+<p>These are the things the plan did not yet cover, in order of how much they matter.</p>
+<ol>
+<li><b>Screens have no identity.</b> A menu has no name, so <code>ui_expect_screen</code> has nothing to compare. Fix: give each screen a short name where its <code>*_Menu()</code> function pushes it.</li>
+<li><b>No game state to read.</b> A script can't ask for origin, health or the weapon: <code>viewpos</code> only prints. Fix: <code>testget</code> getters (table below) that fill a few result cvars on request. They are not refreshed every frame: that would cost CPU and small allocations for values a test reads a few times a second. <code>testwaitfor</code> calls the getter itself each frame. The server side (origin, health, weapon) and the client side (view angles, usercmd values, key and button state) each have their own getters.</li>
+<li><b>Tests could damage the user's settings.</b> Done on the Audio screen writes the settings (volume, sensitivity, fonts) to the drive, and a test that leaves volume at 0 or inverts the mouse stays for the next run. Fix: <code>testsave</code> before, restore in <code>testend</code> and when the test aborts, and no settings write during a test (or write only the restored values).</li>
+<li><b>No waiting on a condition.</b> <code>wait</code> counts frames and a level load blocks for 10 s or more. The samples need <code>testwaitfor &lt;cvar&gt; &lt;value&gt; &lt;timeout ms&gt;</code> (and a real-time <code>testwait</code>). It has to be implemented so it re-queues itself instead of blocking, or the frame loop stalls.</li>
+<li><b>No timeout or abort.</b> A script that never gets its state (a map that doesn't load) would hang the console. Each test needs a limit, and the Tests screen needs a way out (a button combination or <code>testabort</code>). The memory tour already has a 180 s <code>TIMEOUT</code> to copy.</li>
+<li><b>Which game and which maps.</b> The samples use <code>c1a0</code> of Half-Life. Blue Shift and Opposing Force have other first maps and other items. <code>testneeds game valve</code> skips a test on the wrong game, and a small table gives each game's first map.</li>
+<li><b>Pad input injection.</b> The keyboard samples use <code>kbm_inject</code>, but the pad path (A/B prompts, stick scaling, trigger bindings) needs <code>padinject</code> and <code>padstick</code> at the pad layer (<code>XBGamepadButton</code> in <code>Sys_SendKeyEvents</code>).</li>
+<li><b>The log must be on.</b> A test run without logging produces nothing to check. The Tests screen should refuse to start (or say so) unless the log is running, and <code>TEST</code> lines must be flushed at once (the same rule as <code>TOUR</code> and <code>PE:</code>). The device should also show the result: a toast (<code>UI_ShowToast</code> exists) with pass/fail counts at the end, so a person sees it without reading the log.</li>
+<li><b>Input released on abort.</b> A test that injects <code>w down</code> and then stops would leave the key down. <code>testend</code> must release every injected key and button.</li>
+<li><b>Test order and state.</b> Each script starts from a known state: <code>testneeds menu</code> or <code>testneeds game</code>, and a "reset" step that goes to <code>menu_main</code>, or <code>shutdownserver</code> then <code>map</code>. Tests must not depend on the result of the one before them.</li>
+<li><b>Memory.</b> A test run on the tight maps must not change what it measures. A snapshot costs about 900 KB, so use <code>testpixel</code> on game maps. Each test should log the lowest free memory during its run (a number the tour code already tracks) so the host can also catch a leak between tests.</li>
+<li><b>Harmless confirm dialogs.</b> The "Enter confirms" half of the prompt test has no safe prompt: Quit ends the run, Clear settings deletes settings, the update prompt uses the network. A prompt on a throw-away item is needed (delete a test save).</li>
+<li><b>Visual checks need a baseline.</b> The samples use pixel probes against <code>colors.lst</code> values, which work on any renderer. Full picture comparison needs golden files per platform and a tolerance, and that belongs to the host analyzer.</li>
+<li><b>The USB read itself.</b> Injected input skips <code>XInputOpen</code>, the debug-keyboard queue, repeat and key translation (<code>XBKbm_VkToKey</code>). Key translation and the stall logic are covered by the host unit tests in the earlier plan; the device read stays a manual test with log analysis.</li>
+<li><b>Audio.</b> We can check volume cvars and that the sound system started, not that anything is heard. This stays manual.</li>
+<li><b>Network-free log transfer.</b> In xemu the memory card file can be read directly or with <code>xbmut</code>. On the console the log can only be pulled after quitting to the dash. A result toast on the device (gap 8) covers the time in between.</li>
+</ol>
+
+<h2>What I would change in the plan</h2>
+<ul>
+<li>Add <code>testget</code> with its result cvars and the shared code list (gap 2), the settings protection (gap 3), <code>testwaitfor</code>, a timeout and abort (gaps 4 and 5), and release of injected input (gap 9) to the first batch. Without them most of the samples can't run safely.</li>
+<li>Add <code>padinject</code> and <code>padstick</code> next to <code>kbm_inject</code>.</li>
+<li>Add <code>testpixel</code>, which is cheaper than snapshots for most checks.</li>
+<li>Name the screens (gap 1) while the menu commands are written.</li>
+<li>Leave out for now: <code>testtextheight</code>, <code>ui_expect_layout</code> (nice, not needed), <code>resetkeys_defaults</code>, and any network work.</li>
+</ul>
+</body></html>

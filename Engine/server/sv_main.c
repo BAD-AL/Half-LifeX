@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "common.h"
 #include "server.h"
 #include "net_encode.h"
+#include "testfw.h"
 
 #define HEARTBEAT_SECONDS	300.0f 		// 300 seconds
 
@@ -561,6 +562,42 @@ qboolean SV_IsSimulating( void )
 	return false;
 }
 
+#ifdef _XBOX
+/*
+=================
+SV_UpdateCheatState
+
+The Cheats menu shows God mode, No clip and No target as they really are: the engine commands only toggle, and the game
+clears the flags on death and respawn. Three cvars hold the real state of the player (written only when one changes).
+Only with D:\enable_cheats.txt, so a normal run does nothing here.
+=================
+*/
+static void SV_UpdateCheatState( void )
+{
+	static int	state[3] = { -1, -1, -1 };
+	static convar_t	*cv[3];
+	static const char	*names[3] = { "xbox_god", "xbox_noclip", "xbox_notarget" };
+	edict_t		*ent;
+	int		now[3], i;
+
+	if( Cvar_VariableInteger( "xbox_cheats" ) <= 0 ) return;
+
+	ent = ( svs.clients && sv.state == ss_active && svs.clients[0].state == cs_spawned ) ? svs.clients[0].edict : NULL;
+
+	now[0] = ( ent && FBitSet( ent->v.flags, FL_GODMODE )) ? 1 : 0;
+	now[1] = ( ent && ent->v.movetype == MOVETYPE_NOCLIP ) ? 1 : 0;
+	now[2] = ( ent && FBitSet( ent->v.flags, FL_NOTARGET )) ? 1 : 0;
+
+	for( i = 0; i < 3; i++ )
+	{
+		if( now[i] == state[i] ) continue;
+		state[i] = now[i];
+		if( !cv[i] ) cv[i] = Cvar_Get( names[i], "0", 0, "real state of the cheat (for the Cheats menu)" );
+		Cvar_SetValue( names[i], (float)now[i] );
+	}
+}
+#endif
+
 /*
 =================
 SV_RunGameFrame
@@ -623,6 +660,10 @@ void Host_ServerFrame( void )
 
 	// read packets from clients
 	SV_ReadPackets ();
+
+#ifdef _XBOX
+	SV_UpdateCheatState ();
+#endif
 
 	// refresh physic movevars on the client side
 	SV_UpdateMovevars ( false );
@@ -884,6 +925,14 @@ void SV_Init( void )
 		Cvar_SetValue( "sv_cheats", 1.0f );
 	}
 	else Cvar_Get( "xbox_cheats", "0", FCVAR_READ_ONLY, "the cheats menu is enabled (D:\\enable_cheats.txt)" );
+
+	// the folder D:\tests: the Tests menu and the test commands (testfw.c)
+	if( Sys_TestsFolderExists( ))
+	{
+		Cvar_Get( "xbox_tests", "1", FCVAR_READ_ONLY, "the test framework is on (the folder D:\\tests exists)" );
+		Test_Init();
+	}
+	else Cvar_Get( "xbox_tests", "0", FCVAR_READ_ONLY, "the test framework is on (the folder D:\\tests exists)" );
 #endif
 
 	MSG_Init( &net_message, "NetMessage", net_message_buffer, sizeof( net_message_buffer ));

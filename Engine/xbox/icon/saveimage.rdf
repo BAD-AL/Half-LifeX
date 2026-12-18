@@ -1,0 +1,15 @@
+// Default save image: 64 x 64, DXT1, one level (4096 bytes with the header).
+// Made with: bundler saveimage.rdf
+out_prefix         SaveImage
+out_header         SaveImage.h
+out_packedresource saveimage.xbx
+out_error          saveimage.err
+
+Texture SaveImage
+{
+   Source save64.bmp
+   Format D3DFMT_DXT1
+   Width 64
+   Height 64
+   Levels 1
+}

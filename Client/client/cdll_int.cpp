@@ -279,8 +279,21 @@ HUD_Frame
 Called by engine every frame that client .dll is loaded
 ==========================
 */
+#ifdef _XBOX
+#include "xbox\xbkbm.h"
+
+static void HUD_KbmLog( const char *line )
+{
+	gEngfuncs.Con_Printf( "%s", line );
+}
+#endif
+
 void StaticHUD_Frame( double time )
 {
+#ifdef _XBOX
+	XBKbm_SetVerbose( (int)gEngfuncs.pfnGetCvarFloat( "kbm_debug" ));
+	XBKbm_Frame( HUD_KbmLog );	// USB mouse (still only logged) and keyboard (key events for the engine)
+#endif
 }
 
 int StaticHUD_Key_Event( int eventcode, int keynum, const char *pszCurrentBinding )

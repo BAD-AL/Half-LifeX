@@ -14,6 +14,7 @@ GNU General Public License for more details.
 */
 
 #include "common.h"
+#include "testfw.h"
 #include "client.h"
 #include "const.h"
 #include "entity_types.h"
@@ -393,6 +394,10 @@ void V_PostRender( void )
 		Con_DrawConsole();
 		UI_UpdateMenu( host.realtime );
 		Con_DrawVersion();
+#ifdef _XBOX
+		// the test banner is the last thing but the debug text (over a menu too), and not in a screenshot
+		if( cls.scrshot_action == scrshot_inactive ) Test_Draw();
+#endif
 		Con_DrawDebug(); // must be last
 
 		S_ExtraUpdate();

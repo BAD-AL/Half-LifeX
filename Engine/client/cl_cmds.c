@@ -16,6 +16,7 @@ GNU General Public License for more details.
 #include "common.h"
 #include "client.h"
 #include "gl_local.h"
+#include "testfw.h"
 
 /*
 ====================
@@ -510,3 +511,137 @@ void SCR_Viewpos_f( void )
 	Con_Printf( "org ( %g %g %g )\n", RI.vieworg[0], RI.vieworg[1], RI.vieworg[2] );
 	Con_Printf( "ang ( %g %g %g )\n", RI.viewangles[0], RI.viewangles[1], RI.viewangles[2] );
 }
+
+
+#ifdef _XBOX
+/*
+=================
+CL_TestGet
+
+The client's part of "testget" (testfw.c): what the view and the keys are doing.
+=================
+*/
+#ifdef _XBOX
+extern int glReadPixelRect( int x, int y, int w, int h, unsigned char *pixels );	// xbox/fakeglx01.cpp
+#endif
+
+qboolean CL_TestGet( const char *name, int argc, const char **argv, testval_t *o )
+{
+#ifdef _XBOX
+	// kbm: which USB devices are open: 1 a keyboard, 2 a mouse, 3 both (testneeds device)
+	if( !Q_stricmp( name, "kbm" ))
+	{
+		float	v[8];
+
+		if( !CL_TestOp( 5, v ))
+		{
+			o->err = TEST_E_NOT_READY;
+			return true;
+		}
+		o->v = v[0];
+		return true;
+	}
+
+	// pixel <x> <y> [w h]: the average color of a block of the screen (up to 16 x 16, 1 x 1 unless given): x = red, y = green,
+	// z = blue, 0..255. Screen pixels from the top left. This is the picture of the last frames, not the one being drawn: wait a
+	// few frames after the screen changes. The test banner is in the top left corner while a test runs: don't look there.
+	if( !Q_stricmp( name, "pixel" ))
+	{
+		unsigned char	buf[16 * 16 * 3];
+		int		x, y, w = 1, h = 1, i, n, sum[3] = { 0, 0, 0 };
+
+		if( argc != 3 && argc != 5 )
+		{
+			o->err = TEST_E_BAD_ARGS;
+			Q_strncpy( o->s, "usage: testget pixel <x> <y> [w h]", sizeof( o->s ));
+			return true;
+		}
+		x = Q_atoi( argv[1] );
+		y = Q_atoi( argv[2] );
+		if( argc == 5 )
+		{
+			w = Q_atoi( argv[3] );
+			h = Q_atoi( argv[4] );
+		}
+		if( w < 1 || h < 1 || w > 16 || h > 16 )
+		{
+			o->err = TEST_E_BAD_ARGS;
+			Q_strncpy( o->s, "pixel: the block is 1 to 16 pixels each way", sizeof( o->s ));
+			return true;
+		}
+		if( !glReadPixelRect( x, y, w, h, buf ))
+		{
+			o->err = TEST_E_OUT_OF_RANGE;
+			Q_strncpy( o->s, "pixel: the block is outside the screen, or there was no memory to read it", sizeof( o->s ));
+			return true;
+		}
+		n = w * h;
+		for( i = 0; i < n; i++ )
+		{
+			sum[0] += buf[i * 3 + 0];
+			sum[1] += buf[i * 3 + 1];
+			sum[2] += buf[i * 3 + 2];
+		}
+		o->isVec = true;
+		o->x = (float)sum[0] / n;
+		o->y = (float)sum[1] / n;
+		o->z = (float)sum[2] / n;
+		return true;
+	}
+#endif
+
+	if( !Q_stricmp( name, "menuup" ))
+	{
+		o->v = ( cls.key_dest == key_menu ) ? 1.0f : 0.0f;
+		return true;
+	}
+	if( !Q_stricmp( name, "angles" ))
+	{
+		o->isVec = true;
+		o->x = RI.viewangles[0];
+		o->y = RI.viewangles[1];
+		o->z = RI.viewangles[2];
+		return true;
+	}
+
+	// what the last usercmd held (Client input.cpp). fwd / side are in the units the engine sends (+-32767 for full speed),
+	// _raw is what the server receives after the engine rescales (about 400 for full speed), _peak the largest since testmark
+	if( !Q_stricmp( name, "fwd" ) || !Q_stricmp( name, "side" ) || !Q_stricmp( name, "fwd_raw" ) || !Q_stricmp( name, "side_raw" )
+	|| !Q_stricmp( name, "fwd_peak" ) || !Q_stricmp( name, "fwd_raw_peak" ) || !Q_stricmp( name, "side_peak" )
+	|| !Q_stricmp( name, "buttons" ) || !Q_stricmp( name, "attack" ) || !Q_stricmp( name, "jump" )
+	|| !Q_stricmp( name, "duck" ) || !Q_stricmp( name, "use" ))
+	{
+		float	v[8];
+		int	b;
+
+		if( !CL_TestOp( 3, v ))
+		{
+			o->err = TEST_E_NOT_READY;
+			return true;
+		}
+		b = (int)v[4];
+		if( !Q_stricmp( name, "fwd" )) o->v = v[0];
+		else if( !Q_stricmp( name, "side" )) o->v = v[1];
+		else if( !Q_stricmp( name, "fwd_raw" )) o->v = v[0] * 400.0f / 32767.0f;
+		else if( !Q_stricmp( name, "side_raw" )) o->v = v[1] * 400.0f / 32767.0f;
+		else if( !Q_stricmp( name, "fwd_peak" )) o->v = v[2];
+		else if( !Q_stricmp( name, "fwd_raw_peak" )) o->v = v[2] * 400.0f / 32767.0f;
+		else if( !Q_stricmp( name, "side_peak" )) o->v = v[3];
+		else if( !Q_stricmp( name, "buttons" )) o->v = (float)b;
+		else if( !Q_stricmp( name, "attack" )) o->v = ( b & 1 ) ? 1.0f : 0.0f;
+		else if( !Q_stricmp( name, "jump" )) o->v = ( b & 2 ) ? 1.0f : 0.0f;
+		else if( !Q_stricmp( name, "duck" )) o->v = ( b & 4 ) ? 1.0f : 0.0f;
+		else o->v = ( b & 32 ) ? 1.0f : 0.0f;	// use
+		return true;
+	}
+	return false;
+}
+
+// the commands of the test framework that reach into the client DLL (see StaticIN_XBoxTest in Client/client/input.cpp)
+qboolean CL_TestOp( int op, float *v )
+{
+	if( !clgame.dllFuncs.IN_XBoxTest )
+		return false;
+	return clgame.dllFuncs.IN_XBoxTest( op, v ) != 0;
+}
+#endif

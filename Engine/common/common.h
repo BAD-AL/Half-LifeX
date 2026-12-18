@@ -870,6 +870,9 @@ void Key_Init( void );
 void Key_WriteBindings( file_t *f );
 const char *Key_GetBinding( int keynum );
 void Key_SetBinding( int keynum, const char *binding );
+void Key_SnapshotBindings( void );	// testfw.c: remember every binding when a test starts ...
+void Key_RestoreBindings( void );	// ... and put them back when it ends
+qboolean Key_SaveBindingsTo( const char *name );	// the bindings as config.cfg writes them, into this file
 void Key_ClearStates( void );
 const char *Key_KeynumToString( int keynum );
 int Key_StringToKeynum( const char *str );

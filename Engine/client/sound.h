@@ -103,6 +103,7 @@ typedef struct sfx_s
 	wavdata_t		*cache;
 
 	int		servercount;
+	int		lastused;		// Xbox: when it was last asked for (s_loadClock), to give the oldest back first
 	uint		hashValue;
 	struct sfx_s	*hashNext;
 } sfx_t;

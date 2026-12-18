@@ -60,6 +60,11 @@ public:
 
 	void PickupWeapon( WEAPON *wp )
 	{
+		WEAPON *old = rgSlots[wp->iSlot][wp->iSlotPos];
+
+		// two weapons with the same slot and position: the later one takes the place of the earlier
+		if( old && old != wp )
+			gEngfuncs.Con_Printf( "PickupWeapon: %s takes the place of %s (slot %d, position %d)\n", wp->szName, old->szName, wp->iSlot, wp->iSlotPos );
 		rgSlots[wp->iSlot][wp->iSlotPos] = wp;
 	}
 

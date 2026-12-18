@@ -24,6 +24,9 @@
 #include "render\r_view.h"
 #include "..\engine\keydefs.h"
 #include "..\game_shared\mathlib.h"
+#ifdef _XBOX
+#include "xbox\xbkbm.h"
+#endif
 
 #include <string.h>
 #include <ctype.h>
@@ -294,6 +297,10 @@ void KeyDown( kbutton_t *b )
 	else
 		k = -1; // typed manually at the console for continuous down
 
+#ifdef _XBOX
+	if( XBKbm_Verbose( ))
+		gEngfuncs.Con_Printf( "KBM: button down key %d (down %d %d, state %d)\n", k, b->down[0], b->down[1], b->state );
+#endif
 	if( k == b->down[0] || k == b->down[1] )
 		return; // repeating key
 	
@@ -394,6 +401,25 @@ void IN_MoverightDown( void )	{ KeyDown( &in_moveright ); }
 void IN_MoverightUp( void )	{ KeyUp( &in_moveright ); }
 void IN_SpeedDown( void )	{ KeyDown( &in_speed ); }
 void IN_SpeedUp( void )	{ KeyUp( &in_speed ); }
+
+// togglewalk: one press turns walking on, the next turns it off (the controller default is a stick click, which
+// cannot be held while that stick is moving). It uses the same button state as +speed, so the scaling of the left
+// stick and the slower right stick apply as they do for a held walk.
+void IN_ToggleWalk( void )
+{
+	if( in_speed.state & BUTTON_DOWN )
+	{
+		in_speed.down[0] = in_speed.down[1] = 0;
+		in_speed.state = IMPULSE_UP;
+		CenterPrint( "Walk off" );
+	}
+	else
+	{
+		in_speed.down[0] = -1;	// like +speed typed at the console: continuous down
+		in_speed.state |= ( BUTTON_DOWN|IMPULSE_DOWN );
+		CenterPrint( "Walk on" );
+	}
+}
 void IN_StrafeDown( void )	{ KeyDown( &in_strafe ); }
 void IN_StrafeUp( void )	{ KeyUp( &in_strafe ); }
 void IN_Attack2Down( void )	{ KeyDown( &in_attack2 ); }
@@ -544,6 +570,43 @@ int CL_IsDead( void )
 	return ( gHUD.m_Health.m_iHealth <= 0 ) ? 1 : 0;
 }
 
+#ifdef _XBOX
+/*
+================
+the test framework (Engine/common/testfw.c)
+
+What the last command held, and the largest move since the test marked a start (peaks keep the sign).
+Ops: 1 mouse move (v: dx dy), 2 sticks (v: lx ly rx ry, v[4]: on), 3 read (v: fwd side fwd_peak side_peak buttons), 4 reset the peaks.
+================
+*/
+static struct { float fwd, side, fwdPeak, sidePeak; int buttons; } s_testCmd;
+
+static void XBTest_Record( const usercmd_t *cmd )
+{
+	s_testCmd.fwd = cmd->forwardmove;
+	s_testCmd.side = cmd->sidemove;
+	s_testCmd.buttons = cmd->buttons;
+	if( fabs( cmd->forwardmove ) > fabs( s_testCmd.fwdPeak )) s_testCmd.fwdPeak = cmd->forwardmove;
+	if( fabs( cmd->sidemove ) > fabs( s_testCmd.sidePeak )) s_testCmd.sidePeak = cmd->sidemove;
+}
+
+extern "C" int StaticIN_XBoxTest( int op, float *v )
+{
+	switch( op )
+	{
+	case 1: XBKbm_InjectMouse(( int )v[0], ( int )v[1] ); return 1;
+	case 2: IN_XBoxTestStick(( int )v[4], v ); return 1;
+	case 3:
+		v[0] = s_testCmd.fwd; v[1] = s_testCmd.side; v[2] = s_testCmd.fwdPeak; v[3] = s_testCmd.sidePeak;
+		v[4] = ( float )s_testCmd.buttons;
+		return 1;
+	case 4: s_testCmd.fwdPeak = s_testCmd.sidePeak = 0.0f; return 1;
+	case 5: v[0] = ( float )XBKbm_Devices(); return 1;
+	}
+	return 0;
+}
+#endif
+
 /*
 ================
 CL_CreateMove
@@ -561,6 +624,9 @@ void StaticCL_CreateMove( float frametime, usercmd_t *cmd, int active )
 
 	if( active )
 	{
+#ifdef _XBOX
+		IN_XBoxClearStickKeys();	// the forward / back marks the left stick left last frame (inputw32.cpp)
+#endif
 		gEngfuncs.GetViewAngles( viewangles );
 
 		CL_AdjustAngles( frametime, viewangles );
@@ -613,6 +679,24 @@ void StaticCL_CreateMove( float frametime, usercmd_t *cmd, int active )
 			}
 		}
 
+#ifdef _XBOX
+		{
+			static float lastFwd, lastSide;
+			if( XBKbm_Verbose( ) && ( cmd->forwardmove != lastFwd || cmd->sidemove != lastSide ))
+			{
+				gEngfuncs.Con_Printf( "KBM: keys give forward %.0f side %.0f (maxspeed %.0f)\n", cmd->forwardmove, cmd->sidemove, gEngfuncs.GetClientMaxspeed( ));
+				lastFwd = cmd->forwardmove;
+				lastSide = cmd->sidemove;
+			}
+
+			// the engine turns the moves of a Xbox command into speeds as it sends them (value * 400 / 32767, see
+			// Delta_ClampIntegerField), because the stick gives +-32767; the keys give +-cl_forwardspeed, so bring them
+			// to the same scale or they come out as about 5 and the player only makes footstep sounds
+			cmd->forwardmove = bound( -32767.0f, cmd->forwardmove * ( 32767.0f / 400.0f ), 32767.0f );
+			cmd->sidemove = bound( -32767.0f, cmd->sidemove * ( 32767.0f / 400.0f ), 32767.0f );
+			cmd->upmove = bound( -32767.0f, cmd->upmove * ( 32767.0f / 400.0f ), 32767.0f );
+		}
+#endif
 		// allow mice and other controllers to add their inputs
 		/*if( !CL_IsDead( ))*/ IN_Move( frametime, cmd ); //MARTY FIXME - Disabled until controls are sorted
 	}
@@ -639,6 +723,9 @@ void StaticCL_CreateMove( float frametime, usercmd_t *cmd, int active )
 		oldangles = viewangles;
 	}
 
+#ifdef _XBOX
+	XBTest_Record( cmd );
+#endif
 }
 
 /*
@@ -812,6 +899,7 @@ void InitInput( void )
 	ADD_COMMAND ("-moveright", IN_MoverightUp);
 	ADD_COMMAND ("+speed", IN_SpeedDown);
 	ADD_COMMAND ("-speed", IN_SpeedUp);
+	ADD_COMMAND ("togglewalk", IN_ToggleWalk);
 	ADD_COMMAND ("+attack", IN_AttackDown);
 	ADD_COMMAND ("-attack", IN_AttackUp);
 	ADD_COMMAND ("+attack2", IN_Attack2Down);
@@ -861,6 +949,7 @@ void InitInput( void )
 #ifdef _XBOX
 	cl_invert_look	= CVAR_REGISTER ( "cl_invert_look", "0", FCVAR_ARCHIVE );
 	cl_rthumb_sensitivity = CVAR_REGISTER ( "cl_rthumb_sensitivity", "3.5", FCVAR_ARCHIVE );
+	CVAR_REGISTER ( "kbm_debug", "0", 0 );	// 1: log every key of a USB keyboard (xbkbm.cpp)
 	cl_rthumb_walkscale = CVAR_REGISTER ( "cl_rthumb_walkscale", "0.4", FCVAR_ARCHIVE );	// right stick speed while walk is held
 #endif
 

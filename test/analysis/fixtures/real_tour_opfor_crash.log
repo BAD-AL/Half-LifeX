@@ -1,0 +1,16 @@
+[  5240] TOUR start: 43 maps from ofboot0, 15 s on each
+[  5240] TOUR begin ofboot0 (1 of 43)
+[ 11792] TOUR map=ofboot0 loadmin=5240KB active=12024KB playmin=11704KB save=ok menu=ok
+[ 11792] TOUR begin ofboot1 (2 of 43)
+[  8132] TOUR map=ofboot1 loadmin=8056KB active=8152KB playmin=8132KB save=ok menu=ok
+[  8132] TOUR begin ofboot2 (3 of 43)
+[  5420] TOUR map=ofboot2 loadmin=4960KB active=5440KB playmin=5420KB save=ok menu=ok
+[  5420] TOUR begin ofboot3 (4 of 43)
+[ 11980] TOUR map=ofboot3 loadmin=5420KB active=12004KB playmin=11980KB save=ok menu=ok
+[ 11980] TOUR begin ofboot4 (5 of 43)
+[  6108] TOUR map=ofboot4 loadmin=6148KB active=6160KB playmin=6108KB save=ok menu=ok
+[  6108] TOUR begin of0a0 (6 of 43)
+[  4696] TOUR map=of0a0 loadmin=4380KB active=4916KB playmin=4696KB save=ok menu=ok
+[  4696] TOUR begin of1a1 (7 of 43)
+[     0] PE: ===== EXCEPTION code 0xC0000005 at 0x00173822  (flags 0x0)
+[     0] PE: access violation: write to address 0x00000010

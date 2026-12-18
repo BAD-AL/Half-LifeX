@@ -1936,8 +1936,253 @@ static qboolean SV_Begin_f( sv_client_t *cl )
 	return true;
 }
 
+/*
+=================
+Lock On
+
+Tap the button to lock the view onto the closest visible enemy in front of you, tap again to let go (like the PS2
+version). The lock also ends when the target dies or stays out of sight for a while. This works on the entities
+the server already has (flags, health, damage mode, position), so it behaves the same with the linked game code
+and with any retail game DLL.
+=================
+*/
+#define LOCKON_RANGE		2048.0f		// how far a target can be to lock on
+#define LOCKON_KEEP_RANGE	3072.0f		// how far it may get before the lock is lost
+#define LOCKON_CONE		0.64f		// dot product: about 50 degrees each side of the view
+#define LOCKON_LOST_TIME	1.5f		// seconds out of sight before the lock is lost
+#define LOCKON_TURN_SPEED	8.0f		// fraction of the remaining angle turned per second
+#define LOCKON_MAX_YAW	330.0f		// degrees per second
+#define LOCKON_MAX_PITCH	220.0f
+
+typedef struct
+{
+	qboolean	on;
+	edict_t	*target;
+	int	serial;
+	int	spawncount;
+	float	lost;
+} sv_lockon_t;
+
+static sv_lockon_t	sv_lockon[MAX_CLIENTS];
+
+// no lock-on to friends: the allies of the three games (the engine cannot ask the game for its relationships)
+static qboolean SV_LockOn_IsFriend( edict_t *e )
+{
+	static const char	*friends[] =
+	{
+	"monster_scientist", "monster_sitting_scientist", "monster_cleansuit_scientist", "monster_barney",
+	"monster_otis", "monster_rosenberg", "monster_human_grunt_ally", "monster_human_medic_ally",
+	"monster_human_torch_ally", "monster_gman", NULL
+	};
+	const char	*name = STRING( e->v.classname );
+	int		i;
+
+	for( i = 0; friends[i]; i++ )
+	{
+		if( !Q_stricmp( name, friends[i] ))
+			return true;
+	}
+	return false;
+}
+
+static qboolean SV_LockOn_IsTarget( edict_t *e )
+{
+	if( !SV_IsValidEdict( e ) || FBitSet( e->v.flags, FL_CLIENT ) || !FBitSet( e->v.flags, FL_MONSTER ))
+		return false;
+	if( e->v.takedamage != DAMAGE_AIM || e->v.health <= 0.0f || e->v.deadflag != DEAD_NO )
+		return false;
+	return !SV_LockOn_IsFriend( e );
+}
+
+static void SV_LockOn_Center( edict_t *e, vec3_t center )
+{
+	center[0] = ( e->v.absmin[0] + e->v.absmax[0] ) * 0.5f;
+	center[1] = ( e->v.absmin[1] + e->v.absmax[1] ) * 0.5f;
+	center[2] = ( e->v.absmin[2] + e->v.absmax[2] ) * 0.5f;
+}
+
+static void SV_LockOn_Release( sv_client_t *cl, sv_lockon_t *lock, qboolean sound )
+{
+	if( lock->on && sound )
+		SV_StartSound( cl->edict, CHAN_ITEM, "common/wpn_hudoff.wav", 0.4f, ATTN_NORM, 0, PITCH_NORM );
+
+	lock->on = false;
+	lock->target = NULL;
+	lock->lost = 0.0f;
+}
+
+static qboolean SV_LockOn_f( sv_client_t *cl )
+{
+	int		idx = cl - svs.clients;
+	sv_lockon_t	*lock = &sv_lockon[idx];
+	edict_t		*ent = cl->edict, *e, *best = NULL;
+	vec3_t		src, fwd, center, dir;
+	float		dist, bestdist = LOCKON_RANGE;
+	trace_t		tr;
+	int		i;
+
+	if( idx < 0 || idx >= MAX_CLIENTS || sv.state != ss_active || sv.background )
+		return true;
+
+	if( lock->on )
+	{
+		SV_LockOn_Release( cl, lock, true );
+		return true;
+	}
+
+	if( ent->v.health <= 0.0f || ent->v.deadflag != DEAD_NO )
+		return true;
+
+	AngleVectors( ent->v.v_angle, fwd, NULL, NULL );
+	VectorAdd( ent->v.origin, ent->v.view_ofs, src );
+
+	for( i = svs.maxclients + 1; i < svgame.numEntities; i++ )
+	{
+		e = EDICT_NUM( i );
+
+		if( !SV_LockOn_IsTarget( e ))
+			continue;
+
+		SV_LockOn_Center( e, center );
+		VectorSubtract( center, src, dir );
+		dist = VectorLength( dir );
+
+		if( dist < 1.0f || dist >= bestdist )
+			continue;
+
+		VectorScale( dir, 1.0f / dist, dir );
+
+		// in front of the player
+		if( DotProduct( dir, fwd ) < LOCKON_CONE )
+			continue;
+
+		// not through walls
+		tr = SV_Move( src, vec3_origin, vec3_origin, center, MOVE_NORMAL, ent, false );
+		if( tr.fraction != 1.0f && tr.ent != e )
+			continue;
+
+		bestdist = dist;
+		best = e;
+	}
+
+	if( !best )
+	{
+		SV_StartSound( ent, CHAN_ITEM, "common/wpn_denyselect.wav", 0.4f, ATTN_NORM, 0, PITCH_NORM );
+		return true;
+	}
+
+	lock->on = true;
+	lock->target = best;
+	lock->serial = best->serialnumber;
+	lock->spawncount = svs.spawncount;
+	lock->lost = 0.0f;
+	SV_StartSound( ent, CHAN_ITEM, "common/wpn_hudon.wav", 1.0f, ATTN_NORM, 0, PITCH_NORM );
+	return true;
+}
+
+static float SV_LockOn_AngleDiff( float a, float b )
+{
+	float	d = a - b;
+
+	while( d > 180.0f ) d -= 360.0f;
+	while( d < -180.0f ) d += 360.0f;
+	return d;
+}
+
+// every client command, just before the game's PlayerPreThink: turn the view a bit towards the target
+void SV_LockOnUpdate( sv_client_t *cl, usercmd_t *ucmd )
+{
+	int		idx = cl - svs.clients;
+	sv_lockon_t	*lock;
+	edict_t		*ent = cl->edict, *target;
+	vec3_t		src, center, dir, angles;
+	float		dt, f, flat, dyaw, dpitch, stepYaw, stepPitch, maxYaw, maxPitch;
+	trace_t		tr;
+
+	if( idx < 0 || idx >= MAX_CLIENTS )
+		return;
+
+	lock = &sv_lockon[idx];
+	if( !lock->on )
+		return;
+
+	target = lock->target;
+
+	if( sv.state != ss_active || lock->spawncount != svs.spawncount || !target || target->free ||
+		target->serialnumber != lock->serial || ent->v.health <= 0.0f || ent->v.deadflag != DEAD_NO )
+	{
+		SV_LockOn_Release( cl, lock, false );
+		return;
+	}
+
+	if( !SV_LockOn_IsTarget( target ))
+	{
+		SV_LockOn_Release( cl, lock, true );
+		return;
+	}
+
+	dt = ucmd->msec * 0.001f;
+	if( dt <= 0.0f ) return;
+	if( dt > 0.1f ) dt = 0.1f;
+
+	VectorAdd( ent->v.origin, ent->v.view_ofs, src );
+	SV_LockOn_Center( target, center );
+	VectorSubtract( center, src, dir );
+
+	if( VectorLength( dir ) > LOCKON_KEEP_RANGE )
+	{
+		SV_LockOn_Release( cl, lock, true );
+		return;
+	}
+
+	tr = SV_Move( src, vec3_origin, vec3_origin, center, MOVE_NORMAL, ent, false );
+	if( tr.fraction != 1.0f && tr.ent != target )
+	{
+		// behind something: keep the view where it is for a moment, then let go
+		lock->lost += dt;
+		if( lock->lost > LOCKON_LOST_TIME )
+			SV_LockOn_Release( cl, lock, true );
+		return;
+	}
+	lock->lost = 0.0f;
+
+	// the angles to the target in the convention of v_angle (pitch positive is down)
+	flat = sqrt( dir[0] * dir[0] + dir[1] * dir[1] );
+	angles[YAW] = atan2( dir[1], dir[0] ) * ( 180.0f / M_PI );
+	angles[PITCH] = -atan2( dir[2], flat ) * ( 180.0f / M_PI );
+
+	dyaw = SV_LockOn_AngleDiff( angles[YAW], ent->v.v_angle[YAW] );
+	dpitch = SV_LockOn_AngleDiff( angles[PITCH], ent->v.v_angle[PITCH] );
+
+	// already looking at it
+	if( fabs( dyaw ) < 0.05f && fabs( dpitch ) < 0.05f )
+		return;
+
+	f = LOCKON_TURN_SPEED * dt;
+	if( f > 1.0f ) f = 1.0f;
+
+	stepYaw = dyaw * f;
+	stepPitch = dpitch * f;
+	maxYaw = LOCKON_MAX_YAW * dt;
+	maxPitch = LOCKON_MAX_PITCH * dt;
+
+	if( stepYaw > maxYaw ) stepYaw = maxYaw;
+	if( stepYaw < -maxYaw ) stepYaw = -maxYaw;
+	if( stepPitch > maxPitch ) stepPitch = maxPitch;
+	if( stepPitch < -maxPitch ) stepPitch = -maxPitch;
+
+	ent->v.v_angle[PITCH] += stepPitch;
+	ent->v.v_angle[YAW] += stepYaw;
+	if( ent->v.v_angle[PITCH] > 80.0f ) ent->v.v_angle[PITCH] = 80.0f;
+	if( ent->v.v_angle[PITCH] < -80.0f ) ent->v.v_angle[PITCH] = -80.0f;
+
+	VectorCopy( ent->v.v_angle, ent->v.angles );
+	ent->v.fixangle = 1;	// the engine sends the new view angles to the client
+}
+
 ucmd_t ucmds[] =
 {
+{ "lockon", SV_LockOn_f },
 { "new", SV_New_f },
 { "god", SV_Godmode_f },
 { "kill", SV_Kill_f },

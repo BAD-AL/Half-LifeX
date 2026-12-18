@@ -124,6 +124,7 @@ inline HIMAGE PIC_Load( const char *szPicName, const byte *ucRawImage, long ulRa
 #define GET_CLIPBOARD	(*g_engfuncs.pfnGetClipboardData)
 #define FS_SEARCH		(*g_engfuncs.pfnGetFilesList)
 #define MAP_IS_VALID	(*g_engfuncs.pfnIsMapValid)
+#define GET_MAP_TITLE	(*g_engfuncs.pfnGetMapTitle)
 
 #define GET_SAVE_COMMENT	(*g_engfuncs.pfnGetSaveComment)
 #define GET_DEMO_COMMENT	(*g_engfuncs.pfnGetDemoComment)

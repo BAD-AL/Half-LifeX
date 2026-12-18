@@ -38,7 +38,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define ID_YES	 	130
 #define ID_NO	 	131
 
-#define MAX_MODS		512	// engine limit
+#define MAX_MODS		64	// the engine allows 512, but each slot costs 576 bytes of memory that a console cannot spare; this screen is hidden there
 
 #define TYPE_LENGTH		16
 #define NAME_SPACE		4
@@ -129,6 +129,9 @@ static void UI_CustomGame_GetModList( void )
 
 	games = GET_GAMES_LIST( &numGames );
 
+	if( numGames > MAX_MODS )
+		numGames = MAX_MODS;
+
 	for( int i = 0; i < numGames; i++ )
 	{
 		strncpy( uiCustomGame.modsDir[i], games[i]->gamefolder, sizeof( uiCustomGame.modsDir[i] ));
@@ -204,6 +207,14 @@ static void UI_CustomGame_Callback( void *self, int event )
 		if( strlen( uiCustomGame.modsWebSites[uiCustomGame.modList.curItem] ))
 			SHELL_EXECUTE( uiCustomGame.modsWebSites[uiCustomGame.modList.curItem], NULL, false );
 		break;
+	case ID_MODLIST:
+#ifdef _XBOX
+		// A on a game in the list starts it (the running game stays as it is)
+		if( !stricmp( gMenu.m_gameinfo.gamefolder, uiCustomGame.modsDir[uiCustomGame.modList.curItem] ))
+			break;
+#else
+		break;
+#endif
 	case ID_ACTIVATE:
 	case ID_NO:
 		if ( CL_IsActive( ))

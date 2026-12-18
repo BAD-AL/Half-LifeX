@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Half-LifeX: test ideas</title>
+<link rel="stylesheet" href="half-life-theme.css"></head><body>
+<header class="hl-header"><div class="hl-logo"><b>&lambda;</b> Half-LifeX</div><nav class="hl-nav"><a href="customize-look.html">Customize the look</a><a href="menus_and_controller.html">Menus and controller</a><a href="memory_savings.html">Memory savings</a><a href="TestIdeas.html" class="here">Test ideas</a><a href="TestPlan.html">Test plan</a><a href="test_theory/README.html">Test theory</a><a href="../ReadMe.md">Readme</a></nav></header>
+
+<h1>Test ideas</h1>
+<p><b>Status:</b> the framework that came out of these ideas is built (see <a href="TestPlan.html">TestPlan.html</a> and the &ldquo;Test tools&rdquo; section of the ReadMe); this page is still the survey it was made from. The design is described in <a href="test_theory/README.html">test_theory</a> (sample tests, command and getter lists, result codes), and the order of work is in <a href="TestPlan.html">TestPlan.html</a>. This page is the survey of what we have and what can be tested.</p>
+<p>This is a plan, not an implementation: no test code exists yet. It lists what was added on the <code>opfor</code> branch, what can be checked by a machine, and in what order it is worth building. The aim is a small set of tests that catch the bugs we actually had, not full coverage. Items marked <b>(verify)</b> are assumptions to check before building on them.</p>
+
+<h2>What we have to work with</h2>
+<table>
+<tr><th>Tool</th><th>State</th><th>Use for tests</th></tr>
+<tr><td>Log file (<code>halflifex.log</code>, needs <code>enable_log.txt</code>)</td><td>exists, flushed every second and on <code>TOUR</code>/<code>PE:</code> lines</td><td>The main way to see what happened. Every test result can be a line in it.</td></tr>
+<tr><td><code>kbm_debug</code> / <code>kb_debug.txt</code></td><td>exists</td><td>Logs each key, button and move value with the scaled value the engine gets.</td></tr>
+<tr><td><code>maptour</code> (Cheats &rarr; Memory tour)</td><td>exists</td><td>An automated walk through the campaign maps that logs free memory per map. It is already a system test of loading.</td></tr>
+<tr><td><code>screenshot</code>, <code>snapshot</code></td><td>exist in the engine</td><td><code>screenshot</code> names the file itself (<code>scrshots\&lt;map&gt;\shotNNNN.bmp</code>); <code>snapshot</code> writes to the drive root (<code>D:\</code>) with a numbered name. Neither takes a name. Used on the console build: <b>(verify)</b>.</td></tr>
+<tr><td><code>exec</code>, <code>wait</code>, <code>alias</code></td><td>exist</td><td>Enough to script a sequence from a cfg file. This build has no console, so a script must be started by a file or a menu button (see "The framework").</td></tr>
+<tr><td>xemu</td><td>used before for the card log</td><td>Runs the build with no console and no USB keyboard, so it can run scripted tests. The memory card is a plain file on the PC: read it directly, or extract the log with <code>xbmut</code>.</td></tr>
+<tr><td>Console + FTP</td><td>works only while the dash runs</td><td>The log and snapshots can be pulled with <code>curl</code> after the game is quit.</td></tr>
+</table>
+
+<h2>The framework (what we decided to build)</h2>
+<p>The details are in <a href="test_theory/README.html">test_theory</a>; this is the outline.</p>
+<ol>
+<li><b>A manual trigger, gated by a folder.</b> With the folder <code>D:\tests\</code> present the main menu gets a <b>Tests</b> button (in a game or not). It opens a screen listing the scripts in <code>D:\tests\*.cfg</code>; A runs the highlighted one. Without the folder nothing changes and nothing is registered, so normal play pays nothing. No autostart for now.</li>
+<li><b>Tests are cfg scripts</b> on the drive, run with the existing <code>exec</code>, <code>wait</code>, <code>if</code>, <code>set</code>. Adding or changing a test is a file copy, not a build. The first line of a script puts the console in a known state (<code>menu_main</code>, or <code>shutdownserver</code> then <code>map</code>); the <code>menu_*</code> commands that exist are the "go to screen" commands.</li>
+<li><b>A small command set</b> for the test bracket (<code>testbegin</code>, <code>testend</code>, <code>testneeds</code>, <code>testskip</code>, <code>testsave</code>, <code>testlimit</code>, <code>testabort</code>), logging (<code>testlog</code> with a level, a numeric code and a string), checks (<code>testexpect</code>, <code>testwaitfor</code>, <code>testwait</code>) and state (<code>testget</code>).</li>
+<li><b>A handful of test cvars, filled on request</b> (<code>test_val</code>, <code>test_str</code>, <code>test_x/y/z</code>, <code>test_msg</code>, <code>test_result</code>, <code>test_name</code>, <code>test_step</code>): no per-frame refresh, not archived, not sent to the server, strings sanitised and capped.</li>
+<li><b>Getters</b> for level, player, view and usercmd values, input state, menu state, pixels, memory and fps (the table is in test_theory). A script asserts on a getter by name; the log gets <code>TEST name step=N PASS|FAIL|SKIP|INFO code=NNN "text"</code>.</li>
+<li><b>One shared list of result codes</b> (0-99 success, 100-199 failure, 200-299 skip, 300+ abort) read by the engine and the analyzer.</li>
+<li><b>Input injection</b> at the same layers the hardware uses: <code>kbm_inject</code> and <code>kbm_mouse</code> into the keyboard ring buffer, <code>padinject</code> and <code>padstick</code> at the pad layer. Everything after that point is the real path. The USB device read itself stays a manual test (<code>game_usb_device.cfg</code>).</li>
+<li><b>Menu commands:</b> <code>ui_press</code>, <code>ui_set</code>, <code>ui_focus</code>, <code>ui_key</code>, <code>ui_expect</code>, <code>ui_expect_screen</code>, <code>ui_dump</code>, working on labels not positions, and a name for every screen.</li>
+<li><b>Screenshots and pixels:</b> <code>snapshot [name]</code>, and a one-pixel probe (<code>testget pixel</code>, <code>testpixelref</code> / <code>pixeldiff</code>) that costs no memory.</li>
+<li><b>Safety:</b> settings are saved before a test and restored after it, and the settings file is not written meanwhile; injected input is released when a test ends or is aborted; every test has a time limit.</li>
+<li><b>A host-side analyzer</b> (<code>test\analysis\check_test_log.html</code>, plain JavaScript that runs in a browser, so it needs no install; Node is optional) reads the log (and snapshots) and prints a pass/fail list. It also checks manual sessions from the <code>kbm_debug</code> lines.</li>
+</ol>
+<p>Screenshots cost memory: a 640 x 480 capture needs about 2.1 MB at once (a 1.2 MB surface plus a 0.9 MB buffer), and <code>of4a3</code> has 1.6 MB free. Take snapshots in the menus and on maps with room, use the pixel probe elsewhere, and record a skip (code 203) when there is not enough memory.</p>
+
+<h2>Layer 1: host unit tests (PC, no console, seconds)</h2>
+<p>These need the logic to be compiled outside the XDK. The code is mostly plain C/C++ but includes XDK headers, so each needs a small seam (a function that returns the next keystroke, a clock function). Only the cases below are worth the trouble; each is a bug we had or could easily have.</p>
+<table>
+<tr><th>Unit</th><th>What to check</th><th>Why (history)</th><th>Cost</th></tr>
+<tr><td>Key translation (<code>XBKbm_VkToKey</code>, <code>XBKbm_SyncMods</code>)</td><td>A table of virtual key &rarr; engine key (letters, F-keys, arrows, keypad, backtick). Modifier flags 1/2/4 become Ctrl/Shift/Alt down and up events, and no event is sent twice.</td><td>Keys "not mapped" were silent; the console key arrived but did nothing.</td><td>low</td></tr>
+<tr><td>Stall release (<code>XBKbm_ReleaseAfterStall</code>)</td><td>With a fake clock: key held, no pump for 4 s &rarr; every held key gets an up event; a 2 s gap does <b>not</b> release; a key pressed again after the release is down again.</td><td>The stuck key at a checkpoint, and the 900 ms version that dropped a held W.</td><td>low</td></tr>
+<tr><td>Ring buffer</td><td>64 entries, overflow drops the newest (or oldest) without corrupting head/tail; drain of 32 per call.</td><td>The 64-entry queue overflow in level changes.</td><td>low</td></tr>
+<tr><td>Mouse delta (<code>XBKbm_MouseDelta</code>)</td><td>Sums moves between calls; returns zero for moves older than 100 ms; wheel gives press+release per notch.</td><td>View jumped when a menu closed.</td><td>low</td></tr>
+<tr><td>Move scaling (<code>input.cpp</code>)</td><td>Key walk speed 400 &rarr; 32767 after scaling, then the engine's <code>value*400/32767</code> gives 400 back. Bounded at &plusmn;32767. Stick plus key: the larger magnitude wins, not the sum.</td><td>WASD gave footsteps and no movement.</td><td>low (a formula)</td></tr>
+<tr><td>Mouse look (<code>IN_XBoxMouseLook</code>)</td><td>Sensitivity, <code>m_yaw</code>/<code>m_pitch</code>, <code>cl_invert_look</code> sign, pitch clamp.</td><td>Reverse mouse option.</td><td>low</td></tr>
+<tr><td>Menu cursor (<code>Sys_SendKeyEvents</code>)</td><td>2 px per mickey, clamped to the screen size.</td><td>Cursor "trail" is a draw problem, not covered here.</td><td>low</td></tr>
+<tr><td>Default bindings (<code>Key_XboxControllerDefaults</code>)</td><td>Applied only to empty bindings; a user binding is kept; a second call changes nothing.</td><td>A promise made in the ReadMe.</td><td>low</td></tr>
+<tr><td><code>colors.lst</code> parser</td><td>Defaults when the file is missing; a color missing from the file keeps its default; bad numbers are rejected.</td><td>Documented behaviour.</td><td>low</td></tr>
+<tr><td><code>gamelogo</code> loader limits</td><td>Over 768 KB refused with the logged message; TGA tried before BMP; no file &rarr; fallback.</td><td>The size rule was added for memory.</td><td>medium (needs a fake file system)</td></tr>
+<tr><td>File search order</td><td><code>_hd</code> pack, game folder, paks, <code>valve</code>, <code>D:\UI</code> last; a loose file beats the same file in a pak; <code>D:\UI</code> never overrides.</td><td>The slash fix that "black-screened the menu" when it was too broad.</td><td>medium</td></tr>
+<tr><td>DLL interface detect (138 / 140)</td><td>A header or export check picks the linked library for 138 and the retail DLL for 140.</td><td>Sierra DLLs could not be driven.</td><td>medium; may be better as a system test</td></tr>
+<tr><td>Log line analyzer (Python)</td><td>Tested on saved logs: unbalanced key down/up, a <code>TOUR</code> result under a threshold, <code>FS_LoadImage: couldn't load</code> lines.</td><td>This is the tool of layer 3.</td><td>low</td></tr>
+</table>
+<p><b>Not worth a unit test:</b> the XDK calls (queue start before <code>XInputOpen</code>, port numbers), anything drawn on screen, and engine code we only call. Those are caught by layers 2 and 3.</p>
+<p><b>How:</b> a <code>tests\</code> folder with one <code>.cpp</code> per unit and a tiny assert macro, built with the PC compiler (MinGW or MSVC, whichever is installed) and run by a script; no framework is needed. The seam: <code>xbkbm.cpp</code> gets <code>#ifdef XBKBM_HOST</code> replacements for the three XDK calls it uses (<code>XInputGetState</code>-style read, <code>GetTickCount</code>, log). <b>(verify)</b> how many XDK types it uses.</p>
+
+<h2>Layer 2: system tests with a script (xemu first, console second)</h2>
+<p>Each test is a cfg script started by hand from the <b>Tests</b> screen (or all at once with <b>Run all</b>), printing <code>testlog</code> lines through the test commands. The analyzer reads the log afterwards. Sample versions of S1 to S13 and more are in <a href="test_theory/README.html">test_theory</a>. The picture column says where a snapshot adds something the log cannot say; many checks can use a pixel probe or a menu getter instead.</p>
+<table>
+<tr><th>#</th><th>Test</th><th>Steps</th><th>Pass when (log / picture)</th></tr>
+<tr><td>S1</td><td>Boot and menu smoke</td><td>Start, wait for the main menu, snapshot.</td><td>Log has <code>UI folder: D:\UI\</code> and no new <code>couldn't load</code> lines beyond the known <code>min_*</code>/<code>cls_*</code>. Picture is not black (mean brightness above a threshold) and shows the splash.</td></tr>
+<tr><td>S2</td><td>Menu navigation with keys</td><td>Inject Down, Down, Enter on the main menu; Esc.</td><td>Log marks the screens entered (needs a menu-change log line, one line of code). Pictures differ from S1.</td></tr>
+<tr><td>S3</td><td>A/B dialogs take Enter and Esc</td><td>Open a prompt (Quit), inject Esc, then Enter on a second prompt.</td><td>Esc closes without quitting; Enter confirms. Picture of the dialog shows the dialog color from <code>colors.lst</code> at a fixed pixel.</td></tr>
+<tr><td>S4</td><td>Keyboard movement</td><td>Load a quiet map, <code>kbm_inject w down</code>, <code>wait</code> 120 frames, up. Repeat for a, s, d, space, ctrl.</td><td><code>kbm_debug</code> shows forward move value 32767 (not 5); player origin changed by a plausible distance (log <code>testcheck</code> on the origin, or a position print). Back at start after s.</td></tr>
+<tr><td>S5</td><td>Stuck key after a stall</td><td>Inject W down, then a level change (<code>changelevel</code> to the next map), then check W.</td><td>Log shows <code>key ... released</code> after the stall; no movement without input afterwards.</td></tr>
+<tr><td>S6</td><td>Mouse look and buttons</td><td>Inject mouse dx, dy; MOUSE1 down/up; wheel.</td><td>View angles changed by dx*sensitivity*yaw (print them); pitch clamped; <code>+attack</code> toggled (log of the binding); weapon changed by wheel.</td></tr>
+<tr><td>S7</td><td>Menu mouse cursor</td><td>Inject mouse moves in a menu; snapshot; wait 5 s; snapshot.</td><td>Cursor drawn in the first picture, gone in the second. The trail can be checked by comparing the area where the cursor was.</td></tr>
+<tr><td>S8</td><td>Pad defaults</td><td>Fresh settings (<code>clearsettings</code> path), dump <code>bind</code> state for each pad key.</td><td>The table in the ReadMe (A jump, B lock on, ...) matches a list stored in the test. Catches a default being changed by accident.</td></tr>
+<tr><td>S9</td><td>Adv controls screen</td><td>Open it, snapshot.</td><td>Picture compared to a stored one per platform (hidden items must not draw); or: layout check of the item list in the log.</td></tr>
+<tr><td>S10</td><td>Game switching and spinner</td><td>Spinner to the other game, restart, check the log for the game name, <code>HD pack:</code>, the DLL chosen.</td><td>Log lines name the right folder and DLL; fallback on 138 logged.</td></tr>
+<tr><td>S11</td><td>Memory tour as a regression</td><td><code>maptour</code> for each game (HL, BS, OpFor), possibly a cut-down list.</td><td>Each <code>TOUR map=...</code> line has free memory above a floor (for example 1.0 MB playing, 0.8 MB loading, with the tight maps known), no <code>TIMEOUT</code>, no <code>PE:</code>. This already exists as a manual test; only the analyzer is new.</td></tr>
+<tr><td>S12</td><td>Save and load</td><td>Quicksave (F5 inject), loadquick (F9), compare the position.</td><td>Position after load equals the position at save.</td></tr>
+<tr><td>S13</td><td>Menu fonts and resolution</td><td>Step the Font Select looks, snapshot each; 480p only.</td><td>Pictures differ from each other; text height measured by the analyzer grows with size. Low priority.</td></tr>
+</table>
+<p><b>xemu or console?</b> Run layer 2 in xemu on every change (no USB device is needed because of the inject command) and on the console before a release. Differences between them are expected for pictures (the renderer differs), so keep one golden set per platform and compare with a tolerance, or restrict picture tests to simple checks (not black, a pixel region has a color, two pictures differ). Pixel-exact comparison would be fragile.</p>
+
+<h2>Layer 3: log analysis of manual sessions</h2>
+<p>Some things only a person with the real hardware can do: plug in a keyboard, try a hub, a mouse with a wheel, hold keys while a level loads. The analyzer still gives the session a verdict, because <code>kbm_debug</code> logs every event. Checks:</p>
+<ul>
+<li><b>Balanced keys:</b> every <code>down</code> has an <code>up</code> or a <code>released</code> before the next map; a key down for more than N minutes with no repeat is flagged (the stuck key).</li>
+<li><b>Moves:</b> every logged forward/side value is 0, &plusmn;32767 or a stick value; a value near 5 is flagged (the old scaling bug).</li>
+<li><b>Plug events:</b> plug/unplug lines per port, errors from <code>XInputOpen</code>, a keyboard that is plugged in but never sends.</li>
+<li><b>Stalls:</b> gaps longer than 3 s between pumps, and what followed.</li>
+<li><b>Frame time and memory:</b> the existing <code>PERF</code> line and the tour numbers against the last good run.</li>
+<li><b>Unexpected errors:</b> a list of known harmless lines (<code>min_*</code>, <code>cls_*</code> images, the devkit deploy message) and everything else with <code>ERROR</code> or <code>couldn't</code> reported.</li>
+</ul>
+<p>The manual checklist (what to press, what to see) stays in the ReadMe; the analyzer replaces reading the log by eye.</p>
+
+<h2>What stays manual</h2>
+<ul>
+<li>USB reads through the real XDK: hub, a second device, unplugging during play, mice without a wheel.</li>
+<li>Rebinding keys in Controls with the keyboard (untested; needs the menu to receive a key while waiting for a binding, which the inject command can reach in xemu).</li>
+<li>How it feels: sensitivity, the cursor trail, frame rate. A picture can show the trail but not whether it is annoying.</li>
+<li>Playthroughs of the three games, mods, and sound (no way to check audio by machine here).</li>
+</ul>
+
+<h2>Suggested order</h2>
+<p>See <a href="TestPlan.html">TestPlan.html</a>: phases, what each one builds, how it is accepted, and which builds it needs.</p>
+
+<h2>Open questions</h2>
+<p>The code questions are answered in the Phase 0 results of <a href="TestPlan.html">TestPlan.html</a> (snapshot works and costs about 2.1 MB; settings can be locked with a flag like the existing one; waits can be built on the command buffer). Still open:</p>
+<ul>
+<li>Does a source-rectangle copy through <code>D3DXLoadSurfaceFromSurface</code> give a one-pixel read on the console? Phase 4 will find out.</li>
+<li>Can xemu be started and closed by a script? A manual start is enough for now.</li>
+<li>Which compiler for the PC unit tests (phase 6, optional): whatever is installed, or the XDK's in the VM? Python is on this machine; Node is not, which is another reason to run the analyzer in a browser.</li>
+</ul>
+</body></html>

@@ -26,6 +26,7 @@
 #ifdef _XBOX //MARTY
 #include <xtl.h>
 #include ".\XBox\SysInputXbox.h"
+#include ".\XBox\xbkbm.h"
 #endif
 
 extern kbutton_t in_forward; //MARTY
@@ -290,31 +291,59 @@ void IN_UpdateThumbStickAxes(float frametime, usercmd_t *cmd, float rawvalue, in
 IN_XBoxGamepadThumbs
 ===========
 */
-void IN_XBoxGamepadThumbs ( float frametime, usercmd_t *cmd ) //MARTY
+// The left stick marks forward / back as pressed (so the player animates and the buttons say so). It did this
+// for good measure and cleared the mark whenever the stick was centered, which also cleared the W / S keys of a USB
+// keyboard, and it set the movement directly, which threw away what the keyboard had added. Now the marks the stick
+// made are taken back at the start of each frame (only those: a key that is really down stays), so the keyboard
+// path of CL_CreateMove sees real keys only, and the stick adds to it (the larger of the two wins on each axis).
+static bool s_stickForward, s_stickBack;
+
+void IN_XBoxClearStickKeys( void )
 {
-	//Left thumb stick
-	if(g_gamepadInfo.fThumbLY > 0)
-	{
-		in_forward.state |= 1;
-	}
-	else if(g_gamepadInfo.fThumbLY < 0)
-	{
-		in_back.state |= 1;
-	}
-	else if (in_forward.state & 1)
+	if( s_stickForward && !in_forward.down[0] && !in_forward.down[1] )
 		in_forward.state &= ~1;
-	else if (in_back.state & 1)
+
+	if( s_stickBack && !in_back.down[0] && !in_back.down[1] )
 		in_back.state &= ~1;
 
-	cmd->forwardmove = g_gamepadInfo.fThumbLY;
-	cmd->sidemove = g_gamepadInfo.fThumbLX;
+	s_stickForward = s_stickBack = false;
+}
 
-	// +speed (walk): the keyboard path scales its moves by cl_movespeedkey, the stick sets them directly
+void IN_XBoxGamepadThumbs ( float frametime, usercmd_t *cmd ) //MARTY
+{
+	float	forward = g_gamepadInfo.fThumbLY;
+	float	side = g_gamepadInfo.fThumbLX;
+
+	//Left thumb stick
+	if( forward > 0 )
+	{
+		if( !( in_forward.state & 1 ))
+		{
+			in_forward.state |= 1;
+			s_stickForward = true;
+		}
+	}
+	else if( forward < 0 )
+	{
+		if( !( in_back.state & 1 ))
+		{
+			in_back.state |= 1;
+			s_stickBack = true;
+		}
+	}
+
+	// +speed (walk): the keyboard path scales its moves by cl_movespeedkey, the stick is scaled here
 	if (in_speed.state & 1)
 	{
-		cmd->forwardmove *= cl_movespeedkey->value;
-		cmd->sidemove *= cl_movespeedkey->value;
+		forward *= cl_movespeedkey->value;
+		side *= cl_movespeedkey->value;
 	}
+
+	if( fabs( forward ) > fabs( cmd->forwardmove ))
+		cmd->forwardmove = forward;
+
+	if( fabs( side ) > fabs( cmd->sidemove ))
+		cmd->sidemove = side;
 
 	//Right thumb stick
 	IN_UpdateThumbStickAxes(frametime, cmd, g_gamepadInfo.fThumbRY, PITCH);
@@ -326,10 +355,29 @@ void IN_XBoxGamepadThumbs ( float frametime, usercmd_t *cmd ) //MARTY
 IN_XBoxGamepad
 ===========
 */
+// the test framework (padstick): sticks as if the pad had made them, in the units the pad gives (-32768..32767)
+static int s_testStickOn;
+static float s_testStick[4];
+
+void IN_XBoxTestStick( int on, const float *v )
+{
+	s_testStickOn = on;
+	for( int i = 0; i < 4; i++ )
+		s_testStick[i] = on ? v[i] : 0.0f;
+}
+
 int StaticIN_XBoxGamepadButtons ( XBGamepadButtons_t *pGamepadButtons, int key )
 {
 	//XBGamepadInfo_t gamepadInfo; // MARTY - Made global
 	int ret = UpdateGamepad(&g_gamepadInfo, key);
+
+	if( s_testStickOn )
+	{
+		g_gamepadInfo.fThumbLX = s_testStick[0];
+		g_gamepadInfo.fThumbLY = s_testStick[1];
+		g_gamepadInfo.fThumbRX = s_testStick[2];
+		g_gamepadInfo.fThumbRY = s_testStick[3];
+	}
 	
 	// Put the button pointers into a button only struct
 	if(pGamepadButtons)
@@ -494,11 +542,46 @@ void StaticIN_ClearStates( void )
 IN_Move
 ===========
 */
+#ifdef _XBOX
+/*
+===========
+IN_XBoxMouseLook
+
+A USB mouse (xbkbm.cpp): its movement turns the view, always free look as in Half-Life with +mlook. The stick, if
+used too, adds to it. Speed is the "sensitivity" cvar, as on the PC.
+===========
+*/
+static void IN_XBoxMouseLook( float frametime, usercmd_t *cmd )
+{
+	int dx, dy;
+	Vector viewangles;
+
+	XBKbm_MouseDelta( &dx, &dy );
+	if( !dx && !dy )
+		return;
+
+	if( gHUD.m_iIntermission )
+		return;
+
+	float sens = ( gHUD.GetSensitivity() != 0 ) ? gHUD.GetSensitivity() : sensitivity->value;
+
+	gEngfuncs.GetViewAngles( viewangles );
+	viewangles[YAW] -= m_yaw->value * sens * dx;
+	viewangles[PITCH] += m_pitch->value * sens * dy * ( cl_invert_look->value ? -1.0f : 1.0f );
+	viewangles[PITCH] = bound( -cl_pitchup->value, viewangles[PITCH], cl_pitchdown->value );
+
+	float rgfl[3];
+	viewangles.CopyToArray( rgfl );
+	gEngfuncs.SetViewAngles( rgfl );
+}
+#endif
+
 void IN_Move( float frametime, usercmd_t *cmd )
 {
 	//IN_MouseMove( frametime, cmd );
 
 #ifdef _XBOX //MARTY
+	IN_XBoxMouseLook( frametime, cmd );
 	IN_XBoxGamepadThumbs( frametime, cmd);
 #endif
 }
